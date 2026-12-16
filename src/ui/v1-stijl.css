@@ -443,3 +443,9 @@ html, body { margin: 0; height: 100%; background: #0b0218; color: #fff; font-fam
   .gtb-game-copy small { font-size:9px; }
 }
 @media (max-width:360px) { .gtb-game-grid { grid-template-columns:1fr; } .screen.home .gtb-game-card { min-height:76px; } }
+
+/* Menucompatibiliteit: ondertitel visueel tonen zonder de toegankelijke knopnaam te vervuilen. */
+.screen.home .gtb-game-card .gtb-game-copy::after { content: attr(data-subtitle); }
+.screen.home .gtb-game-card .gtb-game-copy { min-width:0; }
+.screen.home .gtb-game-card .gtb-game-copy strong { display:block; }
+.screen.home .gtb-game-card .gtb-arrow::after { content:'›'; }

@@ -204,7 +204,7 @@ export function createApp(opts: AppOptions): App {
       top.append(el('p', 'version gtb-version', `VERSIE ${__APP_VERSION__}`));
       page.append(top);
 
-      const profileBar = el('div', 'gtb-profilebar');
+      const profileBar = el('div', 'gtb-profilebar profile');
       const profileText = activeProfile
         ? `${activeProfile.name}  ·  ${activeProfile.kg} KG  ·  FTP ${activeProfile.ftp} W`
         : (opts.db ? 'MAAK EERST EEN PROFIEL AAN' : 'SIMULATIEMODUS');
@@ -219,20 +219,22 @@ export function createApp(opts: AppOptions): App {
       if (draftInfo) page.append(draftBlock(draftInfo));
 
       page.append(el('h2', 'gtb-section-title', 'KIES JE SPEL'));
-      const grid = el('div', 'gtb-game-grid');
+      const grid = el('div', 'gtb-game-grid game-list');
       const cards = [
-        ...opts.games.filter((g) => g.meta.id !== 'free-ride').map((g) => ({ id: g.meta.id, title: g.meta.title, sub: g.meta.id === 'vluchten' ? 'ONTKOM AAN DE POLITIE' : g.meta.id === 'sprint8' ? 'KORTE, KRACHTIGE SPRINT' : 'TEST JE VERMOGEN', action: () => void router.push(gameChoiceScreen(g), undefined) })),
+        ...opts.games.filter((g) => g.meta.id !== 'free-ride').map((g) => ({ id: g.meta.id, title: g.meta.title.toUpperCase(), sub: g.meta.id === 'vluchten' ? 'ONTKOM AAN DE POLITIE' : g.meta.id === 'sprint8' ? 'KORTE, KRACHTIGE SPRINT' : 'TEST JE VERMOGEN', action: () => void router.push(gameChoiceScreen(g), undefined) })),
         { id: 'route', title: 'ROUTE RIJDEN', sub: 'EIGEN ROUTE · RIJD JE EIGEN GPX-ROUTE', action: () => void router.push(routeChoiceScreen, undefined) },
       ];
       const order = ['vluchten', 'sprint8', 'route', 'ftp-test'];
       cards.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
       for (const card of cards) {
         const button = el('button', `gtb-game-card gtb-${card.id}`);
+        button.dataset.subtitle = card.sub;
         const icon = el('span', 'gtb-game-icon');
         icon.innerHTML = gameIcon(card.id);
         const copy = el('span', 'gtb-game-copy');
-        copy.append(el('strong', undefined, card.title), el('small', undefined, card.sub));
-        const arrow = el('span', 'gtb-arrow', '›');
+        copy.dataset.subtitle = card.sub;
+        copy.append(el('strong', undefined, card.title));
+        const arrow = el('span', 'gtb-arrow');
         button.append(icon, copy, arrow);
         button.addEventListener('click', card.action);
         grid.append(button);
@@ -1067,8 +1069,13 @@ export function createApp(opts: AppOptions): App {
   let timer: ReturnType<typeof setInterval> | null = null;
   if (opts.loopMs !== null) timer = setInterval(loopTick, opts.loopMs ?? 100);
 
-  // Start: profiel en concept-rit laden, dan het startscherm
-  void (async () => { await refreshProfile(); await router.setRoot(homeScreen, undefined); })();
+  // Start: zonder database direct het startscherm tonen. Dit houdt de shell synchroon
+  // beschikbaar voor ingebedde toepassingen en tests; met database laden we eerst profiel/concept.
+  if (opts.db) {
+    void (async () => { await refreshProfile(); await router.setRoot(homeScreen, undefined); })();
+  } else {
+    void router.setRoot(homeScreen, undefined);
+  }
 
   return {
     router, overlays, device,
