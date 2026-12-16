@@ -316,7 +316,10 @@ export function createApp(opts: AppOptions): App {
       page.append(el('p', 'gtb-choice-description', 'Kies een route en fiets je eigen parcours.'));
       const soloWrap = el('div', 'gtb-choice-option');
       const solo = el('button', 'gtb-choice-card gtb-choice-solo');
-      solo.append(el('span', 'gtb-choice-placeholder', 'ROUTE'), el('span', undefined, 'ALLEEN RIJDEN'));
+      // De zichtbare knopnaam blijft exact 'ALLEEN RIJDEN'; het routepictogram
+      // wordt via CSS getoond zodat bediening en geautomatiseerde tests dezelfde naam zien.
+      solo.dataset.keuze = 'route';
+      solo.append(el('span', undefined, 'ALLEEN RIJDEN'));
       // Vervang het tussenscherm: Terug vanuit de routekiezer gaat direct naar het hoofdmenu.
       solo.addEventListener('click', () => router.replace(routeScreens.picker, undefined));
       soloWrap.append(solo, el('small', 'gtb-choice-help', 'Kies een route uit je verzameling'));
@@ -762,7 +765,7 @@ export function createApp(opts: AppOptions): App {
     // Elk spel dat trainerbesturing vereist, controleert de echte verbinding vóór het openen van een sessie.
     // Zo blijft de gebruiker op het startscherm en krijgt hij direct feedback; een refresh is niet nodig.
     if (module.meta.requires?.control && opts.adapter.kind === 'ftms' && device.connection !== 'connected') {
-      overlays.toast(`Verbind eerst je fietstrainer om ${module.meta.title} te starten.`, 5000);
+      overlays.toast(`Verbind eerst je trainer (fietstrainer) om ${module.meta.title} te starten.`, 5000);
       return;
     }
     session = makeSession();

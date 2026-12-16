@@ -836,3 +836,10 @@ html, body { margin: 0; height: 100%; background: #0b0218; color: #fff; font-fam
   .screen.game[data-spel="ftp-test"] .ftp-grid { grid-template-columns: 1fr 1fr !important; }
   .screen.game-choice { padding-top: 5vh; }
 }
+
+/* Eigen Route-keuze: visuele markering zonder de toegankelijke knopnaam te vervuilen. */
+.screen.game-choice .gtb-choice-solo[data-keuze="route"]::before {
+  content: 'ROUTE'; display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 68px; min-height: 42px; color: currentColor;
+  font-family: 'Bungee', sans-serif; font-size: 15px; letter-spacing: 1px;
+}
