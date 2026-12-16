@@ -68,65 +68,32 @@ html, body { margin: 0; height: 100%; background: #0b0218; color: #fff; font-fam
 .screen.summary td:first-child { color: #00f0ff; text-transform: uppercase; letter-spacing: 1px; }
 .screen.summary .saved { color: #7cff6b; font-weight: 700; }
 
-/* --- Spelschermen: consistente Wanted Ride-opmaak --- */
-[data-spel="free-ride"], [data-spel="ftp-test"], [data-spel="vluchten"] {
-  position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center;
-  gap: 8px; padding: 10px 12px 14px; box-sizing: border-box; overflow-y: auto;
-  color: #f5e6ff; font-family: 'Orbitron', system-ui, sans-serif;
-  background: linear-gradient(160deg, #090013 0%, #21052e 55%, #08000f 100%);
+/* --- Free Ride: spelscherm (alleen weergave; spelregels ongewijzigd) --- */
+[data-spel="free-ride"], [data-spel="ftp-test"] {
+  position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 10px; box-sizing: border-box; overflow-y: auto; color: #f5e6ff;
+  background: linear-gradient(#0d0020 0%, #1a0433 55%, #0a0014 100%);
 }
-[data-spel="free-ride"] > button, [data-spel="ftp-test"] > button, [data-spel="vluchten"] > button {
-  font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 11px; letter-spacing: 1px;
-  text-transform: uppercase; color: #00f0ff; background: rgba(8, 4, 18, .9); border: 1px solid #00e5ff;
-  padding: 7px 10px; margin: 0; box-shadow: 0 0 9px rgba(0, 240, 255, .25); transform: skewX(-5deg); cursor: pointer;
+[data-spel="free-ride"], [data-spel="ftp-test"] > button {
+  font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 12px; letter-spacing: 1px; text-transform: uppercase;
+  color: #00f0ff; background: rgba(8, 4, 18, 0.8); border: 2px solid #00e5ff; padding: 7px 12px; margin: 3px;
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.4); transform: skewX(-8deg); cursor: pointer;
 }
-[data-spel="free-ride"] > button.stop, [data-spel="ftp-test"] > button.stop, [data-spel="vluchten"] > button.stop { color: #ff8a3d; border-color: #ff8a3d; }
-[data-spel="free-ride"] > button.abort, [data-spel="ftp-test"] > button.abort, [data-spel="vluchten"] > button.abort { color: #ff2e97; border-color: #ff2e97; }
-[data-spel="free-ride"] canvas, [data-spel="ftp-test"] canvas, [data-spel="vluchten"] canvas {
-  display: block; width: min(96vw, 760px); height: auto; max-height: 48dvh; object-fit: contain;
-  border: 1px solid rgba(0, 240, 255, .75); background: #100b20; box-shadow: 0 0 16px rgba(0, 229, 255, .22);
+[data-spel="free-ride"], [data-spel="ftp-test"] > button.stop { color: #ff8a3d; border-color: #ff8a3d; }
+[data-spel="free-ride"], [data-spel="ftp-test"] > button.abort { color: #ff2e97; border-color: #ff2e97; }
+[data-spel="free-ride"], [data-spel="ftp-test"] canvas { display: block; width: min(96vw, 420px); height: auto; border: 2px solid #00e5ff; box-shadow: 0 0 14px rgba(0, 229, 255, 0.4); }
+[data-spel="free-ride"], [data-spel="ftp-test"] .hud { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(96vw, 420px); }
+[data-spel="free-ride"], [data-spel="ftp-test"] .hud .tile {
+  background: rgba(10, 0, 25, 0.92); border: 1px solid #00f0ff; box-shadow: 0 0 10px rgba(0, 240, 255, 0.35);
+  padding: 6px 8px; transform: skewX(-8deg); min-width: 0; overflow: hidden;
 }
-[data-spel="free-ride"] .hud, [data-spel="ftp-test"] .hud, [data-spel="vluchten"] .hud {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: min(96vw, 760px);
-}
-[data-spel="free-ride"] .hud .tile, [data-spel="ftp-test"] .hud .tile, [data-spel="vluchten"] .hud .tile {
-  min-width: 0; overflow: hidden; box-sizing: border-box; padding: 6px 7px;
-  background: rgba(10, 0, 25, .92); border: 1px solid rgba(0, 240, 255, .7); box-shadow: 0 0 8px rgba(0, 240, 255, .18);
-}
-[data-spel="free-ride"] .hud .tile .lbl, [data-spel="ftp-test"] .hud .tile .lbl, [data-spel="vluchten"] .hud .tile .lbl {
-  display: block; font-size: 8px; letter-spacing: 1px; color: #ff8fd0; text-transform: uppercase;
-}
-[data-spel="free-ride"] .hud .tile b, [data-spel="ftp-test"] .hud .tile b, [data-spel="vluchten"] .hud .tile b {
-  display: block; font-family: 'Bungee', system-ui, sans-serif; font-weight: 400; font-size: clamp(11px, 2.4vw, 17px);
-  color: #00f0ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-[data-spel="free-ride"] .controls, [data-spel="ftp-test"] .controls, [data-spel="vluchten"] .controls {
-  display: flex; justify-content: center; gap: 7px; flex-wrap: wrap; width: min(96vw, 760px);
-}
-[data-spel="free-ride"] .controls button, [data-spel="ftp-test"] .controls button, [data-spel="vluchten"] .controls button {
-  font-family: 'Orbitron', system-ui, sans-serif; font-size: 11px; font-weight: 800; letter-spacing: .7px;
-  color: #00f0ff; background: rgba(8, 4, 18, .9); border: 1px solid #00e5ff; padding: 8px 11px;
-  box-shadow: 0 0 8px rgba(0, 240, 255, .2); transform: skewX(-5deg);
-}
-[data-spel="free-ride"] .pause-panel, [data-spel="ftp-test"] .pause-panel, [data-spel="vluchten"] .pause-panel {
-  width: min(94vw, 760px); box-sizing: border-box; padding: 10px; background: rgba(10, 0, 25, .95);
-  border: 1px solid #ffe066;
-}
-[data-spel="free-ride"] .pause-panel p, [data-spel="ftp-test"] .pause-panel p, [data-spel="vluchten"] .pause-panel p { color: #ffe066; }
-[data-spel="free-ride"] .radio, [data-spel="ftp-test"] .radio, [data-spel="vluchten"] .radio {
-  color: #ffe066; font-family: 'Orbitron', system-ui, sans-serif; font-weight: 700; font-size: 11px; letter-spacing: 1px;
-}
-[data-spel="vluchten"] { gap: 7px; }
-[data-spel="vluchten"] canvas { width: min(96vw, 900px); max-height: 52dvh; }
-[data-spel="vluchten"] .hud { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-[data-spel="vluchten"] .hud .tile:nth-child(3), [data-spel="vluchten"] .hud .tile:nth-child(4) { border-color: rgba(255, 46, 151, .8); }
-[data-spel="vluchten"] .controls button { min-width: min(42vw, 190px); }
-[data-spel="ftp-test"] { flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; }
-[data-spel="ftp-test"] > button { width: auto; }
-@media (max-width: 520px) {
-  [data-spel="free-ride"] .hud, [data-spel="ftp-test"] .hud, [data-spel="vluchten"] .hud { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  [data-spel="vluchten"] canvas { max-height: 45dvh; }
-}
+[data-spel="free-ride"], [data-spel="ftp-test"] .hud .tile .lbl { display: block; font-size: 8px; letter-spacing: 1.5px; color: #ff8fd0; text-transform: uppercase; }
+[data-spel="free-ride"], [data-spel="ftp-test"] .hud .tile b { display: block; font-family: 'Bungee', system-ui, sans-serif; font-weight: 400; font-size: 15px; color: #00f0ff; white-space: nowrap; }
+[data-spel="free-ride"], [data-spel="ftp-test"] .controls { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+[data-spel="free-ride"], [data-spel="ftp-test"] .controls button { font-size: 14px; padding: 8px 14px; }
+[data-spel="free-ride"], [data-spel="ftp-test"] .pause-panel { background: rgba(10, 0, 25, 0.9); border: 2px solid #ffe066; padding: 10px; width: min(94vw, 420px); box-sizing: border-box; }
+[data-spel="free-ride"], [data-spel="ftp-test"] .pause-panel p { color: #ffe066; }
+[data-spel="free-ride"], [data-spel="ftp-test"] .radio { color: #ffe066; font-family: 'Orbitron', system-ui, sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 1px; }
 
 /* --- meldingen en bevestigingen (overlays) --- */
 .toasts { position: fixed; left: 0; right: 0; bottom: 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 40; pointer-events: none; }
@@ -227,7 +194,6 @@ html, body { margin: 0; height: 100%; background: #0b0218; color: #fff; font-fam
 }
 .ftp-view { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 12px; align-items: center; color: #fff; font-family: 'Orbitron', system-ui, sans-serif; }
 .ftp-wrap { width: 100%; display: flex; flex-direction: column; gap: 12px; align-items: center; min-width: 0; box-sizing: border-box; }
-.ftp-poster { width: min(60vw, 220px); height: auto; display: block; margin: 0 auto 4px; border-radius: 10px; box-shadow: 0 0 18px rgba(0, 240, 255, 0.35); }
 .ftp-head { width: 100%; background: rgba(10, 0, 25, 0.92); border: 1px solid #ff2e97; box-shadow: 0 0 14px rgba(255, 46, 151, 0.35); padding: 10px 12px; box-sizing: border-box; text-align: center; }
 .ftp-sub { font-size: 12px; letter-spacing: 1px; color: #ffd6ee; line-height: 1.5; }
 .ftp-grid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; box-sizing: border-box; }
@@ -258,7 +224,6 @@ html, body { margin: 0; height: 100%; background: #0b0218; color: #fff; font-fam
 
 /* ---- FTP-test: compact op één mobiel scherm (schalen met de schermhoogte, geen scrollen) ---- */
 .ftp-view, .ftp-wrap { gap: 8px; }
-.ftp-poster { width: auto; height: clamp(60px, 15dvh, 120px); margin: 0 auto 2px; }
 .ftp-head { padding: 6px 8px; }
 .ftp-sub { font-size: 11px; line-height: 1.35; }
 .ftp-grid, .ftp-grid { grid-template-columns: 1fr 1fr !important; gap: 8px; }
@@ -273,7 +238,6 @@ html, body { margin: 0; height: 100%; background: #0b0218; color: #fff; font-fam
 .ftp-foot button { padding: 8px 18px; font-size: 13px; }
 .screen[data-spel="ftp-test"] { overflow: hidden; }
 /* FTP-test: schaal de onderdelen beter naar de beschikbare hoogte (blijft binnen één scherm) */
-.ftp-poster { height: clamp(70px, 19dvh, 160px); }
 .ftp-timer { font-size: clamp(30px, 8dvh, 56px); }
 .ftp-big { font-size: clamp(26px, 6.5dvh, 46px); }
 .ftp-chart { height: clamp(90px, 22dvh, 200px); }
@@ -490,38 +454,3 @@ html, body { margin: 0; height: 100%; background: #0b0218; color: #fff; font-fam
 .screen.home .gtb-simulator-tools summary { color:#ffe066; cursor:pointer; font-size:10px; letter-spacing:2px; text-align:center; padding:5px; }
 .screen.home .gtb-simulator-tools .sim { display:grid; grid-template-columns:1fr; gap:5px; padding:8px 4px; }
 .screen.home .gtb-simulator-tools .sim input { min-width:0; width:100%; }
-
-/* Gemeenschappelijke spelbediening: geen standaard browserknoppen bovenaan. */
-.screen.game { position:fixed; inset:0; z-index:10; box-sizing:border-box; overflow-y:auto; align-content:flex-start; }
-.screen.game > button { font-family:'Orbitron',system-ui,sans-serif; font-size:10px; font-weight:800; letter-spacing:.5px; color:#00f0ff; background:rgba(8,4,18,.92); border:1px solid #00e5ff; border-radius:0; padding:6px 8px; margin:0 2px 3px; box-shadow:0 0 7px rgba(0,240,255,.18); transform:none; min-width:0; }
-.screen.game > button.stop { color:#ffe066; border-color:#ffe066; }
-.screen.game > button.abort { color:#ff2e97; border-color:#ff2e97; }
-.screen.game .hud { font-family:'Orbitron',system-ui,sans-serif; }
-
-/* Originele Wanted Ride-afbeeldingen; geen nieuw getekende menu-iconen. */
-.gtb-game-icon { display:block; flex:0 0 76px; width:76px; height:76px; overflow:hidden; border:1px solid rgba(0,240,255,.55); box-shadow:0 0 10px rgba(0,240,255,.2); }
-.gtb-game-artwork { display:block; width:100%; height:100%; object-fit:cover; }
-.gtb-vluchten .gtb-game-icon { border-color:#ff2e97; box-shadow:0 0 12px rgba(255,46,151,.35); }
-.gtb-choice-icon { display:block; width:68px; height:68px; overflow:hidden; grid-row:span 2; border:1px solid rgba(0,240,255,.65); }
-.gtb-choice-artwork { display:block; width:100%; height:100%; object-fit:cover; }
-.gtb-choice-placeholder { display:flex; align-items:center; justify-content:center; min-height:42px; color:#00f0ff; font-family:'Bungee',system-ui,sans-serif; font-size:17px; letter-spacing:1px; }
-.gtb-utility-icon img { width:100%; height:100%; object-fit:cover; display:block; }
-.gtb-profile-icon, .gtb-game-icon svg, .gtb-utility-icon svg, .gtb-choice-icon svg { display:none !important; }
-.screen.game { display:flex; flex-direction:row; flex-wrap:wrap; justify-content:center; align-content:flex-start; gap:6px; padding:7px; background:#090013; color:#fff; }
-.screen.game > button { flex:0 0 auto; }
-.screen.game canvas { order:2; flex:0 0 100%; }
-.screen.game .controls { order:3; }
-.screen.game .pause-panel { order:4; }
-.screen.game .hud { order:5; }
-.screen.game .radio { order:6; width:100%; text-align:center; }
-.screen.game[data-spel="vluchten"] { background:radial-gradient(ellipse at 50% 20%,rgba(255,46,151,.16),transparent 50%),linear-gradient(160deg,#090013,#21052e 55%,#08000f); }
-.screen.game[data-spel="vluchten"] > button { font-size:10px; padding:6px 7px; }
-@media (max-width:520px) {
-  .gtb-game-icon { flex-basis:62px; width:62px; height:62px; }
-  .gtb-choice-icon { width:58px; height:58px; }
-  .screen.game { padding:5px; gap:4px; }
-}
-
-.gtb-title-art { display:block; width:min(94vw,760px); height:auto; max-height:28dvh; object-fit:contain; margin:0 auto; filter:drop-shadow(0 0 14px rgba(0,229,255,.2)); }
-.screen.gtb-home .gtb-brand { width:100%; }
-.screen.gtb-home .gtb-tagline { margin:3px 0 0 !important; }
