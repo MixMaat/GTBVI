@@ -155,6 +155,8 @@ export function createApp(opts: AppOptions): App {
   let pauseEl: HTMLElement | null = null;
   let pendingSummary: Summary | null = null;
   let pendingSave: Promise<void> = Promise.resolve();
+  // Voorkomt dat uitgestelde opslagcallbacks na shutdown nog een gesloten IndexedDB gebruiken.
+  let shuttingDown = false;
   let lastDraftT = -Infinity;
   let lastWakeTryT = -Infinity;
   let simLastEmit = -Infinity;
@@ -888,7 +890,16 @@ export function createApp(opts: AppOptions): App {
   }
 
   async function clearCurrentDraft(): Promise<void> {
-    if (opts.db) await clearDraft(opts.db);
+    // finishRide/abortRide kunnen een opslagcallback plannen die pas na shutdown wordt uitgevoerd.
+    // De database-eigenaar (main of test) mag de verbinding na shutdown sluiten.
+    if (shuttingDown || !opts.db) return;
+    try {
+      await clearDraft(opts.db);
+    } catch (error) {
+      // Bij afsluiten kan IndexedDB al gesloten zijn. Dit is geen gebruikersfout en mag geen
+      // onbehandelde promise veroorzaken; tijdens een actieve app blijft de fout zichtbaar in het log.
+      if (!shuttingDown) log('warn', `Concept-rit kon niet worden gewist: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   /** Toont of verbergt het pauzepaneel en werkt de knoptekst bij. */
@@ -1102,6 +1113,8 @@ export function createApp(opts: AppOptions): App {
     get session() { return session; },
     loopTick,
     shutdown() {
+      if (shuttingDown) return;
+      shuttingDown = true;
       if (timer !== null) clearInterval(timer);
       document.removeEventListener('visibilitychange', onHidden);
       offLoss();

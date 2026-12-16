@@ -145,7 +145,11 @@ export function createRouteScreens(o: RouteScreensOpts) {
   let verversen: () => void = () => {};
   const picker: Screen<void> = {
     id: 'routekiezer',
-    onResume() { void laadEigen().then(verversen); },
+    onResume() {
+      // Een scherm kan tijdens een lopende IndexedDB-aanvraag worden verlaten (bijv. app shutdown).
+      // Vang de afgebroken aanvraag af zodat geen onbehandelde promise achterblijft.
+      void laadEigen().then(verversen).catch(() => { /* scherm/app kan inmiddels zijn afgesloten */ });
+    },
     mount() {
       const s = el('section', 'screen routes');
       const terugKnop = el('button', undefined, '← Terug');
@@ -238,7 +242,10 @@ export function createRouteScreens(o: RouteScreensOpts) {
         c.addEventListener(c === zoekveld ? 'input' : 'change', render);
       }
       verversen = render;
-      void laadEigen().then(render);
+      void laadEigen().then(render).catch(() => {
+        // De database kan tijdens het sluiten van de app al zijn vrijgegeven.
+        // De routekiezer blijft bruikbaar; bij een volgende opening wordt opnieuw geladen.
+      });
       render();
       return s;
     },
