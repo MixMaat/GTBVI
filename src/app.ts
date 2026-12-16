@@ -316,10 +316,7 @@ export function createApp(opts: AppOptions): App {
       page.append(el('p', 'gtb-choice-description', 'Kies een route en fiets je eigen parcours.'));
       const soloWrap = el('div', 'gtb-choice-option');
       const solo = el('button', 'gtb-choice-card gtb-choice-solo');
-      // De zichtbare knopnaam blijft exact 'ALLEEN RIJDEN'; het routepictogram
-      // wordt via CSS getoond zodat bediening en geautomatiseerde tests dezelfde naam zien.
-      solo.dataset.keuze = 'route';
-      solo.append(el('span', undefined, 'ALLEEN RIJDEN'));
+      solo.append(el('span', 'gtb-choice-placeholder', 'ROUTE'), el('span', undefined, 'ALLEEN RIJDEN'));
       // Vervang het tussenscherm: Terug vanuit de routekiezer gaat direct naar het hoofdmenu.
       solo.addEventListener('click', () => router.replace(routeScreens.picker, undefined));
       soloWrap.append(solo, el('small', 'gtb-choice-help', 'Kies een route uit je verzameling'));
@@ -508,7 +505,10 @@ export function createApp(opts: AppOptions): App {
       const abort = el('button', 'abort', '✖ Afbreken');
       abort.addEventListener('click', () => void askAbort());
       gameCanvas = el('canvas');
-      gameCanvas.width = 360; gameCanvas.height = 240;
+      // Vluchten tekent in een vaste 720x440-scène. De oude 360x240-buffer sneed
+      // de fietser, weg en verhaalmelding onderin volledig af.
+      gameCanvas.width = module.meta.id === 'vluchten' ? 720 : 360;
+      gameCanvas.height = module.meta.id === 'vluchten' ? 440 : 240;
       gameCanvas.setAttribute('aria-label', module.meta.id === 'vluchten' ? 'Animatie van de politieachtervolging' : 'Spelweergave');
       const controls = el('div', 'controls');
       for (const c of module.meta.controls ?? []) {
@@ -527,6 +527,24 @@ export function createApp(opts: AppOptions): App {
       radioEl.hidden = true;
       const logb = el('button', 'logboek', '📋 Logboek');
       logb.addEventListener('click', () => void copyLog());
+      // Een custom view hoort bij het spel en moet ook bij directe navigatie/herladen
+      // beschikbaar zijn. Maak Sprint 8 hier zo nodig opnieuw aan; anders toont de shell
+      // alleen het lege generieke canvas.
+      if (module.meta.id === 'sprint8' && (!activeView || activeGame !== module)) {
+        activeGame = module;
+        activeView = createSprint8View({
+          ftp: activeProfile?.ftp ?? 200,
+          onStart: (diff, mode, schaal, breedte) => {
+          if (opts.adapter.kind === 'ftms' && device.connection !== 'connected') {
+            overlays.toast('Geen fietstrainer verbonden. Verbind eerst je trainer en probeer opnieuw.', 5000);
+            return false;
+          }
+          void beginRide(module, { diff, mode, schaal, breedte });
+          return true;
+        },
+          onGewonnen: () => celebrate('SPRINT GEWONNEN!', 'small'),
+        });
+      }
       const routeView = activeView;
       if (routeView && activeGame === module) {
         // ROUTE RIJDEN: knoppen bovenaan, het ritbeeld eronder, de versnelling onderaan (zoals v1)
@@ -708,7 +726,14 @@ export function createApp(opts: AppOptions): App {
       // Sprint 8: eerst het v1-startscherm (logo, moeilijkheid, modus, START); de sessie start pas bij START
       activeView = createSprint8View({
         ftp: activeProfile?.ftp ?? 200,
-        onStart: (diff, mode, schaal, breedte) => void beginRide(module, { diff, mode, schaal, breedte }),
+        onStart: (diff, mode, schaal, breedte) => {
+          if (opts.adapter.kind === 'ftms' && device.connection !== 'connected') {
+            overlays.toast('Geen fietstrainer verbonden. Verbind eerst je trainer en probeer opnieuw.', 5000);
+            return false;
+          }
+          void beginRide(module, { diff, mode, schaal, breedte });
+          return true;
+        },
         onGewonnen: () => celebrate('SPRINT GEWONNEN!', 'small'),
       });
       await router.push(gameScreen(module), undefined);
@@ -765,7 +790,7 @@ export function createApp(opts: AppOptions): App {
     // Elk spel dat trainerbesturing vereist, controleert de echte verbinding vóór het openen van een sessie.
     // Zo blijft de gebruiker op het startscherm en krijgt hij direct feedback; een refresh is niet nodig.
     if (module.meta.requires?.control && opts.adapter.kind === 'ftms' && device.connection !== 'connected') {
-      overlays.toast(`Verbind eerst je trainer (fietstrainer) om ${module.meta.title} te starten.`, 5000);
+      overlays.toast(`Verbind eerst je fietstrainer om ${module.meta.title} te starten.`, 5000);
       return;
     }
     session = makeSession();

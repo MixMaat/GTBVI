@@ -41,7 +41,7 @@ const SEGMENTEN: { k: 'w' | 's' | 'r' | 'c'; lengte: number }[] = [
 
 export function createSprint8View(opts: {
   ftp: number;
-  onStart: (diff: Diff, mode: 'erg' | 'sim', schaal: number, breedte: number) => void;
+  onStart: (diff: Diff, mode: 'erg' | 'sim', schaal: number, breedte: number) => boolean | void;
   onGewonnen?: () => void;
 }): Sprint8View {
   let diff: Diff = 'normaal';
@@ -83,12 +83,17 @@ export function createSprint8View(opts: {
   const startKnop = el('button', 's8-start-knop', '▶ START');
   startKnop.addEventListener('click', () => {
     if (gestart) return;
+    // Laat de app eerst controleren of de trainer beschikbaar is. Bij weigering
+    // blijft het startscherm zichtbaar in plaats van een leeg zwart racescherm.
+    schaal = schaalVoor(window.innerWidth, window.innerHeight);
+    const akkoord = opts.onStart(diff, mode, schaal, window.innerWidth);
+    if (akkoord === false) return;
     gestart = true;
     root.dataset.start = '0';
     startPaneel.hidden = true;
-    // v1 s8sizing: schaal en breedte van het venster op het moment van starten
-    schaal = schaalVoor(window.innerWidth, window.innerHeight);
-    opts.onStart(diff, mode, schaal, window.innerWidth);
+    race.hidden = false;
+    // Teken direct bij de klik; de eerste spelupdate volgt pas na de countdown.
+    tekenScene();
   });
   startPaneel.append(diffRij, modusRij, startKnop);
   markeer();
@@ -98,6 +103,10 @@ export function createSprint8View(opts: {
   const race = el('div', 's8-race');
   race.hidden = true;
   const canvas = el('canvas', 's8-scene');
+  // Vaste interne resolutie voorkomt een 0x0-canvas wanneer het racescherm
+  // tijdens de overgang van countdown naar running nog geen layoutmaat heeft.
+  canvas.width = 1280;
+  canvas.height = 720;
   // linksboven: fase (v1 #stars en #wlabel)
   const linksBlok = el('div', 's8-links');
   const ronde = el('div', 's8-fase-groot', 'WARMING-UP');
@@ -244,11 +253,8 @@ export function createSprint8View(opts: {
       laatsteVelden = v;
       if (!gestart) return;
       race.hidden = false;
-      // canvas op de werkelijke grootte van het racescherm (1 pixel per CSS-pixel)
-      if (canvas.width !== race.clientWidth || canvas.height !== race.clientHeight) {
-        canvas.width = race.clientWidth || window.innerWidth;
-        canvas.height = race.clientHeight || window.innerHeight;
-      }
+      // De canvasbuffer blijft 1280x720; CSS schaalt hem naar het scherm.
+      // Niet op clientWidth/clientHeight baseren: die kunnen bij de eerste frame 0 zijn.
       const get = (k: string) => v.get(k);
       const fase = String(get('_fase') ?? 'warm');
       const doel = Number(get('doel') ?? 0);

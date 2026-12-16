@@ -20,7 +20,7 @@ const meta: GameMeta = {
       { key: 'moeilijkheid', label: 'Moeilijkheid', type: 'choice', options: ['rustig', 'normaal', 'uitdagend'], default: 'normaal' },
     ],
   },
-  hud: { fields: ['time', 'distance', 'gap', 'stars', 'power', 'cadence', 'speed', 'energy', 'windvoordeel', 'rookbom', 'bericht'] },
+  hud: { fields: ['time', 'distance', 'gap', 'stars', 'power', 'cadence', 'speed', 'energy', 'windvoordeel', 'rookbom'] },
   controls: [
     { action: 'windvoordeel', label: '🌬 WINDVOORDEEL' },
     { action: 'rookbom', label: '💨 ROOKBOM' },
@@ -123,7 +123,7 @@ const vluchtenModule: GameModule = {
           { key: 'energy', value: Math.round(status.energy), unit: '%' },
           { key: 'windvoordeel', value: wind > 0 ? `Actief · ${wind.toFixed(1)} s` : `Kost ${VLUCHTEN_CONFIG.powerUps.windvoordeel.cost} energie` },
           { key: 'rookbom', value: smoke > 0 ? `Actief · ${smoke.toFixed(1)} s` : `Kost ${VLUCHTEN_CONFIG.powerUps.rookbom.cost} energie` },
-          { key: 'bericht', value: status.message },
+          { key: '_bericht', value: status.message },
           { key: '_polNear', value: status.policeNear },
           { key: '_intensity', value: Math.min(1, 0.2 + status.power / Math.max(1, params.ftp) * 0.45 + status.policeNear * 0.35) },
           { key: '_done', value: done ? 1 : 0 },

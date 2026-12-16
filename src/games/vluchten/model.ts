@@ -54,6 +54,7 @@ export interface VluchtenStatus {
   maxStars: number;
   bustReason: string;
   storyIndex: number;
+  nextChatterAt: number;
 }
 
 export interface StapResultaat {
@@ -68,7 +69,7 @@ export function nieuweStatus(): VluchtenStatus {
     playerSpeedKmh: 0, policeSpeedKmh: 0, power: 0, cadence: 0, activeEffects: [],
     message: 'Je bent op de vlucht! De politie is nog niet onderweg.', messageRemaining: 5,
     smokeRemaining: 0, roadblockRemaining: 0, roadblockPassed: 0, roadblockSuccess: null,
-    policeNear: 0, score: 0, maxPower: 0, maxStars: 0, bustReason: '', storyIndex: 0,
+    policeNear: 0, score: 0, maxPower: 0, maxStars: 0, bustReason: '', storyIndex: 0, nextChatterAt: 18,
   };
 }
 
@@ -189,22 +190,43 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   status.maxPower = Math.max(status.maxPower, status.power);
   if (status.messageRemaining > 0) status.messageRemaining = Math.max(0, status.messageRemaining - dt);
 
+  const verhaal: ReadonlyArray<{ tijd: number; tekst: string }> = [
+    { tijd: 0, tekst: 'Je hebt net in Vice City een supermarkt overvallen.' },
+    { tijd: 4, tekst: 'Met een tas vol geld spring je op je fiets.' },
+    { tijd: 9, tekst: 'Politiecentrale: melding overval supermarkt. Signalement bekend.' },
+    { tijd: 14, tekst: 'Verdachte is op een wielrenfiets gesprongen en vertrokken in oostelijke richting.' },
+    { tijd: 19, tekst: 'Eenheid 912 vertrekt naar de locatie.' },
+    { tijd: 24, tekst: 'Zoek rustig je ritme. Je hebt een kleine voorsprong.' },
+    { tijd: 30, tekst: 'In de verte hoor je sirenes. Ze zijn nog ver weg.' },
+    { tijd: 38, tekst: 'Zoek je cadans: tussen 85 en 105 omwentelingen per minuut houd je tempo.' },
+    { tijd: 52, tekst: 'De politie komt dichterbij. Houd je vermogen vast!' },
+  ];
+  const volgend = verhaal[status.storyIndex];
+  if (volgend && status.elapsed >= volgend.tijd) {
+    status.storyIndex += 1; status.message = volgend.tekst; status.messageRemaining = 6;
+    events.push({ kind: 'bericht', tekst: volgend.tekst });
+  }
+
   if (status.fase === 'op-de-vlucht') {
-    const verhaal: ReadonlyArray<{ tijd: number; tekst: string }> = [
-      { tijd: 5, tekst: 'Je hebt net een winkel overvallen. Met de buit spring je op je fiets.' },
-      { tijd: 13, tekst: 'Politiecentrale: melding van een overval. Verdachte is op de vlucht.' },
-      { tijd: 22, tekst: 'Je hoort sirenes in de verte. Ze komen jouw kant op.' },
-    ];
-    const volgend = verhaal[status.storyIndex];
-    if (volgend && status.elapsed >= volgend.tijd) {
-      status.storyIndex += 1; status.message = volgend.tekst; status.messageRemaining = 5;
-      events.push({ kind: 'bericht', tekst: volgend.tekst });
-    }
     if (status.elapsed >= VLUCHTEN_CONFIG.warmingUpSeconds) startAchtervolging(status, events);
     return { events, done: false };
   }
 
   status.chaseElapsed += dt;
+  // Korte, contextgevoelige meldingen zoals in de oorspronkelijke Wanted Ride-versie.
+  // Vast ritme en vaste keuzes: geen willekeurige spam en goed reproduceerbaar in tests.
+  if (status.chaseElapsed >= status.nextChatterAt) {
+    let tekst = 'Politiecentrale: blijf de verdachte volgen. Eenheden houden de route vrij.';
+    if (status.policeNear > 0.62) tekst = 'Eenheid 912: ik zit vlak achter je! Je komt er niet zomaar vanaf.';
+    else if (status.stars >= 4) tekst = 'Politiecentrale: helikopter is boven het gebied. Zoeklicht wordt ingeschakeld.';
+    else if (status.cadence < 70) tekst = 'Politiecentrale: verdachte vertraagt. Eenheid 912, maak snelheid!';
+    else if (status.cadence >= 85 && status.cadence <= 105) tekst = 'Je begeleider: goed ritme. Houd die cadans vast en blijf uit hun handen.';
+    else if (status.power > settings.ftp * 0.9) tekst = 'Politiecentrale: verdachte levert veel vermogen. Extra eenheid wordt opgeroepen.';
+    status.message = tekst;
+    status.messageRemaining = 6;
+    status.nextChatterAt += 24;
+    events.push({ kind: 'bericht', tekst });
+  }
   updateEnergy(status, dt, settings.ftp);
   const roadblockWasActive = effectTijd(status, 'wegversperring') > 0;
   if (roadblockWasActive && status.power >= settings.ftp * 0.85) status.roadblockPassed += dt;

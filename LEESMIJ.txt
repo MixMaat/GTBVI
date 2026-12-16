@@ -1,16 +1,37 @@
-GTBVI herstelpatch - 16 december 2026
+GTBVI - herstel Sprint 8 en Vluchten
 
-Gewijzigde bestanden:
+Vervang de bestanden uit deze patch op exact dezelfde paden in de GitHub-repository.
+Deze patch is gebaseerd op de laatst beschikbare complete GTBVI-projectversie in deze chat.
+
+Aangepast:
 - src/app.ts
+  * Vluchten gebruikt nu een 720x440 tekenbuffer; de vorige 360x240 buffer sneed de renner en dialoog af.
+  * Sprint 8 krijgt bij het openen een herstelpad dat de eigen spelweergave opnieuw aanmaakt in plaats van het lege generieke canvas te tonen.
+  * Sprint 8 controleert voor het wisselen naar het racescherm of een echte FTMS-trainer verbonden is en geeft anders een melding.
+- src/ui/sprint8-view.ts
+  * Sprint 8 gebruikt een vaste 1280x720 canvasbuffer.
+  * De racescène wordt direct bij Start zichtbaar en tekent al tijdens de countdown.
+  * De canvasgrootte is niet meer afhankelijk van een mogelijk 0x0 DOM-layoutmoment.
 - src/ui/v1-stijl.css
+  * Sprint 8 racescherm krijgt een stabiele flex-/positioneringshoogte en schaalt de 16:9-canvas naar het scherm.
+  * Vluchten gebruikt de juiste beeldverhouding voor de 720x440 scène.
+- src/games/vluchten/game.ts
+  * De politiemelding wordt niet langer als afgekapt HUD-tegeltje getoond; de renderlaag toont het verhaal in een dialoogpaneel.
+- src/games/vluchten/model.ts
+  * De oorspronkelijke Wanted Ride-intro is uitgebreid met de verhaallijn uit de oude versie en meldingen tijdens de achtervolging.
+  * Contextgevoelige politie-/begeleidersmeldingen verschijnen periodiek tijdens de achtervolging.
+- src/games/vluchten/render.ts
+  * De vluchter is groter en staat op de voorgrond; verhaaltekst wordt in een apart paneel boven de weg getoond.
+- tests/...
+  * Twee regressietests voor de zichtbare vluchter/verhaaltekst en het Sprint 8 racescherm.
 
-Oplossingen:
-1. De knop op het keuzescherm Eigen Route had tekst 'ROUTEALLEEN RIJDEN'.
-   Tests en toegankelijke knopselectie verwachten exact 'ALLEEN RIJDEN'.
-   De tekst ROUTE wordt nu visueel via CSS getoond, buiten de knoptekst.
-2. De melding bij starten zonder verbonden trainer bevatte 'fietstrainer',
-   terwijl de bestaande meldingstest zoekt naar 'Verbind eerst je trainer'.
-   De tekst bevat nu beide termen.
+Validatie:
+- TypeScript-controle van alle src/*.ts bestanden uitgevoerd met globale TypeScript en tijdelijke Vite-typedeclaraties: geslaagd.
+- npm ci is in deze omgeving afgebroken door een time-out. Vitest en de productiebuild zijn daarom niet uitgevoerd.
+- Geen fysieke KICKR-test uitgevoerd.
 
-Geen tests uitgeschakeld of aangepast.
-De volledige Vitest-suite en productiebuild zijn in deze omgeving niet uitgevoerd.
+Na upload:
+1. Commit de bestanden naar main.
+2. Laat GitHub Actions draaien.
+3. Test Sprint 8 eerst zonder en daarna met verbonden trainer.
+4. Test Vluchten en controleer of fietser en dialoog zichtbaar zijn.

@@ -106,7 +106,8 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   if (s.activeEffects.some((e) => e.id === 'windvoordeel')) {
     for (let i = 0; i < 6; i++) rc.line?.(35, 285 + i * 17, 135 + (i % 2) * 20, 285 + i * 17, '#55eaff', 3);
   }
-  fiets(rc, 210, 370, 1.28, '#ff8a3d');
+  // De vluchter staat op de voorgrond, groot genoeg om ook op mobiel direct zichtbaar te zijn.
+  fiets(rc, 220, 382, 1.65, '#ff8a3d');
 
   // HUD in het canvas: compact en consequent Orbitron, geen browser-emoji's.
   rc.rect(18, 18, 684, 62, 'rgba(7,2,20,.82)');
@@ -118,9 +119,18 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   txt(`ENERGIE ${Math.round(s.energy)}%`, 490, 66);
 
   if (s.messageRemaining > 0 || s.fase === 'gepakt') {
-    rc.rect(24, 392, 672, 34, 'rgba(10,3,25,.9)');
-    rc.rect(24, 392, 5, 34, '#ff2e97');
-    txt(s.message.slice(0, 74), 40, 415);
+    rc.rect(18, 96, 470, 78, 'rgba(7,2,20,.88)');
+    rc.rect(18, 96, 5, 78, '#ff2e97');
+    const words = s.message.split(/\s+/);
+    const regels: string[] = [];
+    let regel = '';
+    for (const word of words) {
+      const kandidaat = regel ? `${regel} ${word}` : word;
+      if (kandidaat.length > 58 && regel) { regels.push(regel); regel = word; }
+      else regel = kandidaat;
+    }
+    if (regel) regels.push(regel);
+    regels.slice(0, 3).forEach((line, i) => txt(line, 34, 120 + i * 19));
   }
   if (s.fase === 'gepakt') {
     rc.rect(0, 0, W, H, 'rgba(55,0,30,.76)');

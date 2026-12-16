@@ -412,6 +412,9 @@ html, body { margin: 0; height: 100%; background: #0b0218; color: #fff; font-fam
 [data-spel="sprint8"] { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: stretch; overflow-y: auto; }
 [data-spel="sprint8"]:has(.s8-race:not([hidden])) { overflow: hidden; }
 .sprint8-view { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; max-width: none; height: auto; gap: 0; align-items: stretch; }
+.sprint8-view:not([data-start="1"]) { position: relative; flex: 1 1 100%; min-height: min(72dvh, 620px); width: 100%; height: auto; }
+.sprint8-view > .s8-race:not([hidden]) { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; }
+.s8-scene { width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: fill; }
 .sprint8-view[data-start="1"] { flex: 0 0 auto; align-items: center; gap: 8px; max-width: 560px; margin: 0 auto; padding: 10px 12px 18px; box-sizing: border-box; }
 .sprint8-view + .rv-navknoppen { flex: 0 0 auto; position: relative; z-index: 5; padding: 6px 8px 8px; box-sizing: border-box; background: rgba(5, 0, 12, 0.7); }
 .sprint8-view > .s8-race { position: absolute; inset: 0; }
@@ -837,9 +840,5 @@ html, body { margin: 0; height: 100%; background: #0b0218; color: #fff; font-fam
   .screen.game-choice { padding-top: 5vh; }
 }
 
-/* Eigen Route-keuze: visuele markering zonder de toegankelijke knopnaam te vervuilen. */
-.screen.game-choice .gtb-choice-solo[data-keuze="route"]::before {
-  content: 'ROUTE'; display: inline-flex; align-items: center; justify-content: center;
-  flex: 0 0 68px; min-height: 42px; color: currentColor;
-  font-family: 'Bungee', sans-serif; font-size: 15px; letter-spacing: 1px;
-}
+/* Herstel van de volledige 720x440 Vluchten-scène: speler en verhaal vallen niet meer buiten beeld. */
+.screen.game[data-spel="vluchten"] canvas { aspect-ratio: 18 / 11; height: auto; min-height: 260px; max-height: 58dvh; object-fit: fill; }
