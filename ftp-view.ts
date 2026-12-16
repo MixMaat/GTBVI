@@ -1,4 +1,4 @@
-// FTP-test in de v1-indeling: uitleg, DUUR- en NU-kaart en vermogensgrafiek (zonder poster bovenaan).
+// FTP-test in de v1-indeling (GTBVI v1.7.0, FTP-scherm): poster, uitleg, DUUR- en NU-kaart, vermogensgrafiek,
 // Start-knop. Alleen weergave: alle waarden komen uit de HUD van de spelmodule. Geen rekenlogica hier.
 import { DUUR_S } from '../games/ftp-test/model';
 import './routes.css';

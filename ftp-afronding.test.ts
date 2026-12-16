@@ -48,7 +48,7 @@ async function naarRunning(clock: ManualClock, sim: SimulatorAdapter): Promise<v
 }
 
 describe('v1-startscherm van de FTP-test', () => {
-  it('toont uitleg, DUUR 20:00 en een Start-knop zonder poster bovenaan', async () => {
+  it('toont uitleg, DUUR 20:00 en een Start-knop zonder extra poster', async () => {
     await setup();
     btn('FTP-TEST')!.click();
   await waitUntil(() => !!btn('ALLEEN SPELEN'));

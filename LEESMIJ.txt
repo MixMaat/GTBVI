@@ -1,0 +1,18 @@
+GTBVI - visuele Wanted Ride patch
+
+Vervang uitsluitend deze bestanden in de bestaande repository:
+- src/ui/v1-stijl.css
+- src/ui/ftp-view.ts
+- src/games/vluchten/render.ts
+- tests/ui/ftp-afronding.test.ts
+
+Wat is aangepast:
+- Hoofdmenu en spelkeuzescherm krijgen de oorspronkelijke Wanted Ride-zonsondergang, neonkleuren en perspectiefraster.
+- De reeds aanwezige originele Wanted Ride-afbeeldingen blijven de spelkaarten en spelkeuze-afbeeldingen verzorgen.
+- Vluchten krijgt een schermvullender canvas, gestileerde stadsachtergrond, weg, fietser, politievoertuigen, sterren/energie-indicatoren en bijpassende HUD-opmaak.
+- De FTP-poster bovenaan het FTP-testscherm is verwijderd; uitleg, timer, meetwaarden en grafiek blijven staan.
+- De FTP-test controle verwacht nu bewust geen poster meer.
+
+Let op:
+- Deze patch bevat alleen gewijzigde bestanden; er zit geen .github-map of .gitignore in.
+- Volledige npm-tests en productiebuild zijn in deze omgeving niet uitgevoerd. Voer GitHub Actions uit na het uploaden.
