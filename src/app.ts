@@ -280,16 +280,21 @@ export function createApp(opts: AppOptions): App {
       page.append(el('p', 'gtb-kicker', 'KIES JE SPEELWIJZE'));
       page.append(el('h2', 'gtb-choice-title', module.meta.title.toUpperCase()));
       page.append(el('p', 'gtb-choice-description', module.meta.description));
+      const soloWrap = el('div', 'gtb-choice-option');
       const solo = el('button', 'gtb-choice-card gtb-choice-solo');
       const soloIcon = el('span', 'gtb-choice-icon'); soloIcon.innerHTML = gameIcon(module.meta.id);
-      solo.append(soloIcon, el('span', undefined, 'ALLEEN SPELEN'), el('small', undefined, 'Speel tegen de computer of train individueel'));
+      // Houd de knoptekst exact; de toelichting staat erbuiten zodat bediening en tests
+      // de actie eenduidig kunnen vinden via de zichtbare knopnaam.
+      solo.append(soloIcon, el('span', undefined, 'ALLEEN SPELEN'));
       solo.addEventListener('click', () => void openGame(module));
+      soloWrap.append(solo, el('small', 'gtb-choice-help', 'Speel tegen de computer of train individueel'));
+      const multiWrap = el('div', 'gtb-choice-option');
       const multi = el('button', 'gtb-choice-card gtb-choice-multi');
       const multiIcon = el('span', 'gtb-choice-icon'); multiIcon.innerHTML = gameIcon('multiplayer');
-      multi.append(multiIcon, el('span', undefined, 'TEGEN ELKAAR'), el('small', undefined, 'Speel met twee trainers op verschillende locaties'));
+      multi.append(multiIcon, el('span', undefined, 'TEGEN ELKAAR'));
       multi.disabled = true;
-      multi.append(el('em', undefined, 'BINNENKORT BESCHIKBAAR'));
-      page.append(solo, multi);
+      multiWrap.append(multi, el('small', 'gtb-choice-help', 'Speel met twee trainers op verschillende locaties'), el('em', 'gtb-choice-soon', 'BINNENKORT BESCHIKBAAR'));
+      page.append(soloWrap, multiWrap);
       const back = el('button', 'gtb-back', '← TERUG NAAR MENU');
       back.addEventListener('click', () => void router.pop()); page.append(back);
       return page;
@@ -303,15 +308,20 @@ export function createApp(opts: AppOptions): App {
       page.append(el('p', 'gtb-kicker', 'KIES JE SPEELWIJZE'));
       page.append(el('h2', 'gtb-choice-title', 'EIGEN ROUTE'));
       page.append(el('p', 'gtb-choice-description', 'Kies een route en fiets je eigen parcours.'));
+      const soloWrap = el('div', 'gtb-choice-option');
       const solo = el('button', 'gtb-choice-card gtb-choice-solo');
       const icon = el('span', 'gtb-choice-icon'); icon.innerHTML = gameIcon('route');
-      solo.append(icon, el('span', undefined, 'ALLEEN RIJDEN'), el('small', undefined, 'Kies een route uit je verzameling'));
-      solo.addEventListener('click', () => void router.push(routeScreens.picker, undefined));
+      solo.append(icon, el('span', undefined, 'ALLEEN RIJDEN'));
+      // Vervang het tussenscherm: Terug vanuit de routekiezer gaat direct naar het hoofdmenu.
+      solo.addEventListener('click', () => router.replace(routeScreens.picker, undefined));
+      soloWrap.append(solo, el('small', 'gtb-choice-help', 'Kies een route uit je verzameling'));
+      const multiWrap = el('div', 'gtb-choice-option');
       const multi = el('button', 'gtb-choice-card gtb-choice-multi');
       const mi = el('span', 'gtb-choice-icon'); mi.innerHTML = gameIcon('multiplayer');
-      multi.append(mi, el('span', undefined, 'SAMEN RIJDEN'), el('small', undefined, 'Rijd dezelfde route met een andere speler'));
-      multi.disabled = true; multi.append(el('em', undefined, 'BINNENKORT BESCHIKBAAR'));
-      page.append(solo, multi);
+      multi.append(mi, el('span', undefined, 'SAMEN RIJDEN'));
+      multi.disabled = true;
+      multiWrap.append(multi, el('small', 'gtb-choice-help', 'Rijd dezelfde route met een andere speler'), el('em', 'gtb-choice-soon', 'BINNENKORT BESCHIKBAAR'));
+      page.append(soloWrap, multiWrap);
       const back = el('button', 'gtb-back', '← TERUG NAAR MENU');
       back.addEventListener('click', () => void router.pop()); page.append(back);
       return page;

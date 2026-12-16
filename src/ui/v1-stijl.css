@@ -428,12 +428,14 @@ html, body { margin: 0; height: 100%; background: #0b0218; color: #fff; font-fam
 .screen.game-choice { justify-content:center; background:radial-gradient(ellipse at 50% 35%,rgba(255,46,151,.18),transparent 48%),linear-gradient(160deg,#090013,#21052e 55%,#08000f); }
 .gtb-choice-title { font-family:'Bungee',system-ui,sans-serif !important; font-size:clamp(28px,8vw,44px) !important; color:#ff2e97 !important; text-shadow:0 0 15px rgba(255,46,151,.65); }
 .gtb-choice-description { max-width:440px; }
-.screen.game-choice .gtb-choice-card { width:min(88vw,430px); min-width:0; min-height:100px; display:grid; grid-template-columns:48px 1fr; align-items:center; column-gap:14px; text-align:left; padding:14px 18px; transform:skewX(-4deg); }
+.screen.game-choice .gtb-choice-option { width:min(88vw,430px); }
+.screen.game-choice .gtb-choice-card { width:100%; min-width:0; min-height:76px; display:grid; grid-template-columns:48px 1fr; align-items:center; column-gap:14px; text-align:left; padding:14px 18px; transform:skewX(-4deg); }
 .gtb-choice-icon { width:42px; height:42px; grid-row:span 2; color:#00f0ff; }
 .gtb-choice-card > span:not(.gtb-choice-icon) { font-size:15px; letter-spacing:2px; }
-.gtb-choice-card small { color:#b9a9ca; font-family:system-ui,sans-serif; font-size:11px; line-height:1.4; }
+.gtb-choice-help { display:block; margin:5px 12px 12px 62px; color:#b9a9ca; font-family:system-ui,sans-serif; font-size:11px; line-height:1.4; }
+.gtb-choice-soon { display:block; margin:-5px 12px 12px 62px; color:#ffe066; font-style:normal; font-size:9px; letter-spacing:2px; }
 .screen.game-choice .gtb-choice-multi { border-color:#8c789c; color:#b9a9ca; box-shadow:none; }
-.gtb-choice-card em { grid-column:2; color:#ffe066; font-style:normal; font-size:9px; letter-spacing:2px; margin-top:5px; }
+
 .screen.game-choice .gtb-back { min-width:0; width:min(88vw,430px); margin-top:12px; }
 @media (max-width:520px) {
   .screen.gtb-home { padding:12px 12px 18px; gap:11px; }
