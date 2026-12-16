@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FTMS-testpagina</title>
+    <style>
+      body { font: 16px system-ui, sans-serif; background: #0a0016; color: #eee; padding: 12px; }
+      button { font-size: 18px; padding: 10px 14px; margin: 4px; }
+      pre { background: #111; padding: 8px; height: 40vh; overflow: auto; font-size: 13px; }
+      .warn { color: #ffe066; font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <h2>FTMS-testpagina (hardware)</h2>
+    <p class="warn">Alleen Chrome/Edge op Android of desktop. Niet iPhone/Safari. Zet Zwift en andere apps uit,
+      anders heeft de trainer al een eigenaar en wordt besturing geweigerd.</p>
+    <div id="state">Status: disconnected</div>
+    <div id="power">Vermogen: —</div>
+    <div id="cad">Cadans: —</div>
+    <div id="speed">Snelheid: —</div>
+    <p>
+      <button id="connect">Verbinden</button>
+      <button id="erg150">ERG 150 W</button>
+      <button id="erg250">ERG 250 W</button>
+      <button id="sim3">SIM 3 %</button>
+      <button id="stop">Stop (veilig)</button>
+      <button id="disc">Verbreken</button>
+    </p>
+    <pre id="log"></pre>
+    <script type="module" src="/src/hardware/check.ts"></script>
+  </body>
+</html>
