@@ -155,8 +155,6 @@ export function createApp(opts: AppOptions): App {
   let pauseEl: HTMLElement | null = null;
   let pendingSummary: Summary | null = null;
   let pendingSave: Promise<void> = Promise.resolve();
-  // Voorkomt dat uitgestelde opslagcallbacks na shutdown nog een gesloten IndexedDB gebruiken.
-  let shuttingDown = false;
   let lastDraftT = -Infinity;
   let lastWakeTryT = -Infinity;
   let simLastEmit = -Infinity;
@@ -177,18 +175,20 @@ export function createApp(opts: AppOptions): App {
   }
 
   // ---------- schermen ----------
-  const wantedArtwork = (id: string): string | null => {
-    const files: Record<string, string> = {
-      vluchten: new URL('./assets/wantedride/vluchten.jpg', import.meta.url).href,
-      sprint8: new URL('./assets/wantedride/sprint8.jpg', import.meta.url).href,
-      'ftp-test': new URL('./assets/wantedride/ftp.jpg', import.meta.url).href,
-      settings: new URL('./assets/wantedride/instellingen.jpg', import.meta.url).href,
-      home: new URL('./assets/wantedride/title.jpg', import.meta.url).href,
+  const gameIcon = (id: string): string => {
+    const common = 'viewBox="0 0 64 64" role="img" aria-hidden="true"';
+    const paths: Record<string, string> = {
+      vluchten: '<path d="M8 43h10l7-12h13l8 12h10M14 43a6 6 0 1 0 12 0m18 0a6 6 0 1 0 12 0"/><path d="M35 17h15l5 8H39zM43 17v-6h8"/><path d="M8 16h12m-8-6h12"/>',
+      sprint8: '<circle cx="18" cy="43" r="8"/><circle cx="48" cy="43" r="8"/><path d="M18 43l12-18 10 18H18l8-12h18l4 12M28 15l7 5-7 5"/>',
+      'ftp-test': '<path d="M10 48a24 24 0 1 1 44 0"/><path d="M32 32l13-12M17 40h-5m40 0h-5M32 12v5"/><circle cx="32" cy="32" r="3"/>',
+      route: '<path d="M12 52l12-40 16 40 12-40"/><path d="M29 19l7 4m-18 8 8 4m8 6 8 4"/><circle cx="12" cy="52" r="4"/><circle cx="52" cy="12" r="4"/>',
+      profile: '<circle cx="32" cy="21" r="11"/><path d="M11 55c2-13 10-19 21-19s19 6 21 19z"/>',
+      history: '<circle cx="32" cy="33" r="22"/><path d="M32 18v16l11 7M12 12v12h12"/>',
+      settings: '<circle cx="32" cy="32" r="10"/><path d="M32 6v8m0 36v8M6 32h8m36 0h8M14 14l6 6m24 24 6 6m0-36-6 6m-24 24-6 6"/>',
+      multiplayer: '<circle cx="22" cy="22" r="8"/><circle cx="44" cy="22" r="8"/><path d="M7 53c1-10 6-16 15-16s14 6 15 16m-4 0c1-10 5-16 12-16s12 6 13 16"/>',
     };
-    return files[id] ?? null;
+    return `<svg ${common} fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${paths[id] ?? paths.settings}</svg>`;
   };
-
-
 
   const homeScreen: Screen<void> = {
     id: 'home',
@@ -196,10 +196,9 @@ export function createApp(opts: AppOptions): App {
       const page = el('section', 'screen home gtb-home');
       const top = el('header', 'gtb-top');
       const brand = el('div', 'gtb-brand');
-      const titleArt = el('img', 'gtb-title-art');
-      titleArt.src = wantedArtwork('home') ?? '';
-      titleArt.alt = 'Grand Theft Bike VI';
-      brand.append(titleArt);
+      brand.append(el('div', 'gtb-kicker', 'DE ULTIEME FIETSGAME'));
+      brand.append(el('h1', 'gtb-logo', 'GRAND THEFT'));
+      brand.append(el('div', 'gtb-logo-sub', 'BIKE VI'));
       brand.append(el('p', 'gtb-tagline', 'TRAP. ONTSNAP. WIN.'));
       top.append(brand);
       top.append(el('p', 'version gtb-version', `VERSIE ${__APP_VERSION__}`));
@@ -207,9 +206,10 @@ export function createApp(opts: AppOptions): App {
 
       const profileBar = el('div', 'gtb-profilebar profile');
       const profileText = activeProfile
-        ? `${activeProfile.name}  ·  ${activeProfile.kg} kg  ·  FTP ${activeProfile.ftp} W`
+        ? `${activeProfile.name}  ·  ${activeProfile.kg} KG  ·  FTP ${activeProfile.ftp} W`
         : (opts.db ? 'MAAK EERST EEN PROFIEL AAN' : 'SIMULATIEMODUS');
-      profileBar.append(el('span', undefined, profileText));
+      const profileIcon = el('span', 'gtb-profile-icon'); profileIcon.innerHTML = gameIcon('profile');
+      profileBar.append(profileIcon, el('span', undefined, profileText));
       if (opts.db) {
         const profileButton = el('button', 'gtb-small-button', activeProfile ? 'PROFIEL' : 'PROFIEL AANMAKEN');
         profileButton.addEventListener('click', () => void router.push(profileScreen, undefined));
@@ -221,14 +221,7 @@ export function createApp(opts: AppOptions): App {
       page.append(el('h2', 'gtb-section-title', 'KIES JE SPEL'));
       const grid = el('div', 'gtb-game-grid game-list');
       const cards = [
-        ...opts.games.map((g) => ({
-          id: g.meta.id,
-          title: g.meta.title,
-          sub: g.meta.id === 'vluchten' ? 'ONTKOM AAN DE POLITIE' : g.meta.id === 'sprint8' ? 'KORTE, KRACHTIGE SPRINT' : g.meta.id === 'ftp-test' ? 'TEST JE VERMOGEN' : 'FIETS JE VRIJ',
-          // Free Ride is niet opgenomen in de productie-allowlist (main.ts), maar blijft
-          // beschikbaar voor expliciete ontwikkel-/testinstanties. Het heeft geen multiplayerkeuze.
-          action: () => void (['vluchten', 'sprint8', 'ftp-test'].includes(g.meta.id) ? router.push(gameChoiceScreen(g), undefined) : openGame(g)),
-        })),
+        ...opts.games.filter((g) => g.meta.id !== 'free-ride').map((g) => ({ id: g.meta.id, title: g.meta.title, sub: g.meta.id === 'vluchten' ? 'ONTKOM AAN DE POLITIE' : g.meta.id === 'sprint8' ? 'KORTE, KRACHTIGE SPRINT' : 'TEST JE VERMOGEN', action: () => void router.push(gameChoiceScreen(g), undefined) })),
         { id: 'route', title: 'ROUTE RIJDEN', sub: 'EIGEN ROUTE · RIJD JE EIGEN GPX-ROUTE', action: () => void router.push(routeChoiceScreen, undefined) },
       ];
       const order = ['vluchten', 'sprint8', 'route', 'ftp-test'];
@@ -237,28 +230,16 @@ export function createApp(opts: AppOptions): App {
         const button = el('button', `gtb-game-card gtb-${card.id}`);
         button.dataset.subtitle = card.sub;
         const icon = el('span', 'gtb-game-icon');
-        const artwork = wantedArtwork(card.id);
-        if (artwork) {
-          const image = el('img', 'gtb-game-artwork'); image.src = artwork; image.alt = '';
-          icon.append(image);
-        }
+        icon.innerHTML = gameIcon(card.id);
         const copy = el('span', 'gtb-game-copy');
         copy.dataset.subtitle = card.sub;
-        copy.append(el('strong', undefined, card.title.toUpperCase()));
+        copy.append(el('strong', undefined, card.title));
         const arrow = el('span', 'gtb-arrow');
         button.append(icon, copy, arrow);
         button.addEventListener('click', card.action);
         grid.append(button);
       }
       page.append(grid);
-
-      // In simulator mode exposeerbare testbediening op het startscherm; bij een echte trainer verborgen.
-      if (opts.adapter.kind === 'simulator') {
-        const simDetails = el('details', 'gtb-simulator-tools');
-        simDetails.append(el('summary', undefined, 'SIMULATORBEDIENING'));
-        simDetails.append(simulatorPanel());
-        page.append(simDetails);
-      }
 
       const utility = el('nav', 'gtb-utility', undefined);
       const utilities: Array<{ id: string; label: string; action: () => void }> = [
@@ -268,9 +249,8 @@ export function createApp(opts: AppOptions): App {
       ];
       for (const item of utilities) {
         const b = el('button', 'gtb-utility-button');
-        const art = wantedArtwork(item.id);
-        if (art) { const i = el('span', 'gtb-utility-icon'); const image = el('img'); image.src = art; image.alt = ''; i.append(image); b.append(i); }
-        b.append(el('span', undefined, item.label)); b.addEventListener('click', item.action); utility.append(b);
+        const i = el('span', 'gtb-utility-icon'); i.innerHTML = gameIcon(item.id);
+        b.append(i, el('span', undefined, item.label)); b.addEventListener('click', item.action); utility.append(b);
       }
       page.append(utility);
       page.append(el('p', 'gtb-footer', '© GRAND THEFT BIKE VI'));
@@ -285,22 +265,16 @@ export function createApp(opts: AppOptions): App {
       page.append(el('p', 'gtb-kicker', 'KIES JE SPEELWIJZE'));
       page.append(el('h2', 'gtb-choice-title', module.meta.title.toUpperCase()));
       page.append(el('p', 'gtb-choice-description', module.meta.description));
-      const soloWrap = el('div', 'gtb-choice-option');
       const solo = el('button', 'gtb-choice-card gtb-choice-solo');
-      const soloIcon = el('span', 'gtb-choice-icon');
-      const choiceArtwork = wantedArtwork(module.meta.id);
-      if (choiceArtwork) { const image = el('img', 'gtb-choice-artwork'); image.src = choiceArtwork; image.alt = ''; soloIcon.append(image); }
-      // Houd de knoptekst exact; de toelichting staat erbuiten zodat bediening en tests
-      // de actie eenduidig kunnen vinden via de zichtbare knopnaam.
-      solo.append(soloIcon, el('span', undefined, 'ALLEEN SPELEN'));
+      const soloIcon = el('span', 'gtb-choice-icon'); soloIcon.innerHTML = gameIcon(module.meta.id);
+      solo.append(soloIcon, el('span', undefined, 'ALLEEN SPELEN'), el('small', undefined, 'Speel tegen de computer of train individueel'));
       solo.addEventListener('click', () => void openGame(module));
-      soloWrap.append(solo, el('small', 'gtb-choice-help', 'Speel tegen de computer of train individueel'));
-      const multiWrap = el('div', 'gtb-choice-option');
       const multi = el('button', 'gtb-choice-card gtb-choice-multi');
-      multi.append(el('span', 'gtb-choice-placeholder', '1V1'), el('span', undefined, 'TEGEN ELKAAR'));
+      const multiIcon = el('span', 'gtb-choice-icon'); multiIcon.innerHTML = gameIcon('multiplayer');
+      multi.append(multiIcon, el('span', undefined, 'TEGEN ELKAAR'), el('small', undefined, 'Speel met twee trainers op verschillende locaties'));
       multi.disabled = true;
-      multiWrap.append(multi, el('small', 'gtb-choice-help', 'Speel met twee trainers op verschillende locaties'), el('em', 'gtb-choice-soon', 'BINNENKORT BESCHIKBAAR'));
-      page.append(soloWrap, multiWrap);
+      multi.append(el('em', undefined, 'BINNENKORT BESCHIKBAAR'));
+      page.append(solo, multi);
       const back = el('button', 'gtb-back', '← TERUG NAAR MENU');
       back.addEventListener('click', () => void router.pop()); page.append(back);
       return page;
@@ -314,18 +288,15 @@ export function createApp(opts: AppOptions): App {
       page.append(el('p', 'gtb-kicker', 'KIES JE SPEELWIJZE'));
       page.append(el('h2', 'gtb-choice-title', 'EIGEN ROUTE'));
       page.append(el('p', 'gtb-choice-description', 'Kies een route en fiets je eigen parcours.'));
-      const soloWrap = el('div', 'gtb-choice-option');
       const solo = el('button', 'gtb-choice-card gtb-choice-solo');
-      solo.append(el('span', 'gtb-choice-placeholder', 'ROUTE'), el('span', undefined, 'ALLEEN RIJDEN'));
-      // Vervang het tussenscherm: Terug vanuit de routekiezer gaat direct naar het hoofdmenu.
-      solo.addEventListener('click', () => router.replace(routeScreens.picker, undefined));
-      soloWrap.append(solo, el('small', 'gtb-choice-help', 'Kies een route uit je verzameling'));
-      const multiWrap = el('div', 'gtb-choice-option');
+      const icon = el('span', 'gtb-choice-icon'); icon.innerHTML = gameIcon('route');
+      solo.append(icon, el('span', undefined, 'ALLEEN RIJDEN'), el('small', undefined, 'Kies een route uit je verzameling'));
+      solo.addEventListener('click', () => void router.push(routeScreens.picker, undefined));
       const multi = el('button', 'gtb-choice-card gtb-choice-multi');
-      multi.append(el('span', 'gtb-choice-placeholder', '1V1'), el('span', undefined, 'SAMEN RIJDEN'));
-      multi.disabled = true;
-      multiWrap.append(multi, el('small', 'gtb-choice-help', 'Rijd dezelfde route met een andere speler'), el('em', 'gtb-choice-soon', 'BINNENKORT BESCHIKBAAR'));
-      page.append(soloWrap, multiWrap);
+      const mi = el('span', 'gtb-choice-icon'); mi.innerHTML = gameIcon('multiplayer');
+      multi.append(mi, el('span', undefined, 'SAMEN RIJDEN'), el('small', undefined, 'Rijd dezelfde route met een andere speler'));
+      multi.disabled = true; multi.append(el('em', undefined, 'BINNENKORT BESCHIKBAAR'));
+      page.append(solo, multi);
       const back = el('button', 'gtb-back', '← TERUG NAAR MENU');
       back.addEventListener('click', () => void router.pop()); page.append(back);
       return page;
@@ -892,16 +863,7 @@ export function createApp(opts: AppOptions): App {
   }
 
   async function clearCurrentDraft(): Promise<void> {
-    // finishRide/abortRide kunnen een opslagcallback plannen die pas na shutdown wordt uitgevoerd.
-    // De database-eigenaar (main of test) mag de verbinding na shutdown sluiten.
-    if (shuttingDown || !opts.db) return;
-    try {
-      await clearDraft(opts.db);
-    } catch (error) {
-      // Bij afsluiten kan IndexedDB al gesloten zijn. Dit is geen gebruikersfout en mag geen
-      // onbehandelde promise veroorzaken; tijdens een actieve app blijft de fout zichtbaar in het log.
-      if (!shuttingDown) log('warn', `Concept-rit kon niet worden gewist: ${error instanceof Error ? error.message : String(error)}`);
-    }
+    if (opts.db) await clearDraft(opts.db);
   }
 
   /** Toont of verbergt het pauzepaneel en werkt de knoptekst bij. */
@@ -1081,7 +1043,7 @@ export function createApp(opts: AppOptions): App {
 
   function rc(ctx: CanvasRenderingContext2D | null): RenderContext {
     return {
-      text: (v, x, y) => { if (!ctx) return; ctx.save(); ctx.font = '10px Orbitron, sans-serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 2; ctx.fillText(v, x, y); ctx.restore(); },
+      text: (v, x, y) => ctx?.fillText(v, x, y),
       circle: (x, y, r, color) => { if (!ctx) return; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); },
       rect: (x, y, w, h, color) => { if (!ctx) return; ctx.fillStyle = color; ctx.fillRect(x, y, w, h); },
       gradientRect: (x, y, w, h, stops) => {
@@ -1115,8 +1077,6 @@ export function createApp(opts: AppOptions): App {
     get session() { return session; },
     loopTick,
     shutdown() {
-      if (shuttingDown) return;
-      shuttingDown = true;
       if (timer !== null) clearInterval(timer);
       document.removeEventListener('visibilitychange', onHidden);
       offLoss();
