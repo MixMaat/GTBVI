@@ -1,0 +1,128 @@
+/* Ritscherm ROUTE RIJDEN – naar de Klimmen-vormgeving van GTBVI v1.7.0 (gelezen uit de broncode).
+   Lettertypen: Bungee (grote waarden, meldingen) en Orbitron (labels, knoppen). Beide gebundeld (SIL OFL). */
+@font-face { font-family: 'Bungee'; font-weight: 400; font-style: normal; font-display: swap; src: url('./fonts/bungee-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Orbitron'; font-weight: 700; font-style: normal; font-display: swap; src: url('./fonts/orbitron-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Orbitron'; font-weight: 800; font-style: normal; font-display: swap; src: url('./fonts/orbitron-latin-800-normal.woff2') format('woff2'); }
+
+.screen.game:has(.route-ride-view) { background: #0b0218; color: #fff; font-family: 'Orbitron', system-ui, sans-serif; }
+
+/* rij van knoppen bovenaan (Terug, Pauze, Afbreken, Logboek) */
+.screen.game:has(.route-ride-view) > .rr-bovenknoppen { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; width: 100%; }
+
+.route-ride-view { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
+.rr-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.rr-lcol { display: flex; flex-direction: column; gap: 6px; width: 46%; min-width: 0; }
+.rr-rcol { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 52%; }
+.rr-wanted { font-family: 'Bungee', system-ui, sans-serif; font-size: 44px; white-space: nowrap; line-height: 1; color: #ff8a3d; text-shadow: 0 0 8px #ff8a3d, 0 0 22px #ff2e97; }
+.rr-wlabel { font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 3px; color: #ff8fd0; }
+.rr-knoppen { display: flex; flex-wrap: wrap; gap: 6px; }
+.rr-knoppen button, .rr-bovenknoppen button {
+  font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 13px; color: #00f0ff; background: rgba(0, 0, 0, 0.35);
+  border: 2px solid #00f0ff; padding: 6px 10px; box-shadow: 0 0 12px rgba(0, 240, 255, 0.4); transform: skewX(-10deg); cursor: pointer; margin: 0;
+}
+.rr-knoppen button.stop, .rr-bovenknoppen button.stop { color: #ff8a3d; border-color: #ff8a3d; box-shadow: 0 0 12px rgba(255, 138, 61, 0.5); }
+.rr-stat {
+  background: rgba(10, 0, 25, 0.92); border: 1px solid #00f0ff; box-shadow: 0 0 12px rgba(0, 240, 255, 0.5);
+  padding: 4px 8px; transform: skewX(-10deg); white-space: nowrap; min-width: 0; overflow: hidden;
+}
+.rr-stat span { display: block; font-family: 'Orbitron', system-ui, sans-serif; font-size: 9px; letter-spacing: 2px; color: #ff8fd0; text-transform: uppercase; }
+.rr-stat b { display: block; font-family: 'Bungee', system-ui, sans-serif; font-weight: 400; font-size: 17px; color: #00f0ff; text-shadow: 0 0 8px rgba(0, 240, 255, 0.6); }
+.rr-minimap {
+  position: relative; width: min(44vw, 190px); height: min(44vw, 190px); border: 2px solid #00e5ff;
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.4); background: rgba(5, 0, 15, 0.85); box-sizing: border-box;
+}
+.rr-minimap canvas { width: 100%; height: 100%; display: block; }
+.rr-zoom { position: absolute; right: 4px; bottom: 4px; display: flex; gap: 4px; }
+.rr-zoom button { font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; color: #00f0ff; background: rgba(0, 0, 0, 0.45); border: 2px solid #00f0ff; padding: 0 8px; cursor: pointer; }
+.rr-segs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.rr-seg { background: rgba(10, 0, 25, 0.92); padding: 5px 8px; font-size: 11px; line-height: 1.35; min-width: 0; }
+.rr-seg-lbl { color: #aaa; font-size: 9px; letter-spacing: 2px; display: block; }
+.rr-seg-pct { font-family: 'Bungee', system-ui, sans-serif; font-size: 18px; color: #f5f5f5; }
+.rr-seg-naam { font-family: 'Orbitron', system-ui, sans-serif; font-size: 12px; color: #f5f5f5; }
+.rr-seg-extra { color: #d8c8f0; font-size: 10px; }
+.rr-msg { font-family: 'Bungee', system-ui, sans-serif; text-align: center; font-size: clamp(15px, 4.2vw, 24px); letter-spacing: 1px; color: #7cff6b; text-shadow: 0 0 10px rgba(124, 255, 107, 0.6); line-height: 1.2; }
+.rr-sub { font-family: 'Orbitron', system-ui, sans-serif; text-align: center; font-size: 12px; letter-spacing: 3px; color: #ff8fd0; text-transform: uppercase; }
+.rr-profiel { display: block; width: 100%; height: auto; background: rgba(0, 0, 0, 0.55); }
+.rr-balk { display: flex; justify-content: center; align-items: center; gap: 8px; }
+.rr-gbox {
+  font-family: 'Bungee', system-ui, sans-serif; font-size: 16px; color: #ffe066; text-shadow: 0 0 8px #ffe066;
+  border: 1px solid #ffe066; padding: 4px 10px; background: rgba(10, 0, 25, 0.9);
+}
+.rr-geen { font-family: 'Orbitron', system-ui, sans-serif; color: #ffe066; font-size: 12px; text-align: center; margin: 2px 0; }
+.screen.game:has(.route-ride-view) > .controls { display: flex; justify-content: center; gap: 8px; width: 100%; }
+.screen.game:has(.route-ride-view) > .controls button {
+  font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; color: #00f0ff; background: rgba(0, 0, 0, 0.35);
+  border: 2px solid #00f0ff; padding: 8px 16px; box-shadow: 0 0 12px rgba(0, 240, 255, 0.45); transform: skewX(-10deg); cursor: pointer;
+}
+
+/* ---- lay-out stap 3b: minder lege ruimte, geen overlap, minimap breder, zoom naast de minimap ---- */
+.rr-lcol { width: 50%; }
+.rr-rcol { width: 47%; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; align-items: stretch; }
+.rr-stat { display: flex; flex-direction: column; justify-content: center; padding: 8px 8px; }
+.rr-stat b { font-size: 18px; }
+.rr-kaartrij { display: flex; gap: 6px; align-items: stretch; width: 100%; }
+.rr-kaartrij .rr-minimap { flex: 1; width: auto; height: auto; aspect-ratio: 1 / 1; min-width: 0; }
+.rr-zoom { position: static; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.rr-zoom button { width: 34px; height: 34px; font-size: 18px; padding: 0; display: flex; align-items: center; justify-content: center; }
+.rr-knoppen { gap: 6px; }
+.rr-balk { display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%; }
+.rr-balk > button { flex: 1; font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; color: #00f0ff; background: rgba(0, 0, 0, 0.35); border: 2px solid #00f0ff; padding: 10px 4px; box-shadow: 0 0 12px rgba(0, 240, 255, 0.45); transform: skewX(-10deg); cursor: pointer; margin: 0; }
+.rr-balk > .rr-gbox { flex: 1; text-align: center; font-size: 15px; }
+.rr-segs { gap: 6px; }
+.rr-seg { padding: 6px 8px; }
+.rr-msg { line-height: 1.2; }
+
+/* stap 3c: breedere minimap, tegels passen in hun vak, geen leeg stuk onderaan */
+.rr-lcol { width: 56%; }
+.rr-rcol { width: 42%; }
+.rr-stat { padding: 6px 6px; }
+.rr-stat span { font-size: 8px; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.rr-stat b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.rr-zoom button { width: 30px; height: 30px; }
+.rr-balk > .rr-gbox { flex: 1.5; white-space: nowrap; font-size: 14px; padding: 4px 6px; }
+.rr-balk > button { flex: 1; font-size: 13px; }
+.rr-profiel { min-height: 0; }
+/* stap 3d: tegels iets breder zodat de tekst binnen het vak past */
+.rr-lcol { width: 52%; }
+.rr-rcol { width: 46%; }
+
+/* stap 3e: muziekknoppen rechts, zo wordt de minimap links breder */
+.rr-rcol { display: flex; flex-direction: column; gap: 6px; }
+.rr-tegelrooster { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; grid-auto-rows: 1fr; }
+.rr-muziek { display: flex; gap: 6px; justify-content: flex-start; }
+.rr-muziek button { font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; color: #00f0ff; background: rgba(0, 0, 0, 0.35); border: 2px solid #00f0ff; padding: 6px 12px; box-shadow: 0 0 12px rgba(0, 240, 255, 0.4); transform: skewX(-10deg); cursor: pointer; margin: 0; }
+.rr-kaartrij .rr-minimap { width: 100%; }
+/* stap 3f: linkerkolom breder, zodat de minimap groter wordt; zoomknoppen smaller */
+.rr-lcol { width: 60%; }
+.rr-rcol { width: 37%; }
+.rr-zoom button { width: 26px; height: 26px; font-size: 16px; }
+.rr-zoom { gap: 4px; }
+.rr-stat b { font-size: 13px; }
+/* stap 3g: balans tussen minimap en tegels */
+.rr-lcol { width: 57%; }
+.rr-rcol { width: 41%; }
+.rr-stat span { font-size: 7px; letter-spacing: 0.5px; }
+.rr-stat b { font-size: 12px; }
+
+/* stap 4: stopknop weg; minimap groot met zoom als overlay; tegels groter en opvallender */
+.rr-lcol { width: 54%; }
+.rr-rcol { width: 44%; }
+.rr-minimap { position: relative; width: 100%; height: auto; aspect-ratio: 1 / 1; }
+.rr-zoom { position: absolute; right: 6px; bottom: 6px; display: flex; flex-direction: row; gap: 4px; }
+.rr-zoom button { width: 30px; height: 30px; font-size: 18px; background: rgba(5, 0, 15, 0.8); }
+.rr-kaartrij { display: block; }
+.rr-stat { padding: 10px 8px; }
+.rr-stat span { font-size: 9px; letter-spacing: 1px; }
+.rr-stat b { font-size: 17px; }
+.rr-tegelrooster { gap: 8px; }
+/* stap 4b: tegels passen in hun vak */
+.rr-lcol { width: 51%; }
+.rr-rcol { width: 47%; }
+.rr-stat span { font-size: 8px; letter-spacing: 0.5px; }
+.rr-stat b { font-size: 15px; }
+.rr-stat { padding: 8px 6px; }
+
+/* stap 5: eindblok rechts onder de muziekknoppen */
+.rr-eind { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; background: rgba(10, 0, 25, 0.92); border-left: 4px solid #ffe066; padding: 8px 8px; box-shadow: 0 0 12px rgba(255, 224, 102, 0.3); }
+.rr-eind span { font-family: 'Orbitron', system-ui, sans-serif; font-size: 8px; letter-spacing: 1px; color: #ffe066; text-transform: uppercase; }
+.rr-eind b { font-family: 'Bungee', system-ui, sans-serif; font-weight: 400; font-size: 15px; color: #ffe066; text-shadow: 0 0 8px rgba(255, 224, 102, 0.5); white-space: nowrap; }
