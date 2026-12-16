@@ -1,0 +1,32 @@
+GTBVI – responsieve spelweergave (mobiel staand en liggend)
+
+Deze patch is gebaseerd op de laatst aangeleverde GTBVI-main en bevat tevens de herstelbestanden voor Sprint 8 en Vluchten uit de vorige herstelpatch.
+
+Doel:
+- Menu's en instellingen mogen verticaal scrollen wanneer de beschikbare hoogte te klein is.
+- Actieve spel-/ritschermen blijven vast binnen 100dvh/100vh en tonen geen pagina-scrollbars.
+- Vluchten schaalt canvas, bedieningsknoppen en HUD voor portret- en landschapsoriëntatie.
+- Sprint 8 gebruikt een schermvullende racescène met compactere HUD en bediening op smalle/lage schermen.
+- Eigen Route krijgt een viewport-vullende indeling; routekeuze blijft scrollbaar.
+- FTP-test behoudt een scrollbaar start-/instellingenscherm, maar het actieve spelvlak wordt niet door pagina-scrollbars beïnvloed.
+- Vluchten gebruikt een 720x440 canvas met een getransformeerd 360x240 logisch tekenstelsel. Daarmee wordt de hele bestaande render zichtbaar op het grotere canvas.
+
+Bestanden:
+- src/app.ts
+- src/ui/v1-stijl.css
+- src/ui/sprint8-view.ts
+- src/games/vluchten/game.ts
+- src/games/vluchten/model.ts
+- src/games/vluchten/render.ts
+- tests/ui/sprint8-view.test.ts
+- tests/vluchten/render.test.ts
+
+Screenshots in de chat zijn illustratieve lay-outvoorbeelden op mobiele schermformaten, geen screenshots van een draaiende productiebuild. De volledige Vite/TypeScript-build, Vitest-suite en echte mobiele browser-/trainercontrole zijn in deze werkomgeving niet uitgevoerd.
+
+Na upload:
+1. Vervang de bestanden op exact dezelfde paden in GitHub.
+2. Laat GitHub Actions uitvoeren.
+3. Test op minimaal 390x844 staand en 844x390 liggend.
+4. Test daarnaast een kleiner toestel (bijv. 360x640) en tablet.
+5. Controleer dat menu's scrollen als nodig, maar actieve spellen geen scrollbars tonen.
+6. Controleer de KICKR Core 2 en de schermoriëntatiewissel tijdens een rit.

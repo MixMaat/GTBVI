@@ -582,6 +582,8 @@ html, body { margin: 0; height: 100%; background: #0b0218; color: #fff; font-fam
 .screen.game-choice .gtb-choice-icon { flex: 0 0 68px; width: 68px; height: 68px; grid-row: auto; border: 1px solid currentColor; }
 .screen.game-choice .gtb-choice-card > span:not(.gtb-choice-icon) { font-family: 'Orbitron',sans-serif; font-size: 15px; font-weight: 800; letter-spacing: 2px; }
 .screen.game-choice .gtb-choice-placeholder { min-width: 68px; font-family: 'Bungee',sans-serif; color: inherit; }
+/* Decoratief label blijft zichtbaar, maar vervuilt de exacte/toegankelijke knoptekst niet. */
+.screen.game-choice .gtb-choice-solo::before { content: attr(data-badge); flex: 0 0 68px; min-width:68px; display:flex; align-items:center; justify-content:center; font-family:'Bungee',sans-serif; font-size:17px; color:inherit; }
 .screen.game-choice .gtb-choice-help { margin: 7px 8px 12px 86px; color: #f2d8ed; font-family: 'Orbitron',sans-serif; font-size: 10px; }
 .screen.game-choice .gtb-choice-soon { margin-left: 86px; color: #ffe066; font-family: 'Orbitron',sans-serif; }
 .screen.game-choice .gtb-back { width: min(92vw,520px); min-height: 42px; background: rgba(8,0,20,.9); color: #00f0ff; border: 2px solid #00e5ff; font-family: 'Orbitron',sans-serif; }
@@ -842,3 +844,220 @@ html, body { margin: 0; height: 100%; background: #0b0218; color: #fff; font-fam
 
 /* Herstel van de volledige 720x440 Vluchten-scène: speler en verhaal vallen niet meer buiten beeld. */
 .screen.game[data-spel="vluchten"] canvas { aspect-ratio: 18 / 11; height: auto; min-height: 260px; max-height: 58dvh; object-fit: fill; }
+
+/* ================================================================
+   Responsieve spelweergave – telefoon staand/liggend en tablet.
+   Menu's mogen scrollen; actieve ritten blijven volledig in één viewport.
+   ================================================================ */
+:root { --gtb-safe-top: env(safe-area-inset-top, 0px); --gtb-safe-bottom: env(safe-area-inset-bottom, 0px); }
+html, body { min-height: 100%; overscroll-behavior: none; }
+button, input, select { touch-action: manipulation; }
+button { -webkit-tap-highlight-color: transparent; }
+
+/* Menu's: nooit afgekapt; op kleine schermen verticaal scrollbaar. */
+.screen.home, .screen.gtb-home, .screen.profile-form, .screen.settings,
+.screen.summary, .screen.history, .screen.game-choice, .screen.routes,
+.screen.route-detail {
+  min-height: 100dvh;
+  max-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding-top: max(10px, var(--gtb-safe-top));
+  padding-bottom: max(16px, var(--gtb-safe-bottom));
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0,240,255,.55) rgba(8,0,20,.35);
+}
+.screen.home button, .screen.profile-form button, .screen.settings button,
+.screen.summary button, .screen.history button, .screen.game-choice button {
+  max-width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  box-sizing: border-box;
+}
+.screen.gtb-home .gtb-game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.screen.gtb-home .gtb-game-card { min-width: 0; }
+.screen.game-choice { align-items: center; }
+.screen.game-choice .gtb-choice-card { width: min(94vw, 560px); max-width: 100%; box-sizing: border-box; }
+
+/* Actieve spellen: vast op de viewport, geen pagina-scrollbars. */
+.screen.game,
+.screen.game[data-spel],
+[data-spel="sprint8"] {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  max-height: 100dvh;
+  box-sizing: border-box;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  padding-top: max(4px, var(--gtb-safe-top));
+  padding-bottom: max(4px, var(--gtb-safe-bottom));
+}
+
+/* Algemene bedieningsrij: knoppen blijven bereikbaar en tikbaar. */
+.screen.game > button,
+.screen.game .controls button,
+.screen.game .rr-bovenknoppen button,
+.screen.game .rv-navknoppen button {
+  min-height: 34px;
+  min-width: 0;
+  padding: 6px clamp(6px, 1.6vw, 12px);
+  font-size: clamp(9px, 1.4vw, 12px);
+  letter-spacing: clamp(.2px, .15vw, 1px);
+  white-space: nowrap;
+}
+
+/* Vluchten: canvas schaalt mee; HUD past zich aan zonder scrollen. */
+.screen.game[data-spel="vluchten"] {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden !important;
+  align-content: space-evenly;
+  gap: clamp(3px, .8dvh, 8px);
+  padding: max(4px, var(--gtb-safe-top)) clamp(4px, 1.2vw, 12px) max(4px, var(--gtb-safe-bottom));
+}
+.screen.game[data-spel="vluchten"] canvas {
+  flex: 0 1 auto;
+  width: min(98vw, calc((100dvh - 220px) * 1.636));
+  max-width: 1100px;
+  max-height: min(48dvh, calc(100dvh - 250px));
+  aspect-ratio: 720 / 440;
+  object-fit: contain;
+}
+.screen.game[data-spel="vluchten"] .controls,
+.screen.game[data-spel="vluchten"] .hud,
+.screen.game[data-spel="vluchten"] .radio {
+  flex-shrink: 1;
+  min-height: 0;
+}
+.screen.game[data-spel="vluchten"] .hud { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(2px, .6vw, 6px); }
+.screen.game[data-spel="vluchten"] .hud .tile { padding: clamp(3px, .7dvh, 7px) clamp(3px, .7vw, 8px); }
+.screen.game[data-spel="vluchten"] .hud .tile .lbl { font-size: clamp(7px, 1vw, 9px); letter-spacing: .5px; }
+.screen.game[data-spel="vluchten"] .hud .tile b { font-size: clamp(10px, 1.8vw, 18px); }
+.screen.game[data-spel="vluchten"] .controls button { min-width: 0; flex: 1 1 0; padding: 7px 5px; font-size: clamp(8px, 1.2vw, 11px); }
+.screen.game[data-spel="vluchten"] .radio { line-height: 1.25; max-height: 2.6em; overflow: hidden; }
+
+/* Sprint 8: startscherm mag scrollen; wedstrijdscherm vult exact de beschikbare viewport. */
+.screen.game[data-spel="sprint8"]:has(.s8-race:not([hidden])) {
+  height: 100dvh; max-height: 100dvh; padding: 0 !important; overflow: hidden !important;
+}
+.screen.game[data-spel="sprint8"]:has(.s8-race:not([hidden])) .sprint8-view { min-height: 0; height: 100%; }
+.screen.game[data-spel="sprint8"] .s8-race { min-height: 0; }
+.screen.game[data-spel="sprint8"] .s8-scene { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+/* Eigen Route: routebeeld en bediening schalen binnen één scherm; alleen routekeuze scrollt. */
+.screen.game:has(.route-ride-view) {
+  height: 100dvh; max-height: 100dvh; min-height: 0; overflow: hidden !important;
+  flex-wrap: nowrap; flex-direction: column; align-items: stretch; justify-content: flex-start;
+  gap: 4px; padding: max(4px,var(--gtb-safe-top)) 6px max(4px,var(--gtb-safe-bottom));
+}
+.screen.game:has(.route-ride-view) > .route-ride-view { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.screen.game:has(.route-ride-view) .rr-top { min-height: 0; }
+.screen.game:has(.route-ride-view) .rr-kaartblok { min-height: 0; }
+.screen.game:has(.route-ride-view) .rr-kaart,
+.screen.game:has(.route-ride-view) .rr-profiel { max-height: 25dvh; object-fit: contain; }
+
+/* Portrait phones: twee HUD-kolommen, compacte bediening en leesbare waarden. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .screen.gtb-home { gap: 9px; padding-inline: 10px; }
+  .screen.gtb-home .gtb-logo { font-size: clamp(26px, 9vw, 40px) !important; }
+  .screen.gtb-home .gtb-game-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 7px; }
+  .screen.gtb-home .gtb-game-card { min-height: 104px; padding: 8px 7px; gap: 6px; flex-direction: column; justify-content: center; text-align: center; }
+  .screen.game-choice { padding: 12px 8px max(18px,var(--gtb-safe-bottom)); }
+  .screen.game-choice .gtb-choice-card { min-height: 68px; }
+  .screen.game[data-spel="vluchten"] { justify-content: space-around; }
+  .screen.game[data-spel="vluchten"] canvas {
+    width: min(98vw, calc((100dvh - 390px) * 1.636));
+    max-height: 32dvh;
+  }
+  .screen.game[data-spel="vluchten"] .hud { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .screen.game[data-spel="vluchten"] .hud .tile b { font-size: clamp(11px,3.2vw,16px); }
+  .screen.game[data-spel="vluchten"] .controls { gap: 5px; }
+  .screen.game[data-spel="vluchten"] .controls button { min-height: 36px; }
+  .screen.game[data-spel="vluchten"] .radio { font-size: 8px; }
+  .sprint8-view[data-start="1"] { max-width: 100%; padding: 6px 8px max(12px,var(--gtb-safe-bottom)); }
+  .s8-logo { width: min(42vw,150px); max-height: 17dvh; object-fit: contain; }
+  .s8-kaart { font-size: 10px; line-height: 1.35; padding: 7px 9px; }
+  .s8-info { font-size: 9px; }
+  .s8-kies, .s8-start-knop { min-height: 38px; padding: 7px 10px; font-size: 10px; }
+  .screen.game:has(.route-ride-view) .rr-wanted { font-size: clamp(25px,8vw,40px); }
+  .screen.game:has(.route-ride-view) .rr-tegel-val { font-size: clamp(11px,3vw,15px); }
+}
+
+/* Landscape phones: extra horizontale ruimte benutten; bediening compact boven/onder beeld. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .screen.home, .screen.gtb-home, .screen.profile-form, .screen.settings,
+  .screen.game-choice, .screen.routes, .screen.route-detail { padding-top: 4px; padding-bottom: 6px; gap: 5px; }
+  .screen.gtb-home .gtb-top { padding: 0; }
+  .screen.gtb-home .gtb-logo { font-size: clamp(22px,5vw,34px) !important; }
+  .screen.gtb-home .gtb-game-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; }
+  .screen.gtb-home .gtb-game-card { min-height: 68px; padding: 5px; flex-direction: column; gap: 2px; }
+  .screen.gtb-home .gtb-game-icon { width: 38px; height: 38px; flex-basis: 38px; }
+  .screen.game[data-spel="vluchten"] { gap: 3px; flex-direction: row; align-content: space-between; }
+  .screen.game[data-spel="vluchten"] canvas {
+    order: 2; flex: 0 1 55vw; width: min(55vw, calc(54dvh * 720 / 440)); height: auto;
+    max-height: 54dvh; max-width: 58vw;
+  }
+  .screen.game[data-spel="vluchten"] .hud { order: 3; grid-template-columns: repeat(2,minmax(0,1fr)); flex: 1 1 35vw; width: 35vw; gap: 3px; }
+  .screen.game[data-spel="vluchten"] .hud .tile { padding: 2px 4px; }
+  .screen.game[data-spel="vluchten"] .hud .tile .lbl { font-size: 6px; }
+  .screen.game[data-spel="vluchten"] .hud .tile b { font-size: clamp(9px,1.8vw,13px); }
+  .screen.game[data-spel="vluchten"] .controls { order: 4; width: 100%; flex-basis: 100%; }
+  .screen.game[data-spel="vluchten"] .controls button { min-height: 28px; padding: 4px 6px; }
+  .screen.game[data-spel="vluchten"] .radio { order: 5; flex-basis: 100%; width: 100%; font-size: 7px; }
+  .sprint8-view[data-start="1"] { max-width: 900px; padding: 4px 8px; gap: 4px; }
+  .s8-logo { width: auto; height: 13dvh; }
+  .s8-kaart { max-width: 760px; padding: 5px 8px; font-size: 9px; }
+  .s8-info, .s8-lbl { font-size: 8px; }
+  .s8-kies, .s8-start-knop { min-height: 30px; padding: 5px 9px; }
+  .s8-verhaal { top: 24%; width: 38%; font-size: 9px; }
+  .s8-tegels { width: 32%; top: 6px; right: 6px; gap: 3px; }
+  .s8-tegels > .s8-tegel { padding: 2px 5px; }
+  .s8-tegel b { font-size: 13px; }
+  .s8-bed { bottom: 28px; gap: 3px; }
+  .s8-bed > button { min-width: 150px; padding: 5px 10px; font-size: 10px; }
+  .s8-niveau { bottom: 90px; font-size: 10px; }
+}
+
+/* Zeer lage schermen: niets buiten beeld; labels blijven afleesbaar. */
+@media (max-height: 390px) and (orientation: landscape) {
+  .screen.game[data-spel="vluchten"] canvas { max-height: 39dvh; }
+  .screen.game[data-spel="vluchten"] .hud .tile .lbl { display: none; }
+  .screen.game[data-spel="vluchten"] .radio { display: none; }
+  .s8-fase-groot { font-size: 18px; }
+  .s8-msg { top: 38%; font-size: 20px; }
+  .s8-subregel { top: calc(38% + 24px); font-size: 8px; }
+  .s8-verhaal { display: none; }
+}
+
+/* Startpanelen binnen een spel zijn menu's: op lage schermen mogen ze scrollen.
+   Zodra de race actief is, blijft het spel juist vast op één scherm. */
+.screen.game[data-spel="sprint8"]:has(.s8-race[hidden]) {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  justify-content: flex-start;
+}
+.screen.game[data-spel="ftp-test"] {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .screen.game[data-spel="sprint8"]:has(.s8-race:not([hidden])) .s8-links { left: 7px; top: 8px; width: 48%; }
+  .screen.game[data-spel="sprint8"]:has(.s8-race:not([hidden])) .s8-tegels { right: 7px; top: 8px; width: 43%; gap: 3px; }
+  .screen.game[data-spel="sprint8"]:has(.s8-race:not([hidden])) .s8-tegels > .s8-tegel { padding: 3px 5px; }
+  .screen.game[data-spel="sprint8"]:has(.s8-race:not([hidden])) .s8-tegel b { font-size: clamp(11px,3.2vw,16px); }
+  .screen.game[data-spel="sprint8"]:has(.s8-race:not([hidden])) .s8-verhaal { left: 7px; top: 22%; width: 48%; font-size: 9px; }
+  .screen.game[data-spel="sprint8"]:has(.s8-race:not([hidden])) .s8-msg { top: 46%; font-size: clamp(18px,5vw,25px); }
+  .screen.game[data-spel="sprint8"]:has(.s8-race:not([hidden])) .s8-subregel { top: calc(46% + 28px); font-size: 8px; letter-spacing: 1px; }
+  .screen.game[data-spel="sprint8"]:has(.s8-race:not([hidden])) .s8-niveau { bottom: 105px; font-size: 10px; }
+  .screen.game[data-spel="sprint8"]:has(.s8-race:not([hidden])) .s8-bed { bottom: 28px; gap: 4px; }
+  .screen.game[data-spel="sprint8"]:has(.s8-race:not([hidden])) .s8-bed > button { min-width: 150px; padding: 6px 10px; font-size: 10px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .screen.game[data-spel="vluchten"] > button { min-height: 27px; padding: 4px 6px; }
+  .screen.game[data-spel="vluchten"] canvas { max-height: 40dvh; }
+  .screen.game[data-spel="vluchten"] .hud { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  .screen.game[data-spel="sprint8"]:has(.s8-race:not([hidden])) .s8-verhaal { top: 26%; width: 34%; }
+}

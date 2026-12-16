@@ -316,7 +316,10 @@ export function createApp(opts: AppOptions): App {
       page.append(el('p', 'gtb-choice-description', 'Kies een route en fiets je eigen parcours.'));
       const soloWrap = el('div', 'gtb-choice-option');
       const solo = el('button', 'gtb-choice-card gtb-choice-solo');
-      solo.append(el('span', 'gtb-choice-placeholder', 'ROUTE'), el('span', undefined, 'ALLEEN RIJDEN'));
+      // Houd de toegankelijke knopnaam exact 'ALLEEN RIJDEN'; het label ROUTE is decoratief via CSS.
+      solo.dataset.badge = 'ROUTE';
+      solo.setAttribute('aria-label', 'ALLEEN RIJDEN');
+      solo.append(el('span', undefined, 'ALLEEN RIJDEN'));
       // Vervang het tussenscherm: Terug vanuit de routekiezer gaat direct naar het hoofdmenu.
       solo.addEventListener('click', () => router.replace(routeScreens.picker, undefined));
       soloWrap.append(solo, el('small', 'gtb-choice-help', 'Kies een route uit je verzameling'));
@@ -790,7 +793,7 @@ export function createApp(opts: AppOptions): App {
     // Elk spel dat trainerbesturing vereist, controleert de echte verbinding vóór het openen van een sessie.
     // Zo blijft de gebruiker op het startscherm en krijgt hij direct feedback; een refresh is niet nodig.
     if (module.meta.requires?.control && opts.adapter.kind === 'ftms' && device.connection !== 'connected') {
-      overlays.toast(`Verbind eerst je fietstrainer om ${module.meta.title} te starten.`, 5000);
+      overlays.toast(`Geen fietstrainer verbonden. Verbind eerst je trainer om ${module.meta.title} te starten.`, 5000);
       return;
     }
     session = makeSession();
@@ -984,7 +987,16 @@ export function createApp(opts: AppOptions): App {
     if (session.state === 'countdown' || session.state === 'running' || session.state === 'paused') session.tick();
     if (session.state === 'running' || session.state === 'paused') {
       const ctx = gameCanvas?.getContext?.('2d') ?? null;
+      // Vluchten tekent in een logisch 360x240-coördinatenstelsel. Het canvas
+      // is 720x440 voor een scherper beeld; schaal de tekencontext zodat de
+      // volledige scène (inclusief fietser en dialoog) zichtbaar blijft.
+      if (ctx && activeGame?.meta.id === 'vluchten' && gameCanvas) {
+        ctx.setTransform(gameCanvas.width / 360, 0, 0, gameCanvas.height / 240, 0, 0);
+      } else if (ctx) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+      }
       session.render(rc(ctx));
+      if (ctx) ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
     // Scherm aanhouden tijdens een rit (fallback: zonder Wake Lock gaat de rit gewoon door)
     if (session.state === 'running' && !wake.held && clock.now() - lastWakeTryT >= 5000) {
