@@ -1,0 +1,161 @@
+/* ROUTE RIJDEN – vormgeving naar het voorbeeld van Eigen Route in GTBVI v1.7.0.
+   Alleen voor de routeschermen en het routebeeld; Free Ride en de overige schermen blijven ongewijzigd.
+   Kleuren uit v1: teal #00f0ff, pink #ff2e97, geel #ffe066, paneel rgba(10,0,25,.9). */
+.screen.routes, .screen.route-detail {
+  position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center;
+  overflow-y: auto; padding: 18px 14px; background: linear-gradient(#0d0020 0%, #1a0433 60%, #0a0014 100%); color: #f5e6ff;
+  font-family: system-ui, sans-serif; color-scheme: dark;
+}
+.screen.routes h2, .screen.route-detail h2 { color: #ff2e97; text-shadow: 0 0 10px rgba(255, 46, 151, 0.6); letter-spacing: 1px; }
+.screen.routes .hint, .screen.route-detail .hint, .screen.route-detail .notitie, .screen.route-detail .geen { color: #ffe066; font-size: 13px; }
+.screen.routes button, .screen.route-detail button, .route-ride-view button {
+  background: rgba(0, 0, 0, 0.3); color: #00f0ff; border: 2px solid #00f0ff; padding: 10px 16px;
+  font-weight: 800; box-shadow: 0 0 14px rgba(0, 240, 255, 0.35); margin: 4px; cursor: pointer;
+}
+.screen.routes button:disabled, .screen.route-detail button:disabled { opacity: 0.4; cursor: default; }
+.route-bar { display: flex; flex-wrap: wrap; gap: 6px; width: min(96vw, 560px); margin: 8px 0; }
+.route-bar input, .route-bar select {
+  background: rgba(0, 0, 0, 0.4); color: #00f0ff; border: 1px solid #00f0ff; padding: 6px 8px; font-size: 13px;
+}
+.route-lijst { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(96vw, 560px); }
+@media (max-width: 520px) { .route-lijst { grid-template-columns: 1fr; } }
+.route-kaart {
+  display: block; width: 100%; background: rgba(10, 0, 25, 0.9); border: 1px solid #00f0ff; box-shadow: 0 0 14px rgba(0, 240, 255, 0.35);
+  padding: 10px 12px; text-align: left; color: #f5e6ff; font: inherit; margin: 0;
+}
+.route-kaart b { color: #00f0ff; display: block; margin-bottom: 4px; }
+.route-kaart small { color: #d8c8f0; font-size: 12px; line-height: 1.4; }
+.route-gegevens { border-collapse: collapse; width: min(96vw, 560px); margin: 8px 0; }
+.route-gegevens td { padding: 5px 8px; border-bottom: 1px solid rgba(0, 240, 255, 0.25); }
+.route-gegevens td:first-child { color: #00f0ff; width: 40%; }
+.route-profiel, .route-profiel canvas, .route-kaart-canvas {
+  display: block; width: min(96vw, 300px); height: auto; border: 2px solid #00e5ff; box-shadow: 0 0 14px rgba(0, 229, 255, 0.4);
+  background: #0a0614; margin: 6px 0;
+}
+.route-ride-view { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; color: #f5e6ff; }
+.route-ride-view h2 { color: #ff2e97; text-shadow: 0 0 10px rgba(255, 46, 151, 0.6); font-size: 18px; margin: 4px 0; }
+.route-ride-status { color: #ffe066; font-size: 14px; margin: 0; }
+.route-ride-profiel { width: min(96vw, 300px); height: auto; border: 2px solid #00e5ff; box-shadow: 0 0 14px rgba(0, 229, 255, 0.4); background: #0a0614; }
+.route-ride-kaart { width: min(96vw, 240px); height: auto; border: 2px solid #00e5ff; box-shadow: 0 0 14px rgba(0, 229, 255, 0.4); background: #0a0614; }
+.route-ride-view .geen { color: #ffe066; font-size: 13px; text-align: center; }
+/* De router verbergt een scherm met het hidden-attribuut; onze display-regel mag dat niet overschrijven. */
+.screen.routes[hidden], .screen.route-detail[hidden] { display: none; }
+/* Het ritscherm van ROUTE RIJDEN: donker, zoals het routebeeld van v1 (alleen zolang het routebeeld getoond wordt). */
+.screen.game:has(.route-ride-view) { min-height: 100vh; min-height: 100dvh; background: linear-gradient(#0d0020 0%, #1a0433 60%, #0a0014 100%); color: #f5e6ff; }
+.screen.game:has(.route-ride-view) button { background: rgba(0, 0, 0, 0.3); color: #00f0ff; border: 2px solid #00f0ff; box-shadow: 0 0 14px rgba(0, 240, 255, 0.35); }
+
+/* Orbitron, het lettertype van v1 (SIL Open Font License). Gebundeld, zodat het ook offline werkt. */
+@font-face { font-family: 'Orbitron'; font-weight: 700; font-style: normal; font-display: swap; src: url('./fonts/orbitron-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Orbitron'; font-weight: 800; font-style: normal; font-display: swap; src: url('./fonts/orbitron-latin-800-normal.woff2') format('woff2'); }
+
+/* v1-stijl routekiezer: introkader, gele kaarten met miniatuur, Orbitron-koppen, roze metaregel. */
+.screen.routes h2 { font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; letter-spacing: 2px; }
+.route-intro {
+  width: min(96vw, 560px); margin: 6px 0 10px; padding: 12px 14px; box-sizing: border-box;
+  border: 1px solid #00f0ff; box-shadow: 0 0 14px rgba(0, 240, 255, 0.35); background: rgba(10, 0, 25, 0.85);
+  color: #f5e6ff; font-size: 14px; line-height: 1.5;
+}
+.screen.routes .route-kaart {
+  border: 3px solid #ffe066; background: rgba(20, 14, 6, 0.92); box-shadow: 0 0 12px rgba(255, 224, 102, 0.35);
+  padding: 10px; margin: 0; color: #f5e6ff; text-align: left;
+}
+.screen.routes .route-kaart:hover { box-shadow: 0 0 22px rgba(255, 224, 102, 0.7); }
+.screen.routes .route-kaart b {
+  display: block; font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 15px;
+  color: #ffe066; text-transform: uppercase; letter-spacing: 0.5px; margin: 6px 0 4px; line-height: 1.2;
+}
+.screen.routes .route-kaart small {
+  display: block; font-family: 'Orbitron', system-ui, sans-serif; font-size: 11px; color: #ff8fd0;
+  text-transform: uppercase; letter-spacing: 1px; line-height: 1.5;
+}
+.route-mini { display: block; width: 100%; height: auto; background: #0a0614; border: 1px solid rgba(255, 224, 102, 0.5); }
+.route-mini-leeg { color: #ffe066; font-size: 12px; padding: 14px 0; text-align: center; }
+
+/* ---- Ritscherm in de v1-indeling ---- */
+.screen.game:has(.route-ride-view) { padding: 8px 10px; box-sizing: border-box; align-items: stretch; }
+.route-ride-view { align-items: stretch; gap: 8px; }
+.rr-top { display: flex; justify-content: space-between; gap: 8px; }
+.rr-links { min-width: 110px; }
+.rr-grootpct { font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 44px; color: #ff8a3d; text-shadow: 0 0 12px rgba(255, 138, 61, 0.6); line-height: 1; }
+.rr-seglabel { font-family: 'Orbitron', system-ui, sans-serif; font-size: 13px; letter-spacing: 3px; color: #ff8fd0; margin-top: 6px; }
+.rr-tegels { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(56vw, 230px); }
+.rr-tegel {
+  background: rgba(10, 0, 20, 0.9); border: 1px solid #00f0ff; box-shadow: 0 0 10px rgba(0, 240, 255, 0.35);
+  padding: 4px 6px; clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+}
+.rr-tegel-lbl { display: block; font-family: 'Orbitron', system-ui, sans-serif; font-size: 9px; letter-spacing: 1px; color: #ff8fd0; }
+.rr-tegel-val { display: block; font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 15px; color: #00f0ff; }
+.rr-kaartblok { position: relative; width: min(60vw, 240px); align-self: flex-start; }
+.rr-kaart { width: 100%; height: auto; display: block; border: 2px solid #00e5ff; box-shadow: 0 0 14px rgba(0, 229, 255, 0.4); background: #0a0614; }
+.rr-zoomblok { position: absolute; right: 4px; bottom: 4px; display: flex; gap: 4px; }
+.rr-zoom { margin: 0; padding: 2px 10px; font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; }
+.rr-segrij { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.rr-seg { border-left: 4px solid #7fff9a; background: rgba(10, 0, 20, 0.6); padding: 6px 8px; }
+.rr-seg-nu { border-left-color: #7fff9a; }
+.rr-seg-pct { font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 20px; color: #f5f5f5; }
+.rr-seg-naam { font-family: 'Orbitron', system-ui, sans-serif; font-size: 12px; color: #f5f5f5; }
+.rr-seg-extra { font-size: 11px; color: #d8c8f0; }
+.rr-bericht { font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 15px; color: #7fff9a; text-align: center; text-shadow: 0 0 10px rgba(127, 255, 154, 0.6); }
+.rr-routenaam { font-family: 'Orbitron', system-ui, sans-serif; font-size: 12px; letter-spacing: 1px; color: #ff8fd0; text-align: center; text-transform: uppercase; }
+.rr-snelheid { font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 16px; color: #ffe066; text-align: center; }
+.rr-profiel { width: 100%; height: auto; display: block; border: 2px solid #00e5ff; box-shadow: 0 0 14px rgba(0, 229, 255, 0.4); }
+.rr-geen { color: #ffe066; font-size: 13px; text-align: center; margin: 4px 0; }
+
+/* ---- Ritscherm, stijlronde 2: maten en uitstraling naar v1-Klimmen (alleen weergave) ---- */
+.screen.game:has(.route-ride-view) {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(123, 44, 255, 0.28), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(0, 240, 255, 0.04) 0 1px, transparent 1px 28px),
+    linear-gradient(#0d0020 0%, #1a0433 60%, #0a0014 100%);
+}
+.route-ride-view { gap: 10px; }
+.rr-top { align-items: flex-start; gap: 12px; }
+.rr-linkscol { display: flex; flex-direction: column; gap: 10px; width: 46%; min-width: 0; }
+.rr-grootpct { font-size: 64px; text-shadow: 0 0 18px rgba(255, 138, 61, 0.75); }
+.rr-seglabel { font-size: 12px; letter-spacing: 4px; }
+.rr-tegels { width: 50%; gap: 8px; }
+.rr-tegel {
+  border: 2px solid #00e5ff; box-shadow: 0 0 16px rgba(0, 229, 255, 0.45); background: rgba(10, 0, 25, 0.92);
+  padding: 8px 10px; clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
+}
+.rr-tegel-lbl { font-size: 10px; letter-spacing: 2px; }
+.rr-tegel-val { font-size: 22px; }
+.rr-kaartblok { width: 100%; }
+.rr-kaart { width: 100%; }
+.rr-segrij { gap: 8px; }
+.rr-seg { border-left: 6px solid #7fff9a; background: rgba(10, 0, 25, 0.7); padding: 8px 10px; box-shadow: inset 10px 0 16px -12px rgba(127, 255, 154, 0.7); }
+.rr-seg-lbl { font-family: 'Orbitron', system-ui, sans-serif; font-size: 10px; letter-spacing: 2px; color: #7fff9a; }
+.rr-seg-pct { font-size: 28px; }
+.rr-bericht { font-size: 20px; line-height: 1.25; letter-spacing: 1px; }
+.rr-snelheid { display: flex; justify-content: center; gap: 8px; }
+.rr-box-snelheid, .rr-box-gear {
+  border: 2px solid #ffe066; padding: 6px 12px; background: rgba(20, 14, 6, 0.85); color: #ffe066;
+  font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 16px; box-shadow: 0 0 12px rgba(255, 224, 102, 0.45);
+}
+.rr-profiel { border-width: 2px; }
+/* stijlronde 2b: tegels binnen hun vak houden, kopgetal iets kleiner */
+.rr-grootpct { font-size: 52px; }
+.rr-tegels { width: 52%; grid-template-columns: 1fr 1fr; }
+.rr-tegel { padding: 6px 8px; min-width: 0; }
+.rr-tegel-val { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.rr-tegel-lbl { white-space: nowrap; overflow: hidden; }
+
+/* ---- Bedieningsknoppen van het ritscherm: v1-stijl (neon, schuin, Orbitron) ---- */
+.screen.game:has(.route-ride-view) { display: flex; flex-direction: column; align-items: stretch; }
+.screen.game:has(.route-ride-view) > button,
+.screen.game:has(.route-ride-view) .controls button {
+  font-family: 'Orbitron', system-ui, sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 1px; text-transform: uppercase;
+  color: #00f0ff; background: rgba(8, 4, 18, 0.75); border: 2px solid #00e5ff; box-shadow: 0 0 12px rgba(0, 229, 255, 0.4);
+  padding: 7px 12px; margin: 3px; border-radius: 0; clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
+}
+.screen.game:has(.route-ride-view) > button.stop { color: #ff8a3d; border-color: #ff8a3d; box-shadow: 0 0 12px rgba(255, 138, 61, 0.45); }
+.screen.game:has(.route-ride-view) > button.abort { color: #ff2e97; border-color: #ff2e97; box-shadow: 0 0 12px rgba(255, 46, 151, 0.45); }
+.screen.game:has(.route-ride-view) .controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.screen.game:has(.route-ride-view) .controls button { font-size: 16px; padding: 8px 18px; }
+.screen.game:has(.route-ride-view) > button:disabled { opacity: 0.4; }
+/* knoppen naast elkaar in een rij (zoals v1); het ritbeeld en de versnellingsbalk nemen de volle breedte */
+.screen.game:has(.route-ride-view) { flex-direction: row; flex-wrap: wrap; align-content: flex-start; justify-content: center; }
+.screen.game:has(.route-ride-view) > button { width: auto; }
+.screen.game:has(.route-ride-view) > .route-ride-view,
+.screen.game:has(.route-ride-view) > .controls { width: 100%; box-sizing: border-box; }
+.route-ride-view { width: 100%; box-sizing: border-box; }

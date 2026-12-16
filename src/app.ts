@@ -1,0 +1,1089 @@
+// App-shell: koppelt router, overlays, Device Manager, GameSession, opslag en scherm-wake-lock.
+// Geen spelkennis hier. Spellen krijgen alleen hun contract; alles wat het scherm betreft staat hier.
+//
+// Ritstatussen (fase 6, B1):
+//   lopend     - de rit draait; trainer besturen; scherm aanhouden (wake lock)
+//   gepauzeerd - door de gebruiker, door de achtergrond of door verlies van de trainer.
+//                NOOIT automatisch hervat: de gebruiker drukt op Hervat.
+//   beëindigd  - normaal beëindigen (afgemaakt, opgeslagen volgens de opslagregel)
+//   afgebroken - bewust afgebroken (opgeslagen als afgebroken, mits >= 10 s)
+// Een tijdelijke Bluetooth-onderbreking of het verbergen van de pagina wist nooit de ritgegevens.
+import './ui/v1-stijl.css';
+import { Router, type Screen } from './core/router';
+import { Overlays } from './core/overlays';
+import { GameSession } from './core/session';
+import { systemClock, type Clock } from './core/clock';
+import { DeviceManager } from './services/device/manager';
+import type { TrainerAdapter } from './services/device/adapters/adapter';
+import type { GameModule, GameResult, HudModel, RenderContext } from './types/game';
+import { Repo } from './services/storage/db';
+import {
+  saveRide, listProfiles, createProfile, setActiveProfile, getActiveProfileId,
+  saveDraft, loadDraft, clearDraft, draftToResult,
+  type Profile, type RideRecord, type RideDraft,
+} from './services/storage/rides';
+import { buildTcx } from './services/share/tcx';
+import { ScreenWakeLock, browserWakeLockApi, type WakeLockApi } from './services/wakelock/wakelock';
+import { AudioEngine } from './services/audio/engine';
+import { LogBuffer } from './services/logbuffer';
+import { createRouteScreens } from './ui/routes-screens';
+import { createRouteRideModule } from './services/routes/ritmodule';
+import { profileRepo } from './services/storage/rides';
+import { ftpMuziekIntensiteit } from './games/ftp-test/model';
+import { createFtpView } from './ui/ftp-view';
+import { createSprint8View } from './ui/sprint8-view';
+import { bouwSprint8Resultaat } from './ui/sprint8-resultaat';
+import { s8Intensiteit, type Fase } from './games/sprint8/model';
+import { klimIntensiteit } from './services/routes/ritmodel';
+import { createRouteRideView, type RouteRideView } from './ui/route-ride-view';
+import type { RouteDef } from './services/routes/types';
+import { HeartRateSource } from './services/device/hr/hr-source';
+import { WebBluetoothLayer, type BleLayer } from './services/device/ftms/ble';
+import { listRides } from './services/storage/rides';
+
+export interface AppOptions {
+  readonly root: HTMLElement;
+  readonly games: readonly GameModule[];
+  readonly adapter: TrainerAdapter;
+  readonly clock?: Clock;
+  readonly log?: (level: 'info' | 'warn' | 'error', msg: string) => void;
+  /** Gedeeld logboek. Wordt door de app (main.ts) ook aan de Bluetooth-laag gegeven, zodat alle meldingen erin komen. */
+  readonly logBuffer?: LogBuffer | undefined;
+  /** Tijdsinterval van de spellus (ms). null = niet automatisch (tests roepen loopTick() zelf aan). */
+  readonly loopMs?: number | null;
+  /** Opslag. Zonder database: geen profielen, geen concept-ritten en geen eindscherm (zoals in de tests). */
+  readonly db?: IDBDatabase;
+  /** Wake Lock injecteren (tests). Standaard: de browser-API, of geen (fallback). */
+  readonly wakeLockApi?: WakeLockApi | undefined;
+  /** Audio-engine (fase 7). Standaard: de browser-audio. Tests geven een nepcontext mee. */
+  readonly audio?: AudioEngine | undefined;
+  /** Bluetooth-laag voor de hartslagband (tests geven een nepband mee). */
+  readonly hrLayer?: BleLayer | undefined;
+}
+
+export interface App {
+  readonly router: Router;
+  readonly overlays: Overlays;
+  readonly device: DeviceManager;
+  readonly session: GameSession;
+  loopTick(): void;
+  shutdown(): void;
+}
+
+let sessionCounter = 0;
+
+/** Samenvatting van een beëindigde rit, voor het eindscherm. */
+interface Summary {
+  readonly title: string;
+  readonly result: GameResult;
+  readonly completed: boolean;
+  saved?: string;
+}
+
+const LABELS: Record<string, string> = {
+  time: 'TIJD', distance: 'AFSTAND', speed: 'SNELHEID', power: 'VERMOGEN', pctFtp: '% FTP', cadence: 'CADANS',
+  grade: 'HELLING', gear: 'VERSNELLING', avgPower: 'GEM. VERMOGEN', maxPower: 'MAX. VERMOGEN', kj: 'ARBEID',
+  gap: 'VOORSPRONG', stars: 'STERREN', energy: 'ENERGIE', windvoordeel: 'WINDVOORDEEL', rookbom: 'ROOKBOM', bericht: 'POLITIEMELDING',
+  wkg: 'VERMOGEN/KG', heartRate: 'HARTSLAG',
+};
+
+/**
+ * Spelgebonden shell-beleid (v2-besluit). Spellen zonder entry houden het bestaande gedrag.
+ * - pauze: heeft het spel een handmatige pauzeknop?
+ * - achtergrond: 'afbreken' = sessie afbreken bij verbergen/vergrendelen; 'pauze' = pauzeren, trainer vrijgeven.
+ * - verlies: 'afbreken' = sessie afbreken bij verbindingsverlies; 'pauze' = pauzeren.
+ */
+type SpelBeleid = { readonly pauze: boolean; readonly achtergrond: 'afbreken' | 'pauze'; readonly verlies: 'afbreken' | 'pauze' };
+const SPEL_BELEID: Readonly<Record<string, SpelBeleid>> = {
+  'ftp-test': { pauze: false, achtergrond: 'afbreken', verlies: 'afbreken' },
+  'sprint8': { pauze: false, achtergrond: 'afbreken', verlies: 'afbreken' },
+  'vluchten': { pauze: true, achtergrond: 'pauze', verlies: 'afbreken' },
+};
+function beleidVoor(id: string | undefined): SpelBeleid | undefined {
+  return id === undefined ? undefined : SPEL_BELEID[id];
+}
+
+const PAUSE_TEXT: Record<'gebruiker' | 'achtergrond' | 'trainer', string> = {
+  gebruiker: 'Rit gepauzeerd. Druk op Hervat om verder te rijden.',
+  achtergrond: 'Rit gepauzeerd omdat de app op de achtergrond was. Druk op Hervat om verder te rijden.',
+  trainer: 'Rit gepauzeerd: de verbinding met de trainer is weggevallen. Verbind de trainer en druk op Hervat.',
+};
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+/** "mm:ss" of "h:mm:ss" -> seconden (zoals de HUD die toont). */
+function parseClock(s: string): number {
+  const parts = s.split(':').map((p) => Number(p));
+  if (parts.some((n) => !Number.isFinite(n))) return 0;
+  return parts.reduce((acc, n) => acc * 60 + n, 0);
+}
+
+export function createApp(opts: AppOptions): App {
+  const clock = opts.clock ?? systemClock;
+  const logBuf = opts.logBuffer ?? new LogBuffer(300);
+  const baseLog = opts.log ?? ((level: 'info' | 'warn' | 'error', msg: string) => { if (level !== 'info') console.warn(`[gtb] ${msg}`); });
+  const log = (level: 'info' | 'warn' | 'error', msg: string): void => { logBuf.push(level, msg); baseLog(level, msg); };
+  const overlays = new Overlays(opts.root);
+  const device = new DeviceManager({ adapter: opts.adapter, clock, log });
+  const hrSource = new HeartRateSource({ ble: opts.hrLayer ?? new WebBluetoothLayer(), clock, log });
+  device.attachHeartRate(hrSource);
+  const router = new Router(opts.root);
+  // ROUTE RIJDEN (Fase B): routekiezer en routedetail. Starten van een route volgt in Fase C.
+  const routeScreens = createRouteScreens({ router, overlays, db: opts.db, onRide: (r) => beginRouteRide(r), profileId: () => activeProfile?.id });
+  let activeView: RouteRideView | null = null;
+  let activeRouteId: string | null = null;
+  const rides = opts.db ? new Repo<RideRecord, string>(opts.db, 'rideHistory') : null;
+  const wake = new ScreenWakeLock(opts.wakeLockApi ?? browserWakeLockApi());
+  const audio = opts.audio ?? new AudioEngine();
+  let radioEl: HTMLElement | null = null;
+  let radioTimer: ReturnType<typeof setTimeout> | null = null;
+
+  let session = makeSession();
+  let activeProfile: Profile | null = null;
+  let activeGame: GameModule | null = null;
+  let draftInfo: RideDraft | null = null;
+  let rideId = '';
+  let rideStartedAt = 0;
+  let pauseReason: 'gebruiker' | 'achtergrond' | 'trainer' | null = null;
+  let gameCanvas: HTMLCanvasElement | null = null;
+  let hudEl: HTMLElement | null = null;
+  let pauseEl: HTMLElement | null = null;
+  let pendingSummary: Summary | null = null;
+  let pendingSave: Promise<void> = Promise.resolve();
+  let lastDraftT = -Infinity;
+  let lastWakeTryT = -Infinity;
+  let simLastEmit = -Infinity;
+  const simState = { power: 0, cadence: 0 };
+
+  function makeSession(): GameSession {
+    sessionCounter += 1;
+    return new GameSession({ device, clock, log, sessionId: `session-${sessionCounter}` });
+  }
+
+  // ---------- profielen en concept-rit ----------
+  async function refreshProfile(): Promise<void> {
+    if (!opts.db) return;
+    const id = await getActiveProfileId(opts.db);
+    const all = await listProfiles(opts.db);
+    activeProfile = all.find((p) => p.id === id) ?? all[0] ?? null;
+    draftInfo = await loadDraft(opts.db);
+  }
+
+  // ---------- schermen ----------
+  const gameIcon = (id: string): string => {
+    const common = 'viewBox="0 0 64 64" role="img" aria-hidden="true"';
+    const paths: Record<string, string> = {
+      vluchten: '<path d="M8 43h10l7-12h13l8 12h10M14 43a6 6 0 1 0 12 0m18 0a6 6 0 1 0 12 0"/><path d="M35 17h15l5 8H39zM43 17v-6h8"/><path d="M8 16h12m-8-6h12"/>',
+      sprint8: '<circle cx="18" cy="43" r="8"/><circle cx="48" cy="43" r="8"/><path d="M18 43l12-18 10 18H18l8-12h18l4 12M28 15l7 5-7 5"/>',
+      'ftp-test': '<path d="M10 48a24 24 0 1 1 44 0"/><path d="M32 32l13-12M17 40h-5m40 0h-5M32 12v5"/><circle cx="32" cy="32" r="3"/>',
+      route: '<path d="M12 52l12-40 16 40 12-40"/><path d="M29 19l7 4m-18 8 8 4m8 6 8 4"/><circle cx="12" cy="52" r="4"/><circle cx="52" cy="12" r="4"/>',
+      profile: '<circle cx="32" cy="21" r="11"/><path d="M11 55c2-13 10-19 21-19s19 6 21 19z"/>',
+      history: '<circle cx="32" cy="33" r="22"/><path d="M32 18v16l11 7M12 12v12h12"/>',
+      settings: '<circle cx="32" cy="32" r="10"/><path d="M32 6v8m0 36v8M6 32h8m36 0h8M14 14l6 6m24 24 6 6m0-36-6 6m-24 24-6 6"/>',
+      multiplayer: '<circle cx="22" cy="22" r="8"/><circle cx="44" cy="22" r="8"/><path d="M7 53c1-10 6-16 15-16s14 6 15 16m-4 0c1-10 5-16 12-16s12 6 13 16"/>',
+    };
+    return `<svg ${common} fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${paths[id] ?? paths.settings}</svg>`;
+  };
+
+  const homeScreen: Screen<void> = {
+    id: 'home',
+    mount() {
+      const page = el('section', 'screen home gtb-home');
+      const top = el('header', 'gtb-top');
+      const brand = el('div', 'gtb-brand');
+      brand.append(el('div', 'gtb-kicker', 'DE ULTIEME FIETSGAME'));
+      brand.append(el('h1', 'gtb-logo', 'GRAND THEFT'));
+      brand.append(el('div', 'gtb-logo-sub', 'BIKE VI'));
+      brand.append(el('p', 'gtb-tagline', 'TRAP. ONTSNAP. WIN.'));
+      top.append(brand);
+      top.append(el('p', 'version gtb-version', `VERSIE ${__APP_VERSION__}`));
+      page.append(top);
+
+      const profileBar = el('div', 'gtb-profilebar');
+      const profileText = activeProfile
+        ? `${activeProfile.name}  ·  ${activeProfile.kg} KG  ·  FTP ${activeProfile.ftp} W`
+        : (opts.db ? 'MAAK EERST EEN PROFIEL AAN' : 'SIMULATIEMODUS');
+      const profileIcon = el('span', 'gtb-profile-icon'); profileIcon.innerHTML = gameIcon('profile');
+      profileBar.append(profileIcon, el('span', undefined, profileText));
+      if (opts.db) {
+        const profileButton = el('button', 'gtb-small-button', activeProfile ? 'PROFIEL' : 'PROFIEL AANMAKEN');
+        profileButton.addEventListener('click', () => void router.push(profileScreen, undefined));
+        profileBar.append(profileButton);
+      }
+      page.append(profileBar);
+      if (draftInfo) page.append(draftBlock(draftInfo));
+
+      page.append(el('h2', 'gtb-section-title', 'KIES JE SPEL'));
+      const grid = el('div', 'gtb-game-grid');
+      const cards = [
+        ...opts.games.filter((g) => g.meta.id !== 'free-ride').map((g) => ({ id: g.meta.id, title: g.meta.title, sub: g.meta.id === 'vluchten' ? 'ONTKOM AAN DE POLITIE' : g.meta.id === 'sprint8' ? 'KORTE, KRACHTIGE SPRINT' : 'TEST JE VERMOGEN', action: () => void router.push(gameChoiceScreen(g), undefined) })),
+        { id: 'route', title: 'ROUTE RIJDEN', sub: 'EIGEN ROUTE · RIJD JE EIGEN GPX-ROUTE', action: () => void router.push(routeChoiceScreen, undefined) },
+      ];
+      const order = ['vluchten', 'sprint8', 'route', 'ftp-test'];
+      cards.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+      for (const card of cards) {
+        const button = el('button', `gtb-game-card gtb-${card.id}`);
+        const icon = el('span', 'gtb-game-icon');
+        icon.innerHTML = gameIcon(card.id);
+        const copy = el('span', 'gtb-game-copy');
+        copy.append(el('strong', undefined, card.title), el('small', undefined, card.sub));
+        const arrow = el('span', 'gtb-arrow', '›');
+        button.append(icon, copy, arrow);
+        button.addEventListener('click', card.action);
+        grid.append(button);
+      }
+      page.append(grid);
+
+      const utility = el('nav', 'gtb-utility', undefined);
+      const utilities: Array<{ id: string; label: string; action: () => void }> = [
+        { id: 'profile', label: 'PROFIEL', action: () => void router.push(profileScreen, undefined) },
+        { id: 'history', label: 'HISTORIE', action: () => void router.push(historyScreen, undefined) },
+        { id: 'settings', label: 'INSTELLINGEN', action: () => void router.push(appSettingsScreen, undefined) },
+      ];
+      for (const item of utilities) {
+        const b = el('button', 'gtb-utility-button');
+        const i = el('span', 'gtb-utility-icon'); i.innerHTML = gameIcon(item.id);
+        b.append(i, el('span', undefined, item.label)); b.addEventListener('click', item.action); utility.append(b);
+      }
+      page.append(utility);
+      page.append(el('p', 'gtb-footer', '© GRAND THEFT BIKE VI'));
+      return page;
+    },
+  };
+
+  const gameChoiceScreen = (module: GameModule): Screen<void> => ({
+    id: `spelkeuze:${module.meta.id}`,
+    mount() {
+      const page = el('section', 'screen game-choice');
+      page.append(el('p', 'gtb-kicker', 'KIES JE SPEELWIJZE'));
+      page.append(el('h2', 'gtb-choice-title', module.meta.title.toUpperCase()));
+      page.append(el('p', 'gtb-choice-description', module.meta.description));
+      const solo = el('button', 'gtb-choice-card gtb-choice-solo');
+      const soloIcon = el('span', 'gtb-choice-icon'); soloIcon.innerHTML = gameIcon(module.meta.id);
+      solo.append(soloIcon, el('span', undefined, 'ALLEEN SPELEN'), el('small', undefined, 'Speel tegen de computer of train individueel'));
+      solo.addEventListener('click', () => void openGame(module));
+      const multi = el('button', 'gtb-choice-card gtb-choice-multi');
+      const multiIcon = el('span', 'gtb-choice-icon'); multiIcon.innerHTML = gameIcon('multiplayer');
+      multi.append(multiIcon, el('span', undefined, 'TEGEN ELKAAR'), el('small', undefined, 'Speel met twee trainers op verschillende locaties'));
+      multi.disabled = true;
+      multi.append(el('em', undefined, 'BINNENKORT BESCHIKBAAR'));
+      page.append(solo, multi);
+      const back = el('button', 'gtb-back', '← TERUG NAAR MENU');
+      back.addEventListener('click', () => void router.pop()); page.append(back);
+      return page;
+    },
+  });
+
+  const routeChoiceScreen: Screen<void> = {
+    id: 'spelkeuze:eigen-route',
+    mount() {
+      const page = el('section', 'screen game-choice');
+      page.append(el('p', 'gtb-kicker', 'KIES JE SPEELWIJZE'));
+      page.append(el('h2', 'gtb-choice-title', 'EIGEN ROUTE'));
+      page.append(el('p', 'gtb-choice-description', 'Kies een route en fiets je eigen parcours.'));
+      const solo = el('button', 'gtb-choice-card gtb-choice-solo');
+      const icon = el('span', 'gtb-choice-icon'); icon.innerHTML = gameIcon('route');
+      solo.append(icon, el('span', undefined, 'ALLEEN RIJDEN'), el('small', undefined, 'Kies een route uit je verzameling'));
+      solo.addEventListener('click', () => void router.push(routeScreens.picker, undefined));
+      const multi = el('button', 'gtb-choice-card gtb-choice-multi');
+      const mi = el('span', 'gtb-choice-icon'); mi.innerHTML = gameIcon('multiplayer');
+      multi.append(mi, el('span', undefined, 'SAMEN RIJDEN'), el('small', undefined, 'Rijd dezelfde route met een andere speler'));
+      multi.disabled = true; multi.append(el('em', undefined, 'BINNENKORT BESCHIKBAAR'));
+      page.append(solo, multi);
+      const back = el('button', 'gtb-back', '← TERUG NAAR MENU');
+      back.addEventListener('click', () => void router.pop()); page.append(back);
+      return page;
+    },
+  };
+
+  const appSettingsScreen: Screen<void> = {
+    id: 'instellingen-app',
+    mount() {
+      const page = el('section', 'screen settings');
+      page.append(el('h2', undefined, 'INSTELLINGEN'));
+      page.append(trainerPanel());
+      const log = el('button', undefined, 'LOGBOEK KOPIËREN');
+      log.addEventListener('click', () => void copyLog()); page.append(log);
+      const back = el('button', undefined, '← TERUG');
+      back.addEventListener('click', () => void router.pop()); page.append(back);
+      return page;
+    },
+  };
+
+  /** Een onafgemaakte rit van een eerdere sessie: nooit automatisch hervat (het spel is weg). */
+  function draftBlock(d: RideDraft): HTMLElement {
+    const box = el('div', 'draft');
+    box.append(el('p', undefined, `Onafgemaakte rit gevonden: ${d.title}, ${Math.floor(d.elapsedS / 60)}:${String(Math.floor(d.elapsedS % 60)).padStart(2, '0')}, ${d.distanceKm.toFixed(2)} km.`));
+    box.append(el('p', undefined, 'De rit kan niet meer worden hervat (de app is opnieuw gestart). Sla hem op als afgebroken of gooi hem weg.'));
+    const save = el('button', undefined, 'OPSLAAN ALS AFGEBROKEN');
+    save.addEventListener('click', async () => {
+      if (!opts.db || !rides || !activeProfile) return;
+      const out = await saveRide(rides, { sessionId: d.sessionId, profileId: d.profileId, title: d.title, result: draftToResult(d), completed: false, settings: {} });
+      overlays.toast(out.saved ? 'Opgeslagen als afgebroken.' : `Niet opgeslagen: ${out.reason}.`, 3000);
+      await clearDraft(opts.db);
+      draftInfo = null;
+      await router.setRoot(homeScreen, undefined);
+    });
+    const discard = el('button', undefined, 'WEGGOOIEN');
+    discard.addEventListener('click', async () => {
+      if (opts.db) await clearDraft(opts.db);
+      draftInfo = null;
+      await router.setRoot(homeScreen, undefined);
+    });
+    box.append(save, discard);
+    return box;
+  }
+
+  function trainerPanel(): HTMLElement {
+    const box = el('div', 'trainer');
+    const status = el('p', 'trainer-status', `Trainer: ${device.connection} (${opts.adapter.kind})`);
+    const row = el('div', 'row');
+    const conn = el('button', undefined, 'TRAINER VERBINDEN');
+    conn.addEventListener('click', async () => {
+      try { await device.connect(); } catch (e) { overlays.toast(String(e instanceof Error ? e.message : e), 6000); }
+      status.textContent = `Trainer: ${device.connection} (${opts.adapter.kind})`;
+    });
+    const disc = el('button', undefined, 'VERBREKEN');
+    disc.addEventListener('click', async () => { await device.disconnect(); status.textContent = `Trainer: ${device.connection}`; });
+    row.append(conn, disc);
+    box.append(status, row);
+    // Hartslagband (optioneel, eigen Bluetooth-verbinding)
+    const hrRow = el('div', 'row');
+    const hrBtn = el('button', undefined, hrSource.state === 'connected' ? 'HARTSLAGBAND VERBREKEN' : 'HARTSLAGBAND VERBINDEN');
+    hrBtn.addEventListener('click', async () => {
+      if (hrSource.state === 'connected') { hrSource.disconnect(); }
+      else {
+        try { await hrSource.connect(); } catch (e) { overlays.toast(e instanceof Error ? e.message : String(e), 6000); }
+      }
+      hrBtn.textContent = hrSource.state === 'connected' ? 'HARTSLAGBAND VERBREKEN' : 'HARTSLAGBAND VERBINDEN';
+    });
+    hrRow.append(hrBtn);
+    box.append(hrRow);
+    // Zoekmodus: alleen FTMS (standaard) of alle apparaten (terugval voor Zwift Ride)
+    const adapterWithMode = opts.adapter as TrainerAdapter & { setDiscovery?: (m: 'ftms' | 'all') => void; discoveryMode?: 'ftms' | 'all' };
+    if (adapterWithMode.setDiscovery) {
+      const modeBtn = el('button', undefined, adapterWithMode.discoveryMode === 'all' ? 'ZOEK: ALLE APPARATEN (terugval)' : 'ZOEK: ALLEEN FTMS');
+      modeBtn.addEventListener('click', () => {
+        const next = adapterWithMode.discoveryMode === 'all' ? 'ftms' : 'all';
+        adapterWithMode.setDiscovery!(next);
+        modeBtn.textContent = next === 'all' ? 'ZOEK: ALLE APPARATEN (terugval)' : 'ZOEK: ALLEEN FTMS';
+        overlays.toast(next === 'all' ? 'Zoeken toont nu alle Bluetooth-apparaten.' : 'Zoeken toont weer alleen FTMS-trainers.', 3000);
+      });
+      box.append(modeBtn);
+    }
+    if (opts.adapter.kind === 'simulator') box.append(simulatorPanel());
+    return box;
+  }
+
+  /** Simulator-bediening: de schuifwaarden worden door de spellus elke 0,5 s doorgestuurd. */
+  function simulatorPanel(): HTMLElement {
+    const box = el('div', 'sim');
+    const pw = el('input'); pw.type = 'range'; pw.min = '0'; pw.max = '500'; pw.value = String(simState.power);
+    const cad = el('input'); cad.type = 'range'; cad.min = '0'; cad.max = '130'; cad.value = String(simState.cadence);
+    const lbl = el('p', undefined, `Simulator: vermogen ${simState.power} W · cadans ${simState.cadence} rpm`);
+    const push = () => {
+      simState.power = Number(pw.value);
+      simState.cadence = Number(cad.value);
+      emitSim();
+      lbl.textContent = `Simulator: vermogen ${pw.value} W · cadans ${cad.value} rpm`;
+    };
+    pw.addEventListener('input', push); cad.addEventListener('input', push);
+    box.append(lbl, el('label', undefined, 'Vermogen'), pw, el('label', undefined, 'Cadans'), cad);
+    return box;
+  }
+
+  function emitSim(): void {
+    (opts.adapter as TrainerAdapter & { emit?: (s: { power: number; cadence?: number }) => void }).emit?.({ power: simState.power, cadence: simState.cadence });
+    simLastEmit = clock.now();
+  }
+
+  const profileScreen: Screen<void> = {
+    id: 'profiel',
+    mount() {
+      const s = el('section', 'screen profile-form');
+      s.append(el('h2', undefined, 'NIEUW PROFIEL'));
+      const name = el('input'); name.placeholder = 'Naam'; name.maxLength = 30;
+      const kg = el('input'); kg.type = 'number'; kg.placeholder = 'Gewicht (kg)'; kg.value = '75';
+      const ftp = el('input'); ftp.type = 'number'; ftp.placeholder = 'FTP (W)'; ftp.value = '200';
+      const save = el('button', 'p', 'OPSLAAN');
+      const back = el('button', undefined, '← Terug');
+      save.addEventListener('click', async () => {
+        if (!opts.db) return;
+        try {
+          const p = await createProfile(opts.db, { name: name.value, kg: Number(kg.value), ftp: Number(ftp.value) });
+          await setActiveProfile(opts.db, p.id);
+          await refreshProfile();
+          await router.setRoot(homeScreen, undefined);
+        } catch (e) { overlays.toast(e instanceof Error ? e.message : String(e), 3500); }
+      });
+      back.addEventListener('click', () => void router.pop());
+      s.append(name, kg, ftp, save, back);
+      return s;
+    },
+  };
+
+  /** Instellingen van een spel (meta.settings), daarna starten. */
+  const settingsScreen = (module: GameModule): Screen<void> => ({
+    id: `instellingen:${module.meta.id}`,
+    mount() {
+      const s = el('section', 'screen settings');
+      s.append(el('h2', undefined, module.meta.title.toUpperCase()));
+      s.append(el('p', undefined, module.meta.description));
+      const values: Record<string, string | number> = {};
+      for (const f of module.meta.settings?.schema ?? []) {
+        values[f.key] = f.default;
+        s.append(el('label', undefined, f.label));
+        if (f.type === 'choice') {
+          const sel = el('select');
+          for (const opt of f.options) { const o = el('option', undefined, opt); o.value = opt; sel.appendChild(o); }
+          sel.value = f.default;
+          sel.addEventListener('change', () => { values[f.key] = sel.value; });
+          s.append(sel);
+        }
+      }
+      const start = el('button', 'p', '▶ Start');
+      const back = el('button', undefined, '← Terug');
+      start.addEventListener('click', () => void beginRide(module, values));
+      back.addEventListener('click', () => void router.pop());
+      s.append(start, back);
+      return s;
+    },
+  });
+
+  /**
+   * Spelscherm. Knoppen: Terug (vraagt bevestiging, pauzeert niet vanzelf), Stop (beëindigen),
+   * Pauze/Hervat, Afbreken, en de knoppen van het spel. Het pauzepaneel toont waarom de rit stilstaat.
+   */
+  const gameScreen = (module: GameModule): Screen<void> => ({
+    id: `game:${module.meta.id}`,
+    mount() {
+      const s = el('section', 'screen game');
+      s.dataset.spel = module.meta.id;
+      const back = el('button', undefined, '← Terug');
+      back.addEventListener('click', () => void router.pop());
+      const stop = el('button', 'stop', '⏹ Stop');
+      stop.addEventListener('click', () => void (beleidVoor(module.meta.id) ? askAbort() : askStop()));
+      const pauseBtn = el('button', 'pause-toggle', '⏸ Pauze');
+      pauseBtn.addEventListener('click', () => (session.state === 'paused' ? void resumeRide() : pauseRide('gebruiker')));
+      if (beleidVoor(module.meta.id)?.pauze === false) pauseBtn.hidden = true;   // FTP-test en Sprint 8: geen pauze
+      const abort = el('button', 'abort', '✖ Afbreken');
+      abort.addEventListener('click', () => void askAbort());
+      gameCanvas = el('canvas');
+      gameCanvas.width = 360; gameCanvas.height = 240;
+      const controls = el('div', 'controls');
+      for (const c of module.meta.controls ?? []) {
+        const b = el('button', undefined, c.label);
+        b.addEventListener('click', () => session.control(c.action));
+        controls.appendChild(b);
+      }
+      pauseEl = el('div', 'pause-panel');
+      pauseEl.hidden = true;
+      hudEl = el('div', 'hud');
+      const mute = el('button', 'mute', '🔊');
+      mute.addEventListener('click', () => { audio.setMuted(!audio.isMuted); mute.textContent = audio.isMuted ? '🔇' : '🔊'; });
+      const next = el('button', 'next', '⏭');
+      next.addEventListener('click', () => showRadio(audio.nextTrack()));
+      radioEl = el('div', 'radio');
+      radioEl.hidden = true;
+      const logb = el('button', 'logboek', '📋 Logboek');
+      logb.addEventListener('click', () => void copyLog());
+      const routeView = activeView;
+      if (routeView && activeGame === module) {
+        // ROUTE RIJDEN: knoppen bovenaan, het ritbeeld eronder, de versnelling onderaan (zoals v1)
+        gameCanvas.hidden = true; if (hudEl) hudEl.hidden = true;
+        // stop links bij het segment; geluid en volgend nummer rechts onder de tegels; Terug, Pauze, Afbreken en Logboek bovenaan
+        // Stop is weggehaald: Afbreken doet hetzelfde (rit beëindigen, opslaan als afgebroken)
+        routeView.plaatsKnoppen([], [mute, next]);
+        const navRij = el('div', 'rv-navknoppen');
+        navRij.append(back, pauseBtn, abort);
+        logb.hidden = true;   // Logboek hoort niet op het actieve ritscherm; de functie blijft elders beschikbaar
+        routeView.plaatsBedieningsrij(controls);
+        s.append(routeView.el, navRij, radioEl, pauseEl, gameCanvas, hudEl);   // beeld, dan navigatie onderaan
+      } else {
+        s.append(back, stop, pauseBtn, abort, mute, next, logb, radioEl, gameCanvas, controls, pauseEl, hudEl);
+      }
+      return s;
+    },
+    onLeave() { ruimSpelOp(); },
+    async canLeave() {
+      // Terug tijdens een rit vraagt eerst om bevestiging; bij "nee" blijft het scherm staan
+      if (!session.isActive) return true;
+      const beleid = beleidVoor(activeGame?.meta.id);
+      if (beleid) {
+        const ja = await overlays.modal({ title: 'Sessie afbreken?', text: 'De sessie wordt afgebroken en niet opgeslagen.', yesLabel: 'JA, AFBREKEN', noLabel: 'NEE' });
+        if (ja) abortRide('user');
+        return ja;
+      }
+      const yes = await overlays.modal({ title: 'Rit beëindigen?', text: 'De rit wordt beëindigd en opgeslagen.', yesLabel: 'JA, STOPPEN', noLabel: 'NEE' });
+      if (yes) finishRide('user', true);
+      return yes;
+    },
+  });
+
+  /** Eindscherm: uitslag, opslagstatus, en delen als TCX. Alleen bij een beschikbare database. */
+  const summaryScreen = (sum: Summary & { saved: string }): Screen<void> => ({
+    id: 'eindscherm',
+    mount() {
+      const s = el('section', 'screen summary');
+      if (sum.result.gameId === 'sprint8' && sum.completed) {
+        // v1: viering en resultaatkaart "RESULTAAT" (specificatiescherm); andere spellen houden hun eindscherm
+        celebrate('SPRINT 8 VOLTOOID!', 'big');
+        s.append(bouwSprint8Resultaat(sum.result, {
+          onShare: () => void shareRide(sum),
+          onHome: () => void router.setRoot(homeScreen, undefined),
+          datum: new Date().toLocaleDateString('nl-NL'),
+          opgeslagen: sum.saved ?? '',
+        }));
+        return s;
+      }
+      s.append(el('h2', undefined, sum.title.toUpperCase()));
+      s.append(el('p', undefined, sum.completed ? 'Rit beëindigd' : 'Rit afgebroken'));
+      s.append(el('p', 'saved', sum.saved));
+      const table = el('table');
+      for (const m of sum.result.metrics) {
+        if (m.name === 'titel') continue;   // titel staat in de kop van het eindscherm
+        if (/^R\d+ /.test(m.name)) continue;   // ronde-overzicht van Sprint 8 staat op de resultaatkaart
+        const tr = el('tr');
+        tr.append(el('td', undefined, m.name), el('td', undefined, `${m.value.toFixed(m.unit === 'km' || m.unit === 'W/kg' ? 2 : 0)} ${m.unit}`));
+        table.appendChild(tr);
+      }
+      s.append(table);
+      const share = el('button', undefined, 'DEEL (TCX)');
+      share.addEventListener('click', () => void shareRide(sum));
+      const home = el('button', 'p', 'NAAR HOOFDMENU');
+      home.addEventListener('click', () => void router.setRoot(homeScreen, undefined));
+      const extra: HTMLElement[] = [];
+      // FTP-test: groot resultaat bovenaan (v1: FTP-resultaat in het specificatiescherm)
+      const s8Titel = sum.result.metrics.find((m) => m.name === 'titel')?.unit;
+      const s8Score = sum.result.metrics.find((m) => m.name === 'SCORE')?.value;
+      if (sum.result.gameId === 'sprint8' && s8Score !== undefined && s8Titel) {
+        const kop8 = el('div', 'ftp-res-groot');
+        kop8.append(el('div', 'ftp-res-lbl', 'SPRINT 8'), el('div', 'ftp-res-waarde', `${s8Score} PT`), el('div', 'ftp-res-lbl', s8Titel));
+        s.insertBefore(kop8, s.firstChild);
+      }
+      const ftpGroot = sum.result.metrics.find((m) => m.name === 'FTP')?.value;
+      if (ftpGroot !== undefined && sum.result.gameId === 'ftp-test') {
+        const kop = el('div', 'ftp-res-groot');
+        kop.append(el('div', 'ftp-res-lbl', 'FTP'), el('div', 'ftp-res-waarde', `${ftpGroot} W`));
+        s.insertBefore(kop, s.firstChild);
+      }
+      // FTP-test: alleen bij een voltooide, geldige test; de gebruiker kiest zelf of de FTP wordt ingesteld
+      const ftpNieuw = sum.result.metrics.find((m) => m.name === 'FTP')?.value;
+      if (sum.completed && sum.result.gameId === 'ftp-test' && ftpNieuw !== undefined) {
+        // v1: celebrate('finish') + SFX.escape bij het opslaan van een geldige FTP
+        audio.playEscape();
+        celebrate('FTP-TEST VOLTOOID!');
+      }
+      if (sum.completed && sum.result.gameId === 'ftp-test' && ftpNieuw !== undefined && opts.db && activeProfile) {
+        const gebruik = el('button', 'p', 'GEBRUIK ALS FTP');
+        gebruik.addEventListener('click', async () => {
+          if (!opts.db || !activeProfile) return;
+          const bijgewerkt = { ...activeProfile, ftp: ftpNieuw };
+          await profileRepo(opts.db).put(bijgewerkt);
+          activeProfile = bijgewerkt;
+          overlays.toast(`FTP ingesteld op ${ftpNieuw} W.`, 3000);
+        });
+        extra.push(gebruik);
+      }
+      const terug = el('button', undefined, '← Terug');
+      terug.addEventListener('click', () => void router.pop());
+      s.append(share, ...extra, home, terug);
+      return s;
+    },
+  });
+
+  async function shareRide(sum: { title: string; result: GameResult }): Promise<void> {
+    const xml = buildTcx({ name: sum.title, startedAt: sum.result.startedAt, samples: sum.result.samples ?? [] });
+    const file = new File([xml], `${sum.title.replace(/[^\w\- ]/g, '').replace(/ /g, '_')}.tcx`, { type: 'application/vnd.garmin.tcx+xml' });
+    try {
+      const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean; share?: (d: { files: File[]; title: string }) => Promise<void> };
+      if (nav.canShare?.({ files: [file] }) && nav.share) { await nav.share({ files: [file], title: sum.title }); return; }
+    } catch (e) { if ((e as { name?: string }).name === 'AbortError') return; }
+    const a = el('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+  }
+
+  // ---------- logboek kopiëren ----------
+  async function copyLog(): Promise<void> {
+    const txt = logBuf.text();
+    try {
+      await navigator.clipboard.writeText(txt);
+      overlays.toast(`Logboek gekopieerd (${logBuf.size} regels).`, 3000);
+    } catch {
+      overlays.toast('Kopiëren mislukt. Het logboek staat in de console.', 4000);
+      console.info(txt);
+    }
+  }
+
+  // ---------- ritgeschiedenis ----------
+  const fmtDur = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const distOf = (r: RideRecord): number => r.metrics.find((m) => m.name === 'afstand')?.value ?? 0;
+
+  const historyScreen: Screen<void> = {
+    id: 'historie',
+    mount() {
+      const s = el('section', 'screen history');
+      s.append(el('h2', undefined, 'RITGESCHIEDENIS'));
+      const list = el('div', 'rides');
+      s.append(list);
+      const back = el('button', undefined, '← Terug');
+      back.addEventListener('click', () => void router.pop());
+      s.append(back);
+      void (async () => {
+        if (!rides || !activeProfile) { list.append(el('p', undefined, 'Maak eerst een profiel aan.')); return; }
+        const rows = await listRides(rides, activeProfile.id);
+        if (rows.length === 0) list.append(el('p', undefined, 'Nog geen ritten opgeslagen.'));
+        for (const r of rows) {
+          const b = el('button', 'ride-row', `${new Date(r.startedAt).toLocaleString('nl-NL')} · ${r.title} · ${fmtDur(r.durationS)} · ${distOf(r).toFixed(2)} km · ${r.status}`);
+          b.addEventListener('click', () => void router.push(rideDetailScreen(r), undefined));
+          list.append(b);
+        }
+      })();
+      return s;
+    },
+  };
+
+  const rideDetailScreen = (r: RideRecord): Screen<void> => ({
+    id: `rit:${r.id}`,
+    mount() {
+      const s = el('section', 'screen ride-detail');
+      s.append(el('h2', undefined, `${r.title.toUpperCase()} · ${r.status}`));
+      s.append(el('p', undefined, new Date(r.startedAt).toLocaleString('nl-NL')));
+      const table = el('table');
+      table.append(...[['duur', `${fmtDur(r.durationS)}`], ...r.metrics.map((m) => [m.name, `${m.value.toFixed(m.unit === 'km' ? 2 : 0)} ${m.unit}`])].map(([k, v]) => {
+        const tr = el('tr'); tr.append(el('td', undefined, k!), el('td', undefined, v!)); return tr;
+      }));
+      s.append(table);
+      const back = el('button', undefined, '← Terug');
+      back.addEventListener('click', () => void router.pop());
+      s.append(back);
+      return s;
+    },
+  });
+
+  // ---------- spelverloop ----------
+  async function openGame(module: GameModule): Promise<void> {
+    activeView?.dispose(); activeView = null; activeRouteId = null;
+    activeGame = module;
+    if (module.meta.id === 'sprint8') {
+      // Sprint 8: eerst het v1-startscherm (logo, moeilijkheid, modus, START); de sessie start pas bij START
+      activeView = createSprint8View({
+        ftp: activeProfile?.ftp ?? 200,
+        onStart: (diff, mode, schaal, breedte) => void beginRide(module, { diff, mode, schaal, breedte }),
+        onGewonnen: () => celebrate('SPRINT GEWONNEN!', 'small'),
+      });
+      await router.push(gameScreen(module), undefined);
+      return;
+    }
+    if (module.meta.id === 'ftp-test') {
+      // FTP-test: eerst het v1-FTP-scherm (poster, uitleg, Start); de sessie start pas bij Start
+      activeView = createFtpView({ ftp: activeProfile?.ftp ?? 200, onStart: () => void beginRide(module, {}) });
+      await router.push(gameScreen(module), undefined);
+      return;
+    }
+    if (module.meta.settings) { await router.push(settingsScreen(module), undefined); return; }
+    await beginRide(module, {});
+  }
+
+  /**
+   * Opruimcontract: wordt bij elk verlaten van een spel uitgevoerd. Na dit moet er niets van het spel
+   * meer zichtbaar, hoorbaar of lopend zijn. Geldt voor elk spel (Free Ride, ROUTE RIJDEN en later meer).
+   * De trainerverbinding blijft bewust bestaan (die hoort bij de app, niet bij het spel).
+   */
+  function ruimSpelOp(): void {
+    activeView?.dispose(); activeView = null; activeRouteId = null;
+    audio.stopMusic();
+    audio.frame({ intensity: 0, ambient: false, police: 0, now: clock.now() / 1000 });
+    if (radioTimer !== null) { clearTimeout(radioTimer); radioTimer = null; }
+    radioEl = null;
+    gameCanvas = null; hudEl = null; pauseEl = null;
+    void wake.release();
+  }
+
+  /** Radio-melding: de naam van het volgende nummer, drie seconden zichtbaar (v1: showRadio). */
+  function showRadio(name: string): void {
+    if (!radioEl || !name) return;
+    radioEl.textContent = `📻 ${name}`;
+    radioEl.hidden = false;
+    if (radioTimer !== null) clearTimeout(radioTimer);
+    radioTimer = setTimeout(() => { if (radioEl) radioEl.hidden = true; radioTimer = null; }, 3000);
+  }
+
+  /** ROUTE RIJDEN: start de rit op een geselecteerde route. Zonder route geen rit. */
+  function beginRouteRide(route: RouteDef): void {
+    const module = createRouteRideModule(route);
+    activeView?.dispose();
+    activeView = createRouteRideView(route);
+    activeRouteId = route.id;
+    activeGame = module;
+    void beginRide(module, {});
+  }
+
+  async function beginRide(module: GameModule, values: Record<string, string | number>): Promise<void> {
+    // Audio moet binnen het klik-gebaar starten (Chrome autoplay); daarom al hier, vóór de eerste await.
+    audio.init();
+    if (opts.db && !activeProfile) { overlays.toast('Maak eerst een profiel aan.', 3000); await router.push(profileScreen, undefined); return; }
+    // Spellen met spelgebonden beleid (FTP-test) hebben een trainer nodig: duidelijke melding, geen start
+    if (beleidVoor(module.meta.id) && opts.adapter.kind === 'ftms' && device.connection !== 'connected') {
+      overlays.toast('Verbind eerst je trainer om de FTP-test te starten.', 4000);
+      return;
+    }
+    session = makeSession();
+    rideStartedAt = clock.now();
+    rideId = `ride-${rideStartedAt}`;
+    pauseReason = null;
+    sessieAfgebroken = false;
+    const params = { ...values, kg: activeProfile?.kg ?? 75, ftp: activeProfile?.ftp ?? 200 };
+    session.open(module, params);
+    // Het FTP-scherm is al open (Start-knop): dan niet opnieuw op de stapel zetten
+    if (router.currentId !== `game:${module.meta.id}`) await router.push(gameScreen(module), undefined);
+    session.beginCountdown(clock.now() + 3000);
+    audio.startMusic();                                   // v1: muziek start bij de Start-knop
+    if (wake.takeUnsupportedNotice()) overlays.toast('Het scherm kan niet automatisch aanblijven. Zet de schermtime-out van je telefoon hoger.', 6000);
+  }
+
+  // ---------- pauzeren, hervatten, beëindigen, afbreken (B1) ----------
+
+  /** Waar: een afgebroken sessie (spelgebonden beleid) mag nooit worden opgeslagen, ook niet via het sluitpad. */
+  let sessieAfgebroken = false;
+
+  /** Pauzeert de rit. Bewaart de actuele status. Hervat nooit vanzelf. */
+  function pauseRide(reason: 'gebruiker' | 'achtergrond' | 'trainer'): void {
+    if (session.state !== 'running') return;
+    session.pause();
+    pauseReason = reason;
+    void wake.release();
+    void saveCurrentDraft('gepauzeerd');
+    audio.setPaused(true);
+    renderPause();
+  }
+
+  /** Hervat na een gebruikersactie. Alleen als de trainer verbonden is (of bij de simulator). */
+  async function resumeRide(): Promise<void> {
+    if (session.state !== 'paused') return;
+    if (opts.adapter.kind === 'ftms' && device.connection !== 'connected') {
+      overlays.toast('Trainer is niet verbonden. Verbind de trainer en probeer opnieuw.', 4000);
+      return;
+    }
+    session.resume();
+    audio.setPaused(false);
+    pauseReason = null;
+    void wake.acquire();
+    renderPause();
+  }
+
+  async function askStop(): Promise<void> {
+    const yes = await overlays.modal({ title: 'SPEL STOPPEN?', text: 'De rit wordt beëindigd en opgeslagen.', yesLabel: 'JA, STOPPEN', noLabel: 'NEE' });
+    if (yes) finishRide('finished', true);
+  }
+
+  async function askAbort(): Promise<void> {
+    const beleid = beleidVoor(activeGame?.meta.id);
+    const yes = await overlays.modal(beleid
+      ? { title: 'SESSIE AFBREKEN?', text: 'De sessie wordt afgebroken en niet opgeslagen.', yesLabel: 'JA, AFBREKEN', noLabel: 'NEE' }
+      : { title: 'RIT AFBREKEN?', text: 'De rit wordt afgebroken en opgeslagen als afgebroken.', yesLabel: 'JA, AFBREKEN', noLabel: 'NEE' });
+    if (!yes) return;
+    if (beleid) abortRide('user'); else finishRide('user', false);
+  }
+
+  /**
+   * Breekt de actieve sessie af (spelgebonden beleid). Nooit opslaan: het resultaat van het spel wordt
+   * bewust genegeerd, en het sluitpad wordt geblokkeerd. Idempotent: een tweede aanroep is een no-op.
+   * De lease wordt door session.finish → cleanup vrijgegeven; het stopcommando komt via safeStop().
+   */
+  function abortRide(reason: 'user' | 'disconnect'): void {
+    if (!session.isActive) return;
+    sessieAfgebroken = true;
+    session.finish(reason);
+    audio.stopMusic();
+    audio.frame({ intensity: 0, ambient: false, police: 0, now: clock.now() / 1000 });
+    void wake.release();
+    pauseReason = null;
+    void clearCurrentDraft();
+  }
+
+  /**
+   * Beëindigt de sessie. `completed` bepaalt of de rit als afgemaakt of afgebroken wordt opgeslagen.
+   * Zelf beëindigen = afgemaakt; afbreken = afgebroken; fout/verlies = afgebroken (zie loopTick).
+   */
+  function finishRide(reason: 'user' | 'finished' | 'error' | 'disconnect', completed: boolean): void {
+    const title = activeGame?.meta.title ?? 'Spel';
+    const result = session.finish(reason);
+    audio.stopMusic();
+    audio.frame({ intensity: 0, ambient: false, police: 0, now: clock.now() / 1000 });
+    void wake.release();
+    pauseReason = null;
+    if (result) {
+      pendingSummary = { title, result, completed };
+      pendingSave = persist(pendingSummary).then(() => clearCurrentDraft());
+    } else {
+      void clearCurrentDraft();
+    }
+  }
+
+  /** Slaat de rit op volgens de vaste regel (zie rides.ts). Zet de opslagstatus op het eindscherm. */
+  async function persist(sum: Summary): Promise<void> {
+    if (!rides || !activeProfile) { sum.saved = 'Niet opgeslagen: geen profiel of opslag'; return; }
+    try {
+      const out = await saveRide(rides, { sessionId: rideId || `ride-${sum.result.startedAt}`, profileId: activeProfile.id, title: sum.title, result: sum.result, completed: sum.completed, settings: {}, routeId: activeRouteId ?? undefined });
+      sum.saved = out.saved ? `Opgeslagen (${out.status})` : `Niet opgeslagen: ${out.reason}`;
+    } catch (e) {
+      // Onverwachte uitzondering: nooit stil. Zichtbaar op het eindscherm en als melding.
+      sum.saved = `Niet opgeslagen: onverwachte fout (${e instanceof Error ? e.message : String(e)})`;
+      overlays.toast('De rit kon niet worden opgeslagen.', 6000);
+    }
+  }
+
+  /** Bewaart de actuele HUD-status als concept (zodat niets verloren gaat bij het afsluiten van de app). */
+  async function saveCurrentDraft(state: 'gepauzeerd' | 'lopend'): Promise<void> {
+    if (!opts.db || !activeProfile || !activeGame) return;
+    const hud: HudModel | null = session.hud();
+    if (!hud) return;
+    const get = (k: string) => hud.fields.find((f) => f.key === k)?.value ?? null;
+    const draft: RideDraft = {
+      sessionId: rideId,
+      gameId: activeGame.meta.id,
+      title: activeGame.meta.title,
+      profileId: activeProfile.id,
+      startedAt: rideStartedAt,
+      elapsedS: parseClock(String(get('time') ?? '0')),
+      distanceKm: Number(get('distance') ?? 0) || 0,
+      hud: hud.fields.map((f) => (f.unit !== undefined ? { key: f.key, value: f.value, unit: f.unit } : { key: f.key, value: f.value })),
+      reason: state === 'gepauzeerd' ? (pauseReason ?? 'gebruiker') : 'lopend',
+      savedAt: clock.now(),
+    };
+    lastDraftT = clock.now();
+    await saveDraft(opts.db, draft);
+  }
+
+  async function clearCurrentDraft(): Promise<void> {
+    if (opts.db) await clearDraft(opts.db);
+  }
+
+  /** Toont of verbergt het pauzepaneel en werkt de knoptekst bij. */
+  function renderPause(): void {
+    const paused = session.state === 'paused';
+    if (pauseEl) {
+      pauseEl.hidden = !paused;
+      pauseEl.textContent = '';
+      if (paused && pauseReason) {
+        pauseEl.append(el('p', 'pause-text', PAUSE_TEXT[pauseReason]));
+        const resume = el('button', 'p', '▶ Hervat');
+        resume.addEventListener('click', () => void resumeRide());
+        pauseEl.append(resume);
+      }
+    }
+    const pb = document.querySelector('.screen.game .pause-toggle');
+    if (pb) pb.textContent = paused ? '▶ Hervat' : '⏸ Pauze';
+  }
+
+  // Tab/app verborgen (scherm uit, andere app, telefoon). Spelgebonden beleid; overige spellen: ongewijzigd.
+  const onHidden = () => {
+    if (document.visibilityState !== 'hidden') return;
+    const beleid = beleidVoor(activeGame?.meta.id);
+    if (beleid && session.isActive) {
+      // Vóór de start (preparing/countdown) valt er niets te pauzeren: dan altijd afbreken.
+      if (beleid.achtergrond === 'afbreken' || session.state === 'preparing' || session.state === 'countdown') {
+        abortRide('user');
+        return;
+      }
+      if (session.state === 'running') pauseRide('achtergrond');
+      device.abandonAll();    // trainer veilig vrijgeven; de verbinding blijft bestaan
+      return;
+    }
+    if (session.state === 'running') pauseRide('achtergrond');
+    if (session.isActive) device.abandonAll();    // weerstand naar nul; de verbinding blijft bestaan
+  };
+  document.addEventListener('visibilitychange', onHidden);
+
+  // Trainer weg: pauzeren en bewaren. Niet vanzelf hervatten: de gebruiker besluit.
+  const offLoss = device.onDisconnect(() => {
+    const beleid = beleidVoor(activeGame?.meta.id);
+    if (beleid && beleid.verlies === 'afbreken' && session.isActive) { abortRide('disconnect'); return; }
+    if (session.state === 'running') pauseRide('trainer');
+  });
+
+  function loopTick(): void {
+    // Simulator: meting elke 0,5 s verversen, anders wordt die na 2 s als verouderd beschouwd
+    if (opts.adapter.kind === 'simulator' && clock.now() - simLastEmit >= 500) emitSim();
+
+    if (session.state === 'countdown' || session.state === 'running' || session.state === 'paused') session.tick();
+    if (session.state === 'running' || session.state === 'paused') {
+      const ctx = gameCanvas?.getContext?.('2d') ?? null;
+      session.render(rc(ctx));
+    }
+    // Scherm aanhouden tijdens een rit (fallback: zonder Wake Lock gaat de rit gewoon door)
+    if (session.state === 'running' && !wake.held && clock.now() - lastWakeTryT >= 5000) {
+      lastWakeTryT = clock.now();
+      void wake.acquire();
+    }
+    // Periodiek bewaren van de actuele status tijdens een rit (elke 5 s)
+    if (session.state === 'running' && clock.now() - lastDraftT >= 5000) void saveCurrentDraft('lopend');
+
+    // Audio: intensiteit uit de rit (v1: MI). Alleen Free Ride heeft deze mapping; andere spellen krijgen een vaste waarde.
+    if (session.state === 'running' || session.state === 'paused') {
+      audio.frame({ intensity: audioIntensity(), ambient: true, police: hudNumber('_polNear'), now: clock.now() / 1000 });
+    }
+    // Beleid-spellen: voltooiing meldt het spel via het interne kanaal _done (zoals de routemodule).
+    if (beleidVoor(activeGame?.meta.id) && session.state === 'running') {
+      const fb = session.hud()?.fields ?? [];
+      if (fb.find((x) => x.key === '_done')?.value === 1) finishRide('finished', true);
+    }
+    if (activeView && (session.state === 'running' || session.state === 'paused')) {
+      const f = session.hud()?.fields ?? [];
+      activeView.update(f);
+      // Route uitgereden: rit netjes beëindigen (zelfde route als "stop", afgemaakt)
+      if (session.state === 'running' && f.find((x) => x.key === '_done')?.value === 1) finishRide('finished', true);
+    }
+    renderHud();
+    renderPause();
+
+    // Sessie gestopt door een fout: spelscherm sluiten en de rit bewaren als afgebroken
+    if (session.state === 'closed' && router.currentId?.startsWith('game:')) {
+      if (!pendingSummary && session.result && activeGame && !sessieAfgebroken) {
+        pendingSummary = { title: activeGame.meta.title, result: session.result, completed: false };
+        pendingSave = persist(pendingSummary).then(() => clearCurrentDraft());
+      }
+      void wake.release();
+      void router.pop().then(() => showPendingSummary());
+    }
+  }
+
+  /** Toont het eindscherm zodra de opslag klaar is. Zonder opslag (tests) geen eindscherm. */
+  function showPendingSummary(): void {
+    const sum = pendingSummary;
+    pendingSummary = null;
+    if (!sum || !opts.db) return;
+    void pendingSave.then(() => {
+      void router.push(summaryScreen({ title: sum.title, result: sum.result, completed: sum.completed, saved: sum.saved ?? '' }), undefined);
+    });
+  }
+
+  /** Viering van een voltooide FTP-test (v1 celebrate('finish'): confetti-uitbarstingen met een banner). */
+  /** Viering (v1 celebrate): small = gewonnen sprint, finish = FTP-test, big = Sprint 8 voltooid. */
+  function celebrate(txt: string, niveau: 'small' | 'finish' | 'big' = 'finish'): void {
+    const cfg = { small: { bursts: 2, per: 16, dur: 1.8 }, finish: { bursts: 4, per: 28, dur: 3.4 }, big: { bursts: 7, per: 36, dur: 5 } }[niveau];
+    const emoji: string[] = ['🎉','🎊','🥳','✨','🎆','⭐','🔥','💥','🏆','😄','🙌'];
+    const laag = el('div', 'celebrate');
+    laag.append(el('div', 'celebrate-banner', txt));
+    for (let b = 0; b < cfg.bursts; b++) {
+      for (let i = 0; i < cfg.per; i++) {
+        const d = el('span', 'celebrate-deeltje', emoji[Math.floor(Math.random() * emoji.length)] ?? '🎉');
+        d.style.left = `${15 + 70 * Math.random()}%`;
+        d.style.top = `${12 + 45 * Math.random()}%`;
+        d.style.setProperty('--dx', `${(Math.random() - 0.5) * 260}px`);
+        d.style.setProperty('--dy', `${-120 - Math.random() * 200}px`);
+        d.style.animationDelay = `${b * (cfg.dur / cfg.bursts) * 0.6}s`;
+        laag.append(d);
+      }
+    }
+    document.body.append(laag);
+    setTimeout(() => laag.remove(), cfg.dur * 1000);
+  }
+
+  /** v1 MI voor Free Ride: .2 + .4*min(1, P/max(100,FTP)) + .02*max(0,helling). Bronnen: HUD en profiel. */
+  function audioIntensity(): number {
+    const hud = session.hud();
+    // Sprint 8: v1 muziekintensiteit per fase (sprint: .85+.15·min(1,vermogen/doel); rust .25; overig .10)
+    if (activeGame?.meta.id === 'sprint8' && hud) {
+      const fase = String(hud.fields.find((f) => f.key === '_fase')?.value ?? 'warm') as Fase;
+      const pw = Number(hud.fields.find((f) => f.key === 'power')?.value ?? 0);
+      const doel = Number(hud.fields.find((f) => f.key === 'doel')?.value ?? 0);
+      return s8Intensiteit(fase, pw, doel);
+    }
+    // FTP-test: v1 MI = .5·cf + .5·pf (zie ftpMuziekIntensiteit)
+    if (activeGame?.meta.id === 'ftp-test' && hud) {
+      const pw = Number(hud.fields.find((f) => f.key === 'power')?.value ?? 0);
+      const cad = Number(hud.fields.find((f) => f.key === 'cadence')?.value ?? 0);
+      return ftpMuziekIntensiteit(pw, cad, activeProfile?.ftp ?? 200);
+    }
+    // ROUTE RIJDEN: zelfde intensiteit als Klimmen/Eigen Route in v1 (op de gefilterde routehelling)
+    if (activeView && activeGame?.meta.id === 'route-ride' && hud) {
+      const g = parseFloat(String(hud.fields.find((f) => f.key === 'grade')?.value ?? '0')) || 0;
+      return klimIntensiteit(g);
+    }
+    if (activeGame?.meta.id === 'vluchten' && hud) {
+      const intensity = Number(hud.fields.find((f) => f.key === '_intensity')?.value ?? 0.3);
+      return Math.max(0, Math.min(1, intensity));
+    }
+    if (!hud || activeGame?.meta.id !== 'free-ride') return 0.3;
+    const p = Number(hud.fields.find((f) => f.key === 'power')?.value ?? 0) || 0;
+    const grade = parseFloat(String(hud.fields.find((f) => f.key === 'grade')?.value ?? '0')) || 0;
+    const ftp = activeProfile?.ftp ?? 200;
+    return Math.min(1, 0.2 + 0.4 * Math.min(1, p / Math.max(100, ftp)) + 0.02 * Math.max(0, grade));
+  }
+
+  /** Een numeriek veld uit de HUD (0 als het ontbreekt). Gebruikt voor interne kanalen zoals "_polNear". */
+  function hudNumber(key: string): number {
+    const v = session.hud()?.fields.find((f) => f.key === key)?.value;
+    const n = typeof v === 'number' ? v : Number(v);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function renderHud(): void {
+    if (!hudEl) return;
+    const hud: HudModel | null = session.hud();
+    hudEl.textContent = '';
+    if (!hud) return;
+    for (const f of hud.fields) {
+      // Velden met een "_" zijn een intern kanaal: nooit zichtbaar
+      if (f.key.startsWith('_')) continue;
+      const tile = el('div', 'tile');
+      tile.append(el('span', 'lbl', LABELS[f.key] ?? f.key.toUpperCase()));
+      tile.append(el('b', undefined, `${f.value ?? '—'}${f.unit ? ' ' + f.unit : ''}`));
+      hudEl.appendChild(tile);
+    }
+  }
+
+  function rc(ctx: CanvasRenderingContext2D | null): RenderContext {
+    return {
+      text: (v, x, y) => ctx?.fillText(v, x, y),
+      circle: (x, y, r, color) => { if (!ctx) return; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); },
+      rect: (x, y, w, h, color) => { if (!ctx) return; ctx.fillStyle = color; ctx.fillRect(x, y, w, h); },
+      gradientRect: (x, y, w, h, stops) => {
+        if (!ctx) return;
+        const g = ctx.createLinearGradient(0, y, 0, y + h);
+        for (const [o, c] of stops) g.addColorStop(o, c);
+        ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+      },
+      polygon: (pts, color) => {
+        if (!ctx || pts.length === 0) return;
+        ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(pts[0]![0], pts[0]![1]);
+        for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]);
+        ctx.closePath(); ctx.fill();
+      },
+      line: (x1, y1, x2, y2, color, width) => {
+        if (!ctx) return; ctx.strokeStyle = color; ctx.lineWidth = width;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      },
+      emoji: (v, x, y, size) => { if (!ctx) return; ctx.font = `${Math.round(size)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(v, x, y); },
+    };
+  }
+
+  let timer: ReturnType<typeof setInterval> | null = null;
+  if (opts.loopMs !== null) timer = setInterval(loopTick, opts.loopMs ?? 100);
+
+  // Start: profiel en concept-rit laden, dan het startscherm
+  void (async () => { await refreshProfile(); await router.setRoot(homeScreen, undefined); })();
+
+  return {
+    router, overlays, device,
+    get session() { return session; },
+    loopTick,
+    shutdown() {
+      if (timer !== null) clearInterval(timer);
+      document.removeEventListener('visibilitychange', onHidden);
+      offLoss();
+      overlays.closeAll();
+      void wake.release();
+      audio.dispose();
+      activeView?.dispose();
+      session.finish('user');
+      device.dispose();
+    },
+  } as App;
+}

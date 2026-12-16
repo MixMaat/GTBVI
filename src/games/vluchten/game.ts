@@ -1,0 +1,179 @@
+import type { ControlLeaseHandle, GameContext, GameInstance, GameMeta, GameModule, GameResult, HudModel, RenderContext, RideSample, StopReason } from '../../types/game';
+import { MOEILIJKHEID, VLUCHTEN_CONFIG, type Moeilijkheid, type VluchtenMode } from './config';
+import * as M from './model';
+import { tekenVluchten } from './render';
+
+interface Params { readonly mode: VluchtenMode; readonly moeilijkheid: Moeilijkheid; readonly ftp: number; readonly kg: number }
+
+const meta: GameMeta = {
+  id: 'vluchten',
+  title: 'Vluchten',
+  icon: '🚨',
+  description: 'Je hebt een winkel overvallen. Blijf uit handen van de politie!',
+  category: 'training',
+  order: 4,
+  kind: 'offline',
+  requires: { control: 'sim', audio: ['music', 'effects', 'siren'] },
+  settings: {
+    schema: [
+      { key: 'mode', label: 'Trainerstand', type: 'choice', options: ['SIM-modus', 'ERG-modus'], default: 'SIM-modus' },
+      { key: 'moeilijkheid', label: 'Moeilijkheid', type: 'choice', options: ['rustig', 'normaal', 'uitdagend'], default: 'normaal' },
+    ],
+  },
+  hud: { fields: ['time', 'distance', 'gap', 'stars', 'power', 'cadence', 'speed', 'energy', 'windvoordeel', 'rookbom', 'bericht'] },
+  controls: [
+    { action: 'windvoordeel', label: '🌬 WINDVOORDEEL' },
+    { action: 'rookbom', label: '💨 ROOKBOM' },
+  ],
+};
+
+const tijd = (seconds: number): string => {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+function parseParams(value: unknown): Params {
+  const p = (value ?? {}) as Record<string, unknown>;
+  const mode: VluchtenMode = p.mode === 'ERG-modus' || p.mode === 'erg' ? 'erg' : 'sim';
+  const moeilijkheid: Moeilijkheid = typeof p.moeilijkheid === 'string' && p.moeilijkheid in MOEILIJKHEID ? p.moeilijkheid as Moeilijkheid : 'normaal';
+  return {
+    mode,
+    moeilijkheid,
+    ftp: typeof p.ftp === 'number' && p.ftp >= 50 && p.ftp <= 600 ? p.ftp : 200,
+    kg: typeof p.kg === 'number' && p.kg >= 30 && p.kg <= 200 ? p.kg : 75,
+  };
+}
+
+const vluchtenModule: GameModule = {
+  meta,
+  create(ctx: GameContext): GameInstance {
+    let params = parseParams(undefined);
+    let status = M.nieuweStatus();
+    let lease: ControlLeaseHandle | null = null;
+    let phase: 'prepared' | 'running' | 'paused' | 'stopped' | 'disposed' = 'prepared';
+    let startedAt = 0;
+    let sendTimer = -Infinity;
+    let lastTrainerValue = Number.NaN;
+    let sampleTimer = 0;
+    let samples: RideSample[] = [];
+    let done = false;
+
+    const sendTrainer = (force: boolean): void => {
+      if (!lease?.active || phase !== 'running') return;
+      if (!force && status.elapsed - sendTimer < VLUCHTEN_CONFIG.trainerCommandIntervalSeconds) return;
+      const target = M.trainerInstelling(status, params);
+      if (!force && Math.abs(target.value - lastTrainerValue) < 0.1) return;
+      sendTimer = status.elapsed;
+      lastTrainerValue = target.value;
+      if (target.mode === 'erg') lease.setTargetPower(target.value);
+      else lease.setSimulation(target.value);
+    };
+
+    return {
+      prepare(p: unknown) { params = parseParams(p); phase = 'prepared'; },
+      start(startAt: number) {
+        status = M.nieuweStatus();
+        samples = []; sampleTimer = 0; sendTimer = -Infinity; lastTrainerValue = Number.NaN; done = false;
+        startedAt = startAt;
+        lease = ctx.device.requestControl(params.mode);
+        if (!lease) {
+          ctx.log('warn', 'Vluchten: geen trainerbesturing beschikbaar. Controleer de trainerverbinding.');
+          phase = 'running';
+          done = true;
+          status.message = 'Trainerbesturing niet beschikbaar. Controleer de verbinding.';
+          status.messageRemaining = 0;
+          return;
+        }
+        phase = 'running';
+        sendTrainer(true);
+      },
+      update(dt: number, frame) {
+        if (phase !== 'running' || done) return;
+        const result = M.stap(status, dt, { power: frame.power, cadence: frame.cadence, speedKmh: frame.speed }, params);
+        for (const event of result.events) {
+          if (event.kind === 'bericht') ctx.log('info', `[Vluchten] ${event.tekst}`);
+          if (event.kind === 'ster') ctx.log('info', `[Vluchten] ${event.sterren} ster(ren)`);
+        }
+        done = result.done;
+        lease?.touch();
+        sendTrainer(false);
+        sampleTimer += dt;
+        if (sampleTimer >= VLUCHTEN_CONFIG.sampleIntervalSeconds) {
+          sampleTimer %= VLUCHTEN_CONFIG.sampleIntervalSeconds;
+          samples.push({
+            t: Math.round(status.elapsed * 1000), power: frame.power, cadence: frame.cadence,
+            speedKmh: status.playerSpeedKmh, heartRate: null,
+            gradePct: M.trainerInstelling(status, params).mode === 'sim' ? M.trainerInstelling(status, params).value : 0,
+            distanceM: status.distanceM,
+          });
+        }
+      },
+      render(rc: RenderContext) { tekenVluchten(rc, status); },
+      hud(): HudModel {
+        const wind = status.activeEffects.find((e) => e.id === 'windvoordeel')?.resterend ?? 0;
+        const smoke = status.activeEffects.find((e) => e.id === 'rookbom')?.resterend ?? 0;
+        return { fields: [
+          { key: 'time', value: tijd(status.elapsed) },
+          { key: 'distance', value: (status.distanceM / 1000).toFixed(2), unit: 'km' },
+          { key: 'gap', value: Math.round(status.gapM), unit: 'm' },
+          { key: 'stars', value: status.stars, unit: '/ 6' },
+          { key: 'power', value: Math.round(status.power), unit: 'W' },
+          { key: 'cadence', value: Math.round(status.cadence), unit: 'rpm' },
+          { key: 'speed', value: status.playerSpeedKmh.toFixed(1), unit: 'km/u' },
+          { key: 'energy', value: Math.round(status.energy), unit: '%' },
+          { key: 'windvoordeel', value: wind > 0 ? `Actief · ${wind.toFixed(1)} s` : `Kost ${VLUCHTEN_CONFIG.powerUps.windvoordeel.cost} energie` },
+          { key: 'rookbom', value: smoke > 0 ? `Actief · ${smoke.toFixed(1)} s` : `Kost ${VLUCHTEN_CONFIG.powerUps.rookbom.cost} energie` },
+          { key: 'bericht', value: status.message },
+          { key: '_polNear', value: status.policeNear },
+          { key: '_intensity', value: Math.min(1, 0.2 + status.power / Math.max(1, params.ftp) * 0.45 + status.policeNear * 0.35) },
+          { key: '_done', value: done ? 1 : 0 },
+        ] };
+      },
+      handle(action: string) {
+        if (phase !== 'running') return;
+        if (action === 'windvoordeel') {
+          if (!M.activeerHulpmiddel(status, 'windvoordeel')) ctx.log('info', 'Windvoordeel niet beschikbaar: onvoldoende energie of een ander hulpmiddel is actief.');
+          else ctx.log('info', 'Windvoordeel geactiveerd.');
+        } else if (action === 'rookbom') {
+          if (!M.activeerHulpmiddel(status, 'rookbom')) ctx.log('info', 'Rookbom niet beschikbaar: onvoldoende energie of een ander hulpmiddel is actief.');
+          else ctx.log('info', 'Rookbom geactiveerd.');
+        }
+        sendTrainer(true);
+      },
+      pause() { if (phase === 'running') phase = 'paused'; },
+      resume() {
+        if (phase !== 'paused') return;
+        lease = lease?.active ? lease : ctx.device.requestControl(params.mode);
+        if (!lease) {
+          ctx.log('warn', 'Vluchten kan niet hervatten: trainerbesturing niet beschikbaar.');
+          done = true; phase = 'running'; status.message = 'Trainerbesturing niet beschikbaar.';
+          return;
+        }
+        phase = 'running'; sendTrainer(true);
+      },
+      stop(reason: StopReason): GameResult | null {
+        phase = 'stopped';
+        if (reason !== 'finished' || !done || status.fase !== 'gepakt') return null;
+        return {
+          gameId: 'vluchten', startedAt, durationS: status.elapsed,
+          metrics: [
+            { name: 'uitkomst', value: 1, unit: 'BUSTED' },
+            { name: 'afstand', value: status.distanceM / 1000, unit: 'km' },
+            { name: 'voorsprong', value: status.gapM, unit: 'm' },
+            { name: 'sterren', value: status.maxStars, unit: 'maximaal' },
+            { name: 'score', value: Math.round(status.score), unit: 'pt' },
+            { name: 'maximaal vermogen', value: status.maxPower, unit: 'W' },
+            { name: 'resterende energie', value: status.energy, unit: '%' },
+          ],
+          samples,
+        };
+      },
+      dispose() {
+        if (phase === 'disposed') return;
+        lease?.release(); lease = null; phase = 'disposed';
+      },
+    };
+  },
+};
+
+export default vluchtenModule;

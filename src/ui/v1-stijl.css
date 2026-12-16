@@ -1,0 +1,445 @@
+/* GTB VI v2 – vormgeving van het hele spel, naar het voorbeeld van GTBVI v1.7.0 (gelezen uit de broncode).
+   Alleen weergave. Routeschermen (routes.css / ritscherm.css) hebben voorrang en zijn niet gewijzigd.
+   Free Ride is afgeschermd met data-spel="free-ride": alleen de weergave verandert, niet de spelregels. */
+@font-face { font-family: 'Bungee'; font-weight: 400; font-style: normal; font-display: swap; src: url('./fonts/bungee-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Orbitron'; font-weight: 700; font-style: normal; font-display: swap; src: url('./fonts/orbitron-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Orbitron'; font-weight: 800; font-style: normal; font-display: swap; src: url('./fonts/orbitron-latin-800-normal.woff2') format('woff2'); }
+
+html, body { margin: 0; height: 100%; background: #0b0218; color: #fff; font-family: 'Orbitron', system-ui, sans-serif; overflow: hidden; }
+
+/* --- schermen zonder spelweergave: hoofdmenu, profiel, instellingen, eindscherm, ritgeschiedenis --- */
+.screen.home, .screen.profile-form, .screen.settings, .screen.summary, .screen.history {
+  position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  overflow-y: auto; padding: 22px 16px 32px; box-sizing: border-box; text-align: center; gap: 12px;
+  background: linear-gradient(#0d0020 0%, #1a0433 60%, #0a0014 100%);
+}
+/* het hoofdmenu krijgt de zonsondergang van v1 (bg-start) */
+.screen.home {
+  background: radial-gradient(circle at 50% 62%, #ffe066 0, #ff8a3d 14%, transparent 15%), linear-gradient(#0d0020 0%, #4a0a5c 40%, #ff2e97 62%, #ff8a3d 66%, #07000f 66%);
+  background-color: #07000f;
+}
+.screen h1 { font-family: 'Bungee', system-ui, sans-serif; font-weight: 400; font-size: clamp(26px, 8vw, 38px); color: #ff2e97; text-shadow: 0 0 14px rgba(255, 46, 151, 0.7); letter-spacing: 2px; margin: 8px 0 0; }
+.screen h2 { font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 17px; color: #00f0ff; letter-spacing: 3px; text-transform: uppercase; margin: 6px 0; }
+.screen h3 { font-family: 'Orbitron', system-ui, sans-serif; font-weight: 700; font-size: 13px; color: #ffe066; letter-spacing: 2px; text-transform: uppercase; margin: 6px 0 2px; }
+.screen p { font-family: 'Orbitron', system-ui, sans-serif; font-size: 13px; line-height: 1.5; color: #e6d8f5; margin: 4px 0; max-width: 560px; }
+.screen .profile, .screen .version { font-size: 12px; color: #ffe066; letter-spacing: 1px; }
+.screen .version { color: #ff8fd0; }
+
+/* knoppen: neon, schuin, zoals v1 */
+.screen.home button, .screen.profile-form button, .screen.settings button, .screen.summary button, .screen.history button {
+  font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 15px; letter-spacing: 2px; text-transform: uppercase;
+  color: #00f0ff; background: rgba(8, 4, 18, 0.8); border: 2px solid #00e5ff; padding: 12px 18px; margin: 4px;
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.4); transform: skewX(-8deg); cursor: pointer; min-width: 200px;
+}
+.screen.home button { min-width: min(84vw, 320px); font-size: 17px; }
+.screen button.p { color: #ff2e97; border-color: #ff2e97; box-shadow: 0 0 14px rgba(255, 46, 151, 0.45); }
+.screen button:disabled { opacity: 0.4; cursor: default; }
+
+/* invoervelden */
+.screen input, .screen select {
+  font-family: 'Orbitron', system-ui, sans-serif; font-size: 14px; color: #00f0ff; background: rgba(0, 0, 0, 0.45);
+  border: 1px solid #00e5ff; padding: 10px 12px; width: min(86vw, 340px); box-sizing: border-box; margin: 4px 0;
+}
+.screen input::placeholder { color: rgba(0, 240, 255, 0.45); }
+.screen label { font-size: 12px; letter-spacing: 1px; color: #ff8fd0; text-transform: uppercase; }
+
+/* profiel en instellingen: kolom */
+.screen.profile-form, .screen.settings { justify-content: center; }
+.screen.profile-form h2, .screen.settings h2 { margin-bottom: 4px; }
+
+/* trainerpaneel en simulator op het hoofdmenu */
+.screen.home .trainer, .screen.home .sim, .screen.home .draft {
+  width: min(92vw, 360px); box-sizing: border-box; padding: 10px 12px; background: rgba(10, 0, 25, 0.88);
+  border: 1px solid #00e5ff; box-shadow: 0 0 12px rgba(0, 229, 255, 0.35); text-align: center;
+}
+.screen.home .trainer p, .screen.home .sim p, .screen.home .draft p { color: #ffe066; font-size: 12px; }
+.screen.home .game-list { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
+
+/* ritgeschiedenis en routes-achtige kaarten */
+.screen.history .rides { display: flex; flex-direction: column; gap: 8px; width: min(94vw, 560px); }
+.screen.history .ride-row {
+  display: block; width: 100%; background: rgba(20, 14, 6, 0.92); border: 3px solid #ffe066; box-shadow: 0 0 12px rgba(255, 224, 102, 0.35);
+  color: #f5e6ff; text-align: left; font-size: 12px; padding: 10px 12px; transform: none; min-width: 0;
+}
+
+/* eindscherm: resultaat in een tabel */
+.screen.summary table { border-collapse: collapse; width: min(94vw, 420px); margin: 6px 0; }
+.screen.summary td { padding: 6px 8px; border-bottom: 1px solid rgba(0, 240, 255, 0.25); font-size: 13px; text-align: left; }
+.screen.summary td:first-child { color: #00f0ff; text-transform: uppercase; letter-spacing: 1px; }
+.screen.summary .saved { color: #7cff6b; font-weight: 700; }
+
+/* --- Free Ride: spelscherm (alleen weergave; spelregels ongewijzigd) --- */
+[data-spel="free-ride"], [data-spel="ftp-test"] {
+  position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 10px; box-sizing: border-box; overflow-y: auto; color: #f5e6ff;
+  background: linear-gradient(#0d0020 0%, #1a0433 55%, #0a0014 100%);
+}
+[data-spel="free-ride"], [data-spel="ftp-test"] > button {
+  font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 12px; letter-spacing: 1px; text-transform: uppercase;
+  color: #00f0ff; background: rgba(8, 4, 18, 0.8); border: 2px solid #00e5ff; padding: 7px 12px; margin: 3px;
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.4); transform: skewX(-8deg); cursor: pointer;
+}
+[data-spel="free-ride"], [data-spel="ftp-test"] > button.stop { color: #ff8a3d; border-color: #ff8a3d; }
+[data-spel="free-ride"], [data-spel="ftp-test"] > button.abort { color: #ff2e97; border-color: #ff2e97; }
+[data-spel="free-ride"], [data-spel="ftp-test"] canvas { display: block; width: min(96vw, 420px); height: auto; border: 2px solid #00e5ff; box-shadow: 0 0 14px rgba(0, 229, 255, 0.4); }
+[data-spel="free-ride"], [data-spel="ftp-test"] .hud { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(96vw, 420px); }
+[data-spel="free-ride"], [data-spel="ftp-test"] .hud .tile {
+  background: rgba(10, 0, 25, 0.92); border: 1px solid #00f0ff; box-shadow: 0 0 10px rgba(0, 240, 255, 0.35);
+  padding: 6px 8px; transform: skewX(-8deg); min-width: 0; overflow: hidden;
+}
+[data-spel="free-ride"], [data-spel="ftp-test"] .hud .tile .lbl { display: block; font-size: 8px; letter-spacing: 1.5px; color: #ff8fd0; text-transform: uppercase; }
+[data-spel="free-ride"], [data-spel="ftp-test"] .hud .tile b { display: block; font-family: 'Bungee', system-ui, sans-serif; font-weight: 400; font-size: 15px; color: #00f0ff; white-space: nowrap; }
+[data-spel="free-ride"], [data-spel="ftp-test"] .controls { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+[data-spel="free-ride"], [data-spel="ftp-test"] .controls button { font-size: 14px; padding: 8px 14px; }
+[data-spel="free-ride"], [data-spel="ftp-test"] .pause-panel { background: rgba(10, 0, 25, 0.9); border: 2px solid #ffe066; padding: 10px; width: min(94vw, 420px); box-sizing: border-box; }
+[data-spel="free-ride"], [data-spel="ftp-test"] .pause-panel p { color: #ffe066; }
+[data-spel="free-ride"], [data-spel="ftp-test"] .radio { color: #ffe066; font-family: 'Orbitron', system-ui, sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 1px; }
+
+/* --- meldingen en bevestigingen (overlays) --- */
+.toasts { position: fixed; left: 0; right: 0; bottom: 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 40; pointer-events: none; }
+.toast {
+  font-family: 'Orbitron', system-ui, sans-serif; font-size: 13px; color: #7cff6b; background: rgba(8, 4, 18, 0.92);
+  border: 2px solid #7cff6b; padding: 10px 16px; box-shadow: 0 0 14px rgba(124, 255, 107, 0.35); max-width: min(92vw, 420px); text-align: center;
+}
+.modal {
+  position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(5, 0, 12, 0.75);
+  font-family: 'Orbitron', system-ui, sans-serif; color: #f5e6ff; padding: 16px; box-sizing: border-box;
+}
+.modal > * { max-width: min(92vw, 380px); }
+.modal div, .modal section { background: rgba(10, 0, 25, 0.97); border: 2px solid #ff2e97; box-shadow: 0 0 22px rgba(255, 46, 151, 0.4); padding: 18px; text-align: center; }
+.modal button { font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 1px; color: #00f0ff; background: rgba(8, 4, 18, 0.8); border: 2px solid #00e5ff; padding: 9px 14px; margin: 4px; transform: skewX(-8deg); cursor: pointer; }
+.modal button:first-of-type { color: #ff2e97; border-color: #ff2e97; }
+/* Free Ride: knoppen naast elkaar, gasknoppen in v1-neon */
+[data-spel="free-ride"], [data-spel="ftp-test"] { flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: flex-start; }
+[data-spel="free-ride"], [data-spel="ftp-test"] > canvas, [data-spel="free-ride"], [data-spel="ftp-test"] > .hud, [data-spel="free-ride"], [data-spel="ftp-test"] > .controls, [data-spel="free-ride"], [data-spel="ftp-test"] > .pause-panel { width: min(96vw, 420px); }
+[data-spel="free-ride"], [data-spel="ftp-test"] > button { width: auto; }
+[data-spel="free-ride"], [data-spel="ftp-test"] .controls button {
+  font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; color: #00f0ff; background: rgba(8, 4, 18, 0.8);
+  border: 2px solid #00e5ff; box-shadow: 0 0 12px rgba(0, 240, 255, 0.4); transform: skewX(-8deg); cursor: pointer; margin: 2px;
+}
+/* De router verbergt een scherm met het hidden-attribuut. Onze stijlregels mogen dat nooit overschrijven. */
+.screen[hidden], .toasts[hidden], .modal[hidden] { display: none !important; }
+
+/* ---- Bevestigingsdialoog: compact, gecentreerd, geen overflow (de modal is het paneel zelf) ---- */
+.modal {
+  position: fixed; inset: auto; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 50; height: auto;
+  display: flex; flex-direction: column; align-items: stretch; gap: 10px;
+  width: min(90vw, 340px); max-height: 80dvh; overflow-y: auto; overflow-x: hidden; box-sizing: border-box;
+  padding: 18px 16px; background: rgba(10, 0, 25, 0.97); border: 2px solid #ff2e97;
+  box-shadow: 0 0 22px rgba(255, 46, 151, 0.4), 0 0 0 100vmax rgba(5, 0, 12, 0.72);
+  font-family: 'Orbitron', system-ui, sans-serif; color: #f5e6ff; text-align: center; overflow-wrap: anywhere;
+}
+.modal h2 { font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 16px; letter-spacing: 2px; color: #00f0ff; margin: 0; text-transform: uppercase; }
+.modal p { margin: 0; font-size: 13px; line-height: 1.5; color: #e6d8f5; }
+.modal button { width: 100%; min-width: 0; margin: 0; padding: 11px 12px; font-size: 14px; letter-spacing: 1px; white-space: normal; }
+.modal button:first-of-type { color: #ff2e97; border-color: #ff2e97; box-shadow: 0 0 12px rgba(255, 46, 151, 0.45); }
+
+/* ---- Actief ritscherm: één mobiel scherm, dvh, navigatie onderaan ---- */
+.screen.game:has(.rv-view) {
+  display: flex; flex-direction: column; flex-wrap: nowrap; align-content: stretch; justify-content: flex-start; align-items: stretch;
+  height: 100dvh; height: 100svh; max-height: 100dvh; overflow: hidden; box-sizing: border-box;
+  padding: 6px 8px; gap: 5px;
+}
+.rv-view { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 5px; width: 100%; box-sizing: border-box; }
+.rv-stats { display: flex; gap: 6px; align-items: stretch; }
+.rv-gblok { flex: 0 0 40%; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.rv-wanted { font-family: 'Bungee', system-ui, sans-serif; font-size: clamp(26px, 7dvh, 40px); line-height: 1; color: #ff8a3d; text-shadow: 0 0 10px rgba(255, 138, 61, 0.7); white-space: nowrap; }
+.rv-wlabel { font-family: 'Orbitron', system-ui, sans-serif; font-size: 10px; letter-spacing: 2px; color: #ff8fd0; margin-top: 2px; }
+.rv-tegels { flex: 1 1 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; min-width: 0; }
+.rv-view .rr-stat { padding: 4px 6px; min-width: 0; }
+.rv-view .rr-stat span { font-size: 8px; letter-spacing: 1px; white-space: nowrap; overflow: hidden; }
+.rv-view .rr-stat b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.rv-kaartrij { display: flex; gap: 6px; align-items: flex-start; min-height: 0; }
+.rv-minimap { position: relative; flex: 0 0 auto; width: min(44vw, 20dvh); aspect-ratio: 1 / 1; border: 2px solid #00e5ff; box-shadow: 0 0 10px rgba(0, 229, 255, 0.35); background: #0a0614; box-sizing: border-box; }
+.rv-minimap canvas { width: 100%; height: 100%; display: block; }
+.rv-zoom { position: absolute; right: 3px; bottom: 3px; display: flex; gap: 3px; }
+.rv-zoom button { width: 26px; height: 26px; padding: 0; font-size: 15px; background: rgba(5, 0, 15, 0.85); border: 2px solid #00f0ff; color: #00f0ff; font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; }
+.rv-rechts { flex: 1 1 auto; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.rv-knoppen:empty { display: none; }
+.rv-muziek { display: flex; gap: 5px; }
+.rv-muziek button { flex: 1; padding: 6px 4px; font-size: 13px; font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; color: #00f0ff; background: rgba(0, 0, 0, 0.35); border: 2px solid #00f0ff; transform: skewX(-8deg); margin: 0; }
+.rv-eind { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; background: rgba(10, 0, 25, 0.92); border-left: 4px solid #ffe066; padding: 5px 6px; }
+.rv-eind span { font-family: 'Orbitron', system-ui, sans-serif; font-size: 8px; letter-spacing: 1px; color: #ffe066; text-transform: uppercase; }
+.rv-eind b { font-family: 'Bungee', system-ui, sans-serif; font-weight: 400; font-size: 13px; color: #ffe066; white-space: nowrap; }
+.rv-geen { font-family: 'Orbitron', system-ui, sans-serif; color: #ffe066; font-size: 11px; text-align: center; margin: 2px 0; }
+.rv-segs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+.rv-seg { background: rgba(10, 0, 25, 0.92); padding: 4px 6px; min-width: 0; }
+.rv-seg-lbl { display: block; color: #aaa; font-family: 'Orbitron', system-ui, sans-serif; font-size: 8px; letter-spacing: 2px; }
+.rv-seg-pct { font-family: 'Bungee', system-ui, sans-serif; font-size: 15px; color: #f5f5f5; }
+.rv-seg-naam { font-family: 'Orbitron', system-ui, sans-serif; font-size: 10px; color: #f5f5f5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-seg-extra { color: #d8c8f0; font-size: 9px; }
+.rv-msg { font-family: 'Bungee', system-ui, sans-serif; text-align: center; font-size: clamp(12px, 3.6vw, 17px); line-height: 1.15; color: #7cff6b; text-shadow: 0 0 8px rgba(124, 255, 107, 0.6); }
+.rv-sub { font-family: 'Orbitron', system-ui, sans-serif; text-align: center; font-size: 10px; letter-spacing: 2px; color: #ff8fd0; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-profiel { display: block; width: 100%; height: auto; max-height: 36dvh; flex: 0 1 auto; min-height: 0; border: 2px solid #00e5ff; box-shadow: 0 0 10px rgba(0, 229, 255, 0.3); background: rgba(0, 0, 0, 0.55); box-sizing: border-box; }
+.rv-balk { display: flex; justify-content: space-between; align-items: stretch; gap: 5px; width: 100%; }
+.rv-balk > button { flex: 1; padding: 8px 2px; font-size: 13px; font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; color: #00f0ff; background: rgba(0, 0, 0, 0.35); border: 2px solid #00f0ff; transform: skewX(-8deg); margin: 0; box-shadow: 0 0 10px rgba(0, 240, 255, 0.35); }
+.rv-gbox { flex: 1.4; display: flex; align-items: center; justify-content: center; white-space: nowrap; font-family: 'Bungee', system-ui, sans-serif; font-size: 13px; color: #ffe066; border: 1px solid #ffe066; background: rgba(10, 0, 25, 0.9); padding: 6px 4px; }
+.rv-navknoppen { display: flex; justify-content: space-between; gap: 6px; width: 100%; }
+.rv-navknoppen button { flex: 1; padding: 10px 4px; font-size: 13px; font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; color: #00f0ff; background: rgba(8, 4, 18, 0.8); border: 2px solid #00e5ff; box-shadow: 0 0 10px rgba(0, 240, 255, 0.35); transform: skewX(-8deg); margin: 0; }
+.rv-navknoppen button.abort { color: #ff2e97; border-color: #ff2e97; }
+.rv-navknoppen button:disabled { opacity: 0.4; }
+
+/* ---- Voltooiingscelebratie (v1 celebrate('finish')): emoji-uitbarsting met banner ---- */
+.celebrate { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.celebrate-banner { position: absolute; top: 36%; left: 0; right: 0; text-align: center; font-family: 'Bungee', system-ui, sans-serif; font-size: 24px; color: #ffe066; text-shadow: 0 0 12px #ff2e97; animation: celeBanner 3.4s ease-out forwards; opacity: 0; }
+.celebrate-deeltje { position: absolute; font-size: 26px; opacity: 0; animation: celePart 2.2s ease-out forwards; }
+@keyframes celePart { 0% { transform: translate(0, 0) scale(0.6); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1.1); opacity: 0; } }
+@keyframes celeBanner { 0% { opacity: 0; transform: scale(0.6); } 15% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---- FTP-test: v1-indeling (FTP-scherm van v1.7.0): achtergrond, poster, uitleg, kaarten, grafiek ---- */
+[data-spel="ftp-test"] {
+  flex-direction: column; flex-wrap: nowrap; align-items: center; justify-content: flex-start;
+  padding: 16px 14px 24px; overflow-y: auto; box-sizing: border-box;
+  background: radial-gradient(circle at 50% 62%, #00f0ff 0, #7b2cff 14%, transparent 15%), linear-gradient(#001a1f 0%, #052a4a 40%, #00b8c8 62%, #7b2cff 66%, #07000f 66%) !important;
+}
+.ftp-view { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 12px; align-items: center; color: #fff; font-family: 'Orbitron', system-ui, sans-serif; }
+.ftp-wrap { width: 100%; display: flex; flex-direction: column; gap: 12px; align-items: center; min-width: 0; box-sizing: border-box; }
+.ftp-poster { width: min(60vw, 220px); height: auto; display: block; margin: 0 auto 4px; border-radius: 10px; box-shadow: 0 0 18px rgba(0, 240, 255, 0.35); }
+.ftp-head { width: 100%; background: rgba(10, 0, 25, 0.92); border: 1px solid #ff2e97; box-shadow: 0 0 14px rgba(255, 46, 151, 0.35); padding: 10px 12px; box-sizing: border-box; text-align: center; }
+.ftp-sub { font-size: 12px; letter-spacing: 1px; color: #ffd6ee; line-height: 1.5; }
+.ftp-grid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; box-sizing: border-box; }
+@media (max-width: 480px) { .ftp-grid { grid-template-columns: 1fr; } }
+.ftp-card { background: rgba(10, 0, 25, 0.9); border: 1px solid #00f0ff; box-shadow: 0 0 14px rgba(0, 240, 255, 0.35); padding: 10px 12px; text-align: left; min-width: 0; box-sizing: border-box; }
+.ftp-card.wide { grid-column: 1 / -1; }
+.ftp-lbl { font-size: 10px; letter-spacing: 3px; color: #ffb3e0; margin: 4px 0 6px; }
+.ftp-badge { display: inline-block; font-weight: 800; font-size: 12px; letter-spacing: 1px; background: #00f0ff; color: #000; padding: 6px 12px; box-shadow: 0 0 18px #00f0ff; transform: skewX(-8deg); }
+.ftp-timer { font-family: 'Bungee', system-ui, sans-serif; font-size: clamp(40px, 9vw, 64px); color: #ffe066; text-shadow: 0 0 8px #ffe066, 0 0 26px #ff8a3d; margin: 4px 0; line-height: 1.1; }
+.ftpbox { width: 100%; height: 14px; border: 1px solid #ff8a3d; background: #000; transform: skewX(-12deg); margin: 6px 0; box-sizing: border-box; }
+.ftpbox i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff2e97, #ffe066); box-shadow: 0 0 12px #ffe066; }
+.ftp-big { font-family: 'Bungee', system-ui, sans-serif; font-size: clamp(34px, 8vw, 54px); color: #ffe066; text-shadow: 0 0 8px #ffe066; line-height: 1.1; }
+.ftp-kv { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; letter-spacing: 1px; color: #ffd6ee; margin-top: 6px; }
+.ftp-kv b { color: #00f0ff; text-shadow: 0 0 6px #00f0ff; }
+.ftp-chart { width: 100%; height: 150px; border: 1px solid #00f0ff; background: rgba(0, 0, 0, 0.6); display: block; box-sizing: border-box; }
+.ftp-foot { display: flex; justify-content: center; width: 100%; }
+.ftp-foot button { font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 15px; letter-spacing: 2px; text-transform: uppercase; color: #ff2e97; background: rgba(0, 0, 0, 0.3); border: 2px solid #ff2e97; box-shadow: 0 0 14px rgba(255, 46, 151, 0.45); padding: 12px 26px; transform: skewX(-8deg); margin: 0; }
+.ftp-foot button:disabled { opacity: 0.4; }
+.ftp-res-groot { width: 100%; text-align: center; background: rgba(10, 0, 25, 0.92); border: 1px solid #ffe066; box-shadow: 0 0 14px rgba(255, 224, 102, 0.35); padding: 10px; box-sizing: border-box; margin-bottom: 10px; }
+.ftp-res-lbl { font-family: 'Orbitron', system-ui, sans-serif; font-size: 11px; letter-spacing: 3px; color: #ffb3e0; }
+.ftp-res-waarde { font-family: 'Bungee', system-ui, sans-serif; font-size: 40px; color: #ffe066; text-shadow: 0 0 10px #ffe066; }
+
+/* Algemeen: elk element met het hidden-attribuut is verborgen (ook binnen spelschermen met display-regels). */
+[hidden] { display: none !important; }
+/* FTP-grafiek en -kaarten nooit breder dan de kaart */
+.ftp-grid, .ftp-card, .ftp-chart { max-width: 100%; }
+.ftp-view, .ftp-wrap { max-width: 100%; overflow-x: hidden; }
+
+/* ---- FTP-test: compact op één mobiel scherm (schalen met de schermhoogte, geen scrollen) ---- */
+.ftp-view, .ftp-wrap { gap: 8px; }
+.ftp-poster { width: auto; height: clamp(60px, 15dvh, 120px); margin: 0 auto 2px; }
+.ftp-head { padding: 6px 8px; }
+.ftp-sub { font-size: 11px; line-height: 1.35; }
+.ftp-grid, .ftp-grid { grid-template-columns: 1fr 1fr !important; gap: 8px; }
+.ftp-card { padding: 6px 8px; }
+.ftp-lbl { font-size: 9px; letter-spacing: 2px; margin: 2px 0 4px; }
+.ftp-badge { font-size: 10px; padding: 4px 8px; }
+.ftp-timer { font-size: clamp(28px, 6.5dvh, 46px); margin: 2px 0; line-height: 1; }
+.ftpbox { height: 10px; margin: 4px 0; }
+.ftp-big { font-size: clamp(24px, 5dvh, 38px); line-height: 1; }
+.ftp-kv { margin-top: 1px; font-size: 10px; letter-spacing: 0.5px; }
+.ftp-chart { height: clamp(80px, 14dvh, 120px); }
+.ftp-foot button { padding: 8px 18px; font-size: 13px; }
+.screen[data-spel="ftp-test"] { overflow: hidden; }
+/* FTP-test: schaal de onderdelen beter naar de beschikbare hoogte (blijft binnen één scherm) */
+.ftp-poster { height: clamp(70px, 19dvh, 160px); }
+.ftp-timer { font-size: clamp(30px, 8dvh, 56px); }
+.ftp-big { font-size: clamp(26px, 6.5dvh, 46px); }
+.ftp-chart { height: clamp(90px, 22dvh, 200px); }
+.ftp-kv { font-size: 11px; }
+
+/* ---- Sprint 8 (v1.7.0): startscherm en race-weergave in de v1-indeling ---- */
+[data-spel="sprint8"] {
+  flex-direction: column; flex-wrap: nowrap; align-items: center; justify-content: flex-start;
+  padding: 10px 12px 18px; overflow-y: auto; box-sizing: border-box;
+  background: radial-gradient(circle at 50% 62%, #ffe066 0, #ff8a3d 14%, transparent 15%), linear-gradient(#0d0020 0%, #4a0a5c 40%, #ff2e97 62%, #ff8a3d 66%, #07000f 66%) !important;
+}
+.sprint8-view { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 8px; align-items: center; color: #fff; font-family: 'Orbitron', system-ui, sans-serif; }
+.s8-start { width: 100%; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.s8-logo { width: min(64vw, 240px); height: auto; display: block; border-radius: 10px; box-shadow: 0 0 18px rgba(0, 240, 255, 0.35); }
+.s8-sub { font-size: 11px; letter-spacing: 3px; color: #00f0ff; text-transform: uppercase; text-align: center; }
+.s8-kaart { width: 100%; background: rgba(10, 0, 25, 0.92); border: 1px solid #00f0ff; box-shadow: 0 0 14px rgba(0, 240, 255, 0.35); padding: 10px 12px; box-sizing: border-box; font-family: system-ui, sans-serif; font-size: 12px; line-height: 1.6; color: #fff; }
+.s8-info { font-size: 11px; color: #ffe066; letter-spacing: 1px; text-align: center; }
+.s8-keuze { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
+.s8-lbl { width: 100%; text-align: center; font-size: 10px; letter-spacing: 3px; color: #ffb3e0; }
+.s8-kies, .s8-start-knop, .sprint8-view .rr-navknoppen button, .sprint8-view .rv-balk > button {
+  font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 12px; letter-spacing: 1px; text-transform: uppercase;
+  color: #00f0ff; background: rgba(0, 0, 0, 0.3); border: 2px solid #00f0ff; box-shadow: 0 0 12px rgba(0, 240, 255, 0.4); padding: 8px 12px; transform: skewX(-8deg); margin: 2px; cursor: pointer;
+}
+.s8-kies.sel { background: #00f0ff; color: #000; box-shadow: 0 0 18px #00f0ff; }
+.s8-start-knop { color: #ff2e97; border-color: #ff2e97; box-shadow: 0 0 14px rgba(255, 46, 151, 0.45); font-size: 15px; padding: 12px 26px; }
+.s8-race { width: 100%; display: flex; flex-direction: column; gap: 6px; position: relative; }
+.s8-scene { width: 100%; height: auto; display: block; border: 2px solid #00e5ff; box-shadow: 0 0 14px rgba(0, 229, 255, 0.35); background: #0a0016; }
+.s8-prep { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); z-index: 6; background: rgba(10, 0, 20, 0.94); border: 2px solid #ffe066; box-shadow: 0 0 18px rgba(255, 224, 102, 0.45); padding: 10px 16px; text-align: center; min-width: 220px; pointer-events: none; }
+.s8-prep[hidden] { display: none; }
+.s8-prep-titel { font-family: 'Bungee', system-ui, sans-serif; font-size: 15px; color: #ffe066; text-shadow: 0 0 10px #ffe066; }
+.s8-prep-detail { font-size: 12px; color: #ffd6ee; margin-top: 4px; line-height: 1.5; font-family: system-ui, sans-serif; }
+.s8-hud { display: flex; gap: 6px; align-items: stretch; }
+.s8-links { flex: 0 0 34%; display: flex; flex-direction: column; justify-content: center; }
+.s8-ronde { font-size: 11px; letter-spacing: 2px; color: #ff8fd0; }
+.s8-score { font-family: 'Bungee', system-ui, sans-serif; font-size: clamp(26px, 7vw, 40px); color: #ffe066; text-shadow: 0 0 10px #ffe066; line-height: 1; }
+.s8-tegels { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+.s8-tegel { background: rgba(10, 0, 25, 0.92); border: 1px solid #00f0ff; box-shadow: 0 0 10px rgba(0, 240, 255, 0.35); padding: 4px 5px; min-width: 0; transform: skewX(-8deg); }
+.s8-tegel span { display: block; font-size: 8px; letter-spacing: 1px; color: #ff8fd0; white-space: nowrap; overflow: hidden; }
+.s8-tegel b { display: block; font-family: 'Bungee', system-ui, sans-serif; font-weight: 400; font-size: 13px; color: #00f0ff; white-space: nowrap; overflow: hidden; }
+.s8-msg { text-align: center; font-family: 'Bungee', system-ui, sans-serif; font-size: 16px; color: #7cff6b; text-shadow: 0 0 10px rgba(124, 255, 107, 0.6); min-height: 1.2em; }
+.s8-verhaal { background: rgba(10, 0, 25, 0.9); border: 1px solid #ff2e97; padding: 6px 8px; min-height: 52px; font-family: system-ui, sans-serif; font-size: 11px; line-height: 1.45; color: #fff; }
+.s8-regel { margin: 1px 0; }
+.s8-bed { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.s8-bed[hidden] { display: none; }
+.s8-bed > button { font-size: 12px; }
+
+/* Sprint 8: HUD binnen de breedte, scène hoger (gebruikt de beschikbare hoogte) */
+.s8-hud { min-width: 0; }
+.s8-links { flex: 0 0 30%; min-width: 0; }
+.s8-tegels { grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 0; }
+.s8-tegel { min-width: 0; overflow: hidden; }
+.s8-tegel span { font-size: 7px; }
+.s8-tegel b { font-size: 12px; }
+.s8-scene { height: clamp(220px, 40dvh, 360px); width: 100%; object-fit: cover; }
+.s8-race { min-width: 0; }
+
+/* Sprint 8: vóór de start geen Afbreken in de navigatie (alleen Terug) */
+.sprint8-view[data-start="1"] + .rv-navknoppen > button:last-child { display: none !important; }
+/* Sprint 8: neon-rasterbodem onderaan (v1 .bg-start) */
+[data-spel="sprint8"] { position: relative; }
+[data-spel="sprint8"]::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 22dvh; pointer-events: none; z-index: 0;
+  background-image: linear-gradient(rgba(0, 229, 255, 0.55) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 229, 255, 0.55) 1px, transparent 1px);
+  background-size: 100% 22px, 44px 100%;
+  transform: perspective(160px) rotateX(58deg); transform-origin: bottom;
+  -webkit-mask-image: linear-gradient(transparent, #000 60%); mask-image: linear-gradient(transparent, #000 60%);
+}
+[data-spel="sprint8"] > * { position: relative; z-index: 1; }
+
+/* ---- Sprint 8 racescherm: schermvullend, zoals v1 (scène over het hele venster, HUD eroverheen) ---- */
+.sprint8-view { max-width: none; width: 100%; height: 100%; gap: 0; }
+.sprint8-view > .s8-race { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+.sprint8-view > .s8-race[hidden] { display: none !important; }
+.s8-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border: 0; box-shadow: none; }
+.s8-links { position: absolute; left: 12px; top: 12px; width: 52%; display: block; pointer-events: none; }
+.s8-fase-groot { font-family: 'Bungee', system-ui, sans-serif; font-size: clamp(22px, 6vw, 30px); color: #ff8a3d; text-shadow: 0 0 10px rgba(255, 138, 61, 0.6); letter-spacing: 1px; line-height: 1.1; }
+.s8-fase-klein { font-family: 'Orbitron', system-ui, sans-serif; font-size: 11px; letter-spacing: 3px; color: #ff8fd0; margin-top: 2px; }
+.s8-tegels { position: absolute; right: 12px; top: 12px; width: 44%; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.s8-tegels > .s8-tegel { display: block; width: 100%; grid-template-columns: none; background: rgba(10, 0, 25, 0.82); border: 2px solid #00f0ff; box-shadow: 0 0 10px rgba(0, 240, 255, 0.35); padding: 4px 10px; transform: skewX(-8deg); box-sizing: border-box; }
+.s8-tegel span { font-size: 8px; letter-spacing: 2px; color: #ff8fd0; }
+.s8-tegel b { font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 20px; font-style: italic; color: #00f0ff; text-shadow: 0 0 8px #00f0ff; }
+.s8-tegel b.s8-score { color: #ffe066; text-shadow: 0 0 8px #ffe066; }
+.s8-msg { position: absolute; left: 0; right: 0; top: 34%; text-align: center; font-family: 'Bungee', system-ui, sans-serif; font-size: clamp(26px, 8vw, 44px); color: #ff2e97; text-shadow: 0 0 12px rgba(255, 46, 151, 0.8); pointer-events: none; }
+.s8-subregel { position: absolute; left: 0; right: 0; top: calc(34% + 52px); text-align: center; font-family: 'Orbitron', system-ui, sans-serif; font-size: 12px; letter-spacing: 2px; color: #ff8fd0; pointer-events: none; }
+.s8-verhaal { position: absolute; left: 12px; top: 150px; width: 46%; background: rgba(10, 0, 25, 0.78); border-left: 3px solid #ff2e97; padding: 6px 8px; min-height: 0; font-family: system-ui, sans-serif; font-size: 11px; line-height: 1.4; color: #fff; pointer-events: none; box-sizing: border-box; }
+.s8-niveau { position: absolute; left: 14px; right: 14px; bottom: 150px; text-align: center; font-family: system-ui, sans-serif; font-size: 13px; color: #ffe066; pointer-events: none; }
+.s8-bed { position: absolute; left: 0; right: 0; bottom: 60px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.s8-bed > button { font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 14px; letter-spacing: 1px; color: #00f0ff; background: rgba(0, 0, 0, 0.35); border: 2px solid #00f0ff; box-shadow: 0 0 12px rgba(0, 240, 255, 0.45); padding: 10px 22px; transform: skewX(-8deg); margin: 0; min-width: 210px; }
+.s8-bed > .s8-niveau { position: static; }
+.s8-tijdlijn { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; display: flex; pointer-events: none; }
+.s8-tijdlijn > .s8seg { height: 100%; min-width: 0; }
+.s8-tijdlijn > .s8-w { background: #2ee6d6; }
+.s8-tijdlijn > .s8-s { background: linear-gradient(90deg, #ff2e97, #ffe066); box-shadow: 0 0 8px #ff2e97; }
+.s8-tijdlijn > .s8-r { background: #3b1e5c; }
+.s8-tijdlijn > .s8-c { background: #2a6bff; }
+.s8-mark { position: absolute; top: -5px; bottom: -5px; width: 3px; background: #fff; box-shadow: 0 0 8px #fff; left: 0; }
+
+/* Sprint 8 racen: schermvullend, geen spelschermmarge en geen zonsondergang (zoals v1) */
+[data-spel="sprint8"]:has(.s8-race:not([hidden])) { padding: 0 !important; background: #0a0016 !important; overflow: hidden !important; }
+[data-spel="sprint8"]:has(.s8-race:not([hidden]))::after { display: none; }
+.s8-msg { font-size: clamp(18px, 5.5vw, 28px); }
+.s8-subregel { top: calc(34% + 36px); font-size: 10px; }
+
+/* ---- Sprint 8 resultaatkaart (v1 "RESULTAAT") ---- */
+.s8-res-overlay { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 14px; box-sizing: border-box; background: rgba(5, 0, 12, 0.72); }
+.s8-res-kader { width: min(92vw, 360px); max-height: 94dvh; overflow-y: auto; box-sizing: border-box; background: rgba(10, 0, 20, 0.95); border: 2px solid #ffe066; box-shadow: 0 0 22px rgba(255, 224, 102, 0.35); padding: 14px 12px; text-align: center; font-family: 'Orbitron', system-ui, sans-serif; color: #fff; }
+.s8-res-kop { font-size: 14px; letter-spacing: 4px; color: #ffe066; margin-bottom: 10px; }
+.s8-res-kaart { background: linear-gradient(180deg, #2a0a3a 0%, #5a1f6e 55%, #ff2e97 100%); border: 2px solid #00e5ff; box-shadow: 0 0 16px rgba(0, 229, 255, 0.35); padding: 12px 10px; }
+.s8-res-spel { font-family: 'Bungee', system-ui, sans-serif; font-size: 13px; color: #ff8a3d; text-shadow: 0 0 8px rgba(255, 138, 61, 0.7); }
+.s8-res-icoon { font-size: 40px; line-height: 1.1; margin: 4px 0; }
+.s8-res-naam { font-size: 12px; letter-spacing: 3px; color: #fff; }
+.s8-res-titel { font-size: 9px; letter-spacing: 2px; color: #ffe066; margin-top: 2px; }
+.s8-res-score { font-family: 'Bungee', system-ui, sans-serif; font-size: clamp(34px, 11vw, 48px); color: #00f0ff; text-shadow: 0 0 14px rgba(0, 240, 255, 0.8); margin: 8px 0 6px; line-height: 1; }
+.s8-res-raster { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; margin-top: 8px; }
+.s8-res-stat span { display: block; font-size: 8px; letter-spacing: 2px; color: #ffd6ee; }
+.s8-res-stat b { display: block; font-family: 'Bungee', system-ui, sans-serif; font-weight: 400; font-size: 13px; color: #ffe066; }
+.s8-res-voet { font-size: 9px; letter-spacing: 1px; color: #ffd6ee; margin-top: 10px; opacity: 0.85; }
+.s8-res-knoppen { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.s8-res-knoppen button { font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; background: rgba(0, 0, 0, 0.35); padding: 11px 12px; transform: skewX(-8deg); margin: 0; width: 100%; }
+.s8-res-deel { color: #5dff7a; border: 2px solid #5dff7a; box-shadow: 0 0 12px rgba(93, 255, 122, 0.4); }
+.s8-res-sluit { color: #00f0ff; border: 2px solid #00f0ff; box-shadow: 0 0 12px rgba(0, 240, 255, 0.4); }
+.s8-res-opgeslagen { font-size: 10px; color: #ffd6ee; margin-top: 8px; letter-spacing: 1px; }
+
+.s8-res-overlay { align-items: flex-start; overflow-y: auto; padding-top: 10px; }
+.s8-res-overzicht { width: min(92vw, 360px); margin: 0 auto 8px; font-family: system-ui, sans-serif; font-size: 11px; line-height: 1.5; color: #fff; text-align: left; }
+.s8-res-regel { margin: 1px 0; }
+.s8-res-status { font-family: 'Bungee', system-ui, sans-serif; font-size: 13px; letter-spacing: 1px; text-align: center; padding: 10px 8px; border: 2px solid #5dff7a; color: #5dff7a; box-shadow: 0 0 12px rgba(93, 255, 122, 0.45); background: rgba(0, 0, 0, 0.35); }
+.s8-res-status-fout { border-color: #ff2e97; color: #ff2e97; box-shadow: 0 0 12px rgba(255, 46, 151, 0.45); }
+
+/* HUD Sprint 8: niveau-rij zoals v1, eenheden klein naast de waarde */
+.s8-bed { align-items: center; }
+.s8-niveau-rij { display: flex; align-items: center; gap: 10px; justify-content: center; }
+.s8-niveau-rij > button { min-width: 0; padding: 8px 12px; font-size: 12px; }
+.s8-niveau-rij > .s8-niveau { position: static; font-size: 12px; text-align: left; white-space: nowrap; }
+.s8-bed > button:not(.s8-niveau-rij > button) { font-size: 14px; }
+.s8-tegel b i { font-style: normal; font-size: 0.55em; font-weight: 700; margin-left: 2px; }
+
+/* Sprint 8 schermopbouw in de app: vaste kolom over het venster; racescène vult de ruimte boven de navigatie */
+[data-spel="sprint8"] { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: stretch; overflow-y: auto; }
+[data-spel="sprint8"]:has(.s8-race:not([hidden])) { overflow: hidden; }
+.sprint8-view { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; max-width: none; height: auto; gap: 0; align-items: stretch; }
+.sprint8-view[data-start="1"] { flex: 0 0 auto; align-items: center; gap: 8px; max-width: 560px; margin: 0 auto; padding: 10px 12px 18px; box-sizing: border-box; }
+.sprint8-view + .rv-navknoppen { flex: 0 0 auto; position: relative; z-index: 5; padding: 6px 8px 8px; box-sizing: border-box; background: rgba(5, 0, 12, 0.7); }
+.sprint8-view > .s8-race { position: absolute; inset: 0; }
+
+.s8-bed button { font-family: 'Orbitron', system-ui, sans-serif; font-weight: 800; color: #00f0ff; background: rgba(0, 0, 0, 0.35); border: 2px solid #00f0ff; box-shadow: 0 0 12px rgba(0, 240, 255, 0.45); transform: skewX(-8deg); margin: 0; }
+.s8-verhaal { font-size: 10px; }
+
+.s8-res-overlay { flex-direction: column; justify-content: flex-start; }
+.s8-res-overlay > .s8-res-kader { margin: 0 auto; }
+
+
+/* ---- GTBVI hoofdmenu: Wanted Ride neon-stijl ---- */
+.screen.gtb-home {
+  justify-content: flex-start; gap: 14px; padding: 18px 16px 24px;
+  background: radial-gradient(ellipse at 50% 24%, rgba(255,46,151,.22), transparent 38%),
+    radial-gradient(ellipse at 50% 100%, rgba(0,229,255,.12), transparent 42%),
+    linear-gradient(160deg, #090013 0%, #21052e 48%, #08000f 100%);
+}
+.gtb-top { width: min(100%, 760px); display:flex; flex-direction:column; align-items:center; gap:2px; position:relative; padding:8px 0 2px; }
+.gtb-brand { text-align:center; }
+.gtb-kicker { color:#00f0ff !important; font-size:10px !important; letter-spacing:4px !important; font-weight:800; }
+.gtb-logo { font-family:'Bungee',system-ui,sans-serif !important; font-size:clamp(30px,8vw,54px) !important; line-height:1 !important; letter-spacing:1px !important; color:#ff2e97 !important; text-shadow:0 0 8px #ff2e97,0 0 24px rgba(255,46,151,.75) !important; margin:5px 0 0 !important; }
+.gtb-logo-sub { font-family:'Bungee',system-ui,sans-serif; font-size:clamp(23px,6vw,38px); color:#ffe066; letter-spacing:8px; text-shadow:0 0 12px rgba(255,224,102,.6); }
+.gtb-tagline { color:#fff !important; letter-spacing:4px; font-size:10px !important; margin-top:7px !important; }
+.gtb-version { margin:2px 0 !important; font-size:9px !important; letter-spacing:2px !important; }
+.gtb-profilebar { width:min(100%,760px); min-height:42px; display:flex; align-items:center; justify-content:center; gap:10px; padding:7px 12px; box-sizing:border-box; border:1px solid rgba(0,240,255,.55); background:rgba(5,0,15,.72); box-shadow:0 0 12px rgba(0,229,255,.12); color:#ffe066; font-size:10px; letter-spacing:1px; flex-wrap:wrap; }
+.gtb-profile-icon { width:20px; height:20px; color:#00f0ff; }
+.gtb-profile-icon svg,.gtb-game-icon svg,.gtb-utility-icon svg,.gtb-choice-icon svg { width:100%; height:100%; display:block; }
+.screen.home .gtb-small-button { min-width:0; margin:0; padding:6px 9px; font-size:9px; letter-spacing:1px; border-width:1px; }
+.gtb-section-title { margin:5px 0 0 !important; color:#ffe066 !important; font-size:13px !important; letter-spacing:4px !important; }
+.gtb-game-grid { width:min(100%,760px); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
+.screen.home .gtb-game-card { min-width:0; width:100%; min-height:104px; margin:0; padding:14px 12px; display:flex; align-items:center; gap:12px; text-align:left; transform:skewX(-3deg); border:1px solid rgba(0,240,255,.8); background:linear-gradient(135deg,rgba(13,5,30,.97),rgba(28,5,43,.9)); box-shadow:0 0 12px rgba(0,240,255,.16),inset 0 0 18px rgba(0,240,255,.04); }
+.screen.home .gtb-game-card.gtb-vluchten { border-color:#ff2e97; box-shadow:0 0 18px rgba(255,46,151,.28),inset 0 0 20px rgba(255,46,151,.08); }
+.gtb-game-icon { flex:0 0 42px; width:42px; height:42px; color:#00f0ff; }
+.gtb-vluchten .gtb-game-icon { color:#ff2e97; }
+.gtb-game-copy { min-width:0; display:flex; flex-direction:column; gap:6px; }
+.gtb-game-copy strong { color:#fff; font-size:clamp(10px,2.4vw,14px); letter-spacing:1px; }
+.gtb-game-copy small { color:#b9a9ca; font-family:system-ui,sans-serif; font-size:10px; line-height:1.35; letter-spacing:.4px; }
+.gtb-arrow { margin-left:auto; color:#ffe066; font-size:30px; line-height:1; }
+.gtb-utility { width:min(100%,760px); display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.screen.home .gtb-utility-button { min-width:0; margin:0; padding:9px 5px; display:flex; flex-direction:column; align-items:center; gap:6px; transform:none; border-width:1px; font-size:9px; letter-spacing:1px; }
+.gtb-utility-icon { width:22px; height:22px; color:#ff8fd0; }
+.gtb-footer { color:#705d7f !important; font-size:8px !important; letter-spacing:3px; margin-top:auto !important; }
+.screen.game-choice { justify-content:center; background:radial-gradient(ellipse at 50% 35%,rgba(255,46,151,.18),transparent 48%),linear-gradient(160deg,#090013,#21052e 55%,#08000f); }
+.gtb-choice-title { font-family:'Bungee',system-ui,sans-serif !important; font-size:clamp(28px,8vw,44px) !important; color:#ff2e97 !important; text-shadow:0 0 15px rgba(255,46,151,.65); }
+.gtb-choice-description { max-width:440px; }
+.screen.game-choice .gtb-choice-card { width:min(88vw,430px); min-width:0; min-height:100px; display:grid; grid-template-columns:48px 1fr; align-items:center; column-gap:14px; text-align:left; padding:14px 18px; transform:skewX(-4deg); }
+.gtb-choice-icon { width:42px; height:42px; grid-row:span 2; color:#00f0ff; }
+.gtb-choice-card > span:not(.gtb-choice-icon) { font-size:15px; letter-spacing:2px; }
+.gtb-choice-card small { color:#b9a9ca; font-family:system-ui,sans-serif; font-size:11px; line-height:1.4; }
+.screen.game-choice .gtb-choice-multi { border-color:#8c789c; color:#b9a9ca; box-shadow:none; }
+.gtb-choice-card em { grid-column:2; color:#ffe066; font-style:normal; font-size:9px; letter-spacing:2px; margin-top:5px; }
+.screen.game-choice .gtb-back { min-width:0; width:min(88vw,430px); margin-top:12px; }
+@media (max-width:520px) {
+  .screen.gtb-home { padding:12px 12px 18px; gap:11px; }
+  .gtb-game-grid { gap:8px; }
+  .screen.home .gtb-game-card { min-height:92px; padding:10px 8px; gap:8px; }
+  .gtb-game-icon { flex-basis:32px; width:32px; height:32px; }
+  .gtb-game-copy small { font-size:9px; }
+}
+@media (max-width:360px) { .gtb-game-grid { grid-template-columns:1fr; } .screen.home .gtb-game-card { min-height:76px; } }
