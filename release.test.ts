@@ -1,0 +1,114 @@
+// Releasecontrole: repositoryhygiëne, workflow, service worker en PWA. Geen netwerk, alleen bestanden.
+import { describe, it, expect } from 'vitest';
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+
+const ROOT = process.cwd();
+const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
+
+describe('repositoryhygiëne', () => {
+  it('.gitignore sluit node_modules, dist en geheimen uit', () => {
+    const gi = read('.gitignore');
+    for (const pat of ['node_modules/', 'dist/', '.env', '*.pem', '*.key']) expect(gi).toContain(pat);
+  });
+
+  it('.nojekyll staat in public/ (wordt naar dist/ gekopieerd)', () => {
+    expect(existsSync(join(ROOT, 'public/.nojekyll'))).toBe(true);
+  });
+
+  it('package.json heeft alleen exact vastgepinde versies (geen ^ of ~)', () => {
+    const pkg = JSON.parse(read('package.json'));
+    const all = { ...pkg.dependencies, ...pkg.devDependencies };
+    for (const [name, v] of Object.entries(all)) expect(String(v), name).toMatch(/^\d+\.\d+\.\d+/);
+  });
+});
+
+describe('deploy-workflow (GitHub Pages)', () => {
+  const wf = read('.github/workflows/pages.yml');
+
+  it('gebruikt de officiële Pages-acties en de juiste permissies', () => {
+    for (const a of ['actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683', 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020', 'actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b', 'actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa', 'actions/deploy-pages@f33f41b675f0ab2dc5a6863c9a170fe83af3571e']) {
+      expect(wf).toContain(a);
+    }
+    // alle acties vastgepind op een commit-SHA, geen losse tags
+    expect(wf).not.toMatch(/uses: [^\n#]+@v\d/);
+    const perm = wf.slice(wf.indexOf('permissions:'), wf.indexOf('concurrency:'));
+    expect(perm).toMatch(/contents: read/);
+    expect(perm).toMatch(/pages: write/);
+    expect(perm).toMatch(/id-token: write/);
+    expect(perm).not.toMatch(/: write\s*\n\s*contents|contents: write/);   // geen schrijfrechten op de code
+  });
+
+  it('voert tests, typecheck, build en build-controle uit vóór de deploy', () => {
+    const order = ['npm test', 'npm run typecheck', 'npm run build', 'verify-dist.mjs'].map((c) => wf.indexOf(c));
+    expect(order.every((i) => i > -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it('gebruikt npm ci (reproduceerbaar via lockbestand) en Node 22', () => {
+    expect(wf).toContain('npm ci');
+    expect(wf).toMatch(/node-version: '22'/);
+  });
+
+  it('uploadt alleen dist/ als artifact', () => {
+    expect(wf).toMatch(/path: dist/);
+    expect(wf).not.toMatch(/path: \.\s*$/m);
+  });
+
+  it('bevat geen geheimen en gebruikt geen persoonlijke tokens', () => {
+    expect(wf).not.toMatch(/secrets\./);
+    expect(wf).not.toMatch(/service_role|sb_secret|ghp_|github_pat_/);
+  });
+
+  it('publiceert NIET automatisch: geen push-trigger, alleen handmatig starten', () => {
+    expect(wf).not.toMatch(/^\s*push:/m);
+    expect(wf).not.toMatch(/pull_request/);
+    expect(wf).toMatch(/workflow_dispatch:/);
+  });
+
+  it('deploy-stap draait alleen vanaf main, en een lopende deploy wordt nooit halverwege afgebroken', () => {
+    expect(wf).toMatch(/if: github\.ref == 'refs\/heads\/main'/);
+    expect(wf).toMatch(/cancel-in-progress: false/);
+  });
+});
+
+describe('service worker en PWA', () => {
+  const sw = read('public/sw.js');
+
+  it('geen skipWaiting: een update wordt niet midden in een rit toegepast', () => {
+    expect(sw).not.toContain('skipWaiting');
+    expect(sw).not.toContain('clients.claim');
+  });
+
+  it('gebruikt alleen relatieve paden (werkt onder /GTBVI/)', () => {
+    expect(sw).not.toMatch(/['"]\/(?!\/)[a-zA-Z]/);
+    expect(sw).toContain("'./index.html'");
+  });
+
+  it('cachet alleen eigen bestanden (zelfde origin) en ruimt oude caches op', () => {
+    expect(sw).toContain('self.location.origin');
+    expect(sw).toMatch(/caches\.delete/);
+  });
+
+  it('manifest: relatieve start_url en scope, en de iconen bestaan in public/', () => {
+    const m = JSON.parse(read('public/manifest.webmanifest'));
+    expect(m.start_url).toBe('./');
+    expect(m.scope).toBe('./');
+    for (const i of m.icons) expect(existsSync(join(ROOT, 'public', i.src))).toBe(true);
+  });
+
+  it('spelicoon verwijst naar een bestand dat bestaat', () => {
+    expect(existsSync(join(ROOT, 'public/icon-192.png'))).toBe(true);
+  });
+});
+
+describe('veiligheid van de frontend', () => {
+  it('de broncode gebruikt geen eval of new Function', () => {
+    const { readdirSync, statSync } = require('node:fs') as typeof import('node:fs');
+    const walk = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
+    for (const f of walk(join(ROOT, 'src')).filter((x) => x.endsWith('.ts'))) {
+      const s = readFileSync(f, 'utf8');
+      expect(s, f).not.toMatch(/\beval\(|new Function\(/);
+    }
+  });
+});
