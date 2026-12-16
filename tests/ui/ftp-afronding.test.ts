@@ -48,13 +48,13 @@ async function naarRunning(clock: ManualClock, sim: SimulatorAdapter): Promise<v
 }
 
 describe('v1-startscherm van de FTP-test', () => {
-  it('toont poster, uitleg, DUUR 20:00 en een Start-knop vóór de start', async () => {
+  it('toont uitleg, DUUR 20:00 en een Start-knop zonder extra poster', async () => {
     await setup();
     btn('FTP-TEST')!.click();
   await waitUntil(() => !!btn('ALLEEN SPELEN'));
   btn('ALLEEN SPELEN')!.click();
     await waitUntil(() => !!document.querySelector('.ftp-view'));
-    expect(document.querySelector('.ftp-poster')).not.toBeNull();
+    expect(document.querySelector('.ftp-poster')).toBeNull();
     expect(document.querySelector('.ftp-sub')?.textContent).toContain('elke minuut met 20 W');
     expect(document.querySelector('.ftp-timer')?.textContent).toBe('20:00');
     expect(btn('▶ Start')).toBeDefined();
