@@ -35,6 +35,8 @@ describe('FTP-test in de app', () => {
   it('start met een ERG-doel van 100 W', async () => {
     const { clock, sim } = await setup();
     btn('FTP-TEST')!.click();
+  await waitUntil(() => !!btn('ALLEEN SPELEN'));
+  btn('ALLEEN SPELEN')!.click();
     await waitUntil(() => !!btn('▶ Start') || app!.session.state === 'countdown');
     if (btn('▶ Start')) btn('▶ Start')!.click();
     await waitUntil(() => app!.session.state === 'countdown');
@@ -47,6 +49,8 @@ describe('FTP-test in de app', () => {
   it('geen pauzeknop tijdens de FTP-test', async () => {
     const { clock, sim } = await setup();
     btn('FTP-TEST')!.click();
+  await waitUntil(() => !!btn('ALLEEN SPELEN'));
+  btn('ALLEEN SPELEN')!.click();
     await waitUntil(() => !!btn('▶ Start') || app!.session.state === 'countdown');
     if (btn('▶ Start')) btn('▶ Start')!.click();
     await waitUntil(() => app!.session.state === 'countdown');
@@ -59,6 +63,8 @@ describe('FTP-test in de app', () => {
   it('afbreken slaat geen FTP-resultaat op', async () => {
     const { clock, sim } = await setup();
     btn('FTP-TEST')!.click();
+  await waitUntil(() => !!btn('ALLEEN SPELEN'));
+  btn('ALLEEN SPELEN')!.click();
     await waitUntil(() => !!btn('▶ Start') || app!.session.state === 'countdown');
     if (btn('▶ Start')) btn('▶ Start')!.click();
     await waitUntil(() => app!.session.state === 'countdown');

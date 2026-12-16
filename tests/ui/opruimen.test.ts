@@ -78,6 +78,8 @@ describe('opruimcontract per spel', () => {
   it('ROUTE RIJDEN: na verlaten zijn het ritbeeld, de minimap en het geluid opgeruimd', async () => {
     const { clock, sim, audio } = await setup();
     btn('ROUTE RIJDEN')!.click();
+    await waitUntil(() => !!btn('ALLEEN RIJDEN'));
+    btn('ALLEEN RIJDEN')!.click();
     await waitUntil(() => document.querySelectorAll('.route-kaart').length > 0);
     (document.querySelectorAll('.route-kaart')[0] as HTMLButtonElement).click();
     await waitUntil(() => !!btn('RIJD DEZE ROUTE'));

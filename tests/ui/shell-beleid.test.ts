@@ -74,6 +74,10 @@ async function setup(modules: GameModule[]) {
 /** Start een spel tot 'running'. */
 async function start(clock: ManualClock, sim: SimulatorAdapter, naam: string): Promise<void> {
   btn(naam)!.click();
+  if (['FTP-TEST', 'SPRINT8', 'VLUCHTEN'].includes(naam)) {
+    await waitUntil(() => !!btn('ALLEEN SPELEN'));
+    btn('ALLEEN SPELEN')!.click();
+  }
   await waitUntil(() => !!startKnop() || app!.session.state === 'countdown');
   if (startKnop()) startKnop()!.click();
   await waitUntil(() => app!.session.state === 'countdown');
@@ -95,6 +99,8 @@ describe('afbreken en opruimen (FTP-test, Sprint 8, Vluchten)', () => {
     const log = nieuwLog();
     await setup([nieuwModule('sprint8', log)]);
     btn('SPRINT8')!.click();
+    await waitUntil(() => !!btn('ALLEEN SPELEN'));
+    btn('ALLEEN SPELEN')!.click();
     await waitUntil(() => !!startKnop() || app!.session.state === 'countdown');
     if (startKnop()) startKnop()!.click();
     await waitUntil(() => app!.session.state === 'countdown');

@@ -37,6 +37,8 @@ async function setup(opts: { ftms?: boolean; geluid?: AudioEngine } = {}) {
 
 async function naarRunning(clock: ManualClock, sim: SimulatorAdapter): Promise<void> {
   btn('FTP-TEST')!.click();
+  await waitUntil(() => !!btn('ALLEEN SPELEN'));
+  btn('ALLEEN SPELEN')!.click();
   await waitUntil(() => !!btn('▶ Start') || app!.session.state === 'countdown');
   if (btn('▶ Start')) btn('▶ Start')!.click();
   await waitUntil(() => app!.session.state === 'countdown');
@@ -49,6 +51,8 @@ describe('v1-startscherm van de FTP-test', () => {
   it('toont poster, uitleg, DUUR 20:00 en een Start-knop vóór de start', async () => {
     await setup();
     btn('FTP-TEST')!.click();
+  await waitUntil(() => !!btn('ALLEEN SPELEN'));
+  btn('ALLEEN SPELEN')!.click();
     await waitUntil(() => !!document.querySelector('.ftp-view'));
     expect(document.querySelector('.ftp-poster')).not.toBeNull();
     expect(document.querySelector('.ftp-sub')?.textContent).toContain('elke minuut met 20 W');
@@ -61,6 +65,8 @@ describe('trainermelding bij starten zonder trainer', () => {
   it('geeft een duidelijke melding en start niet', async () => {
     await setup({ ftms: true });
     btn('FTP-TEST')!.click();
+  await waitUntil(() => !!btn('ALLEEN SPELEN'));
+  btn('ALLEEN SPELEN')!.click();
     await waitUntil(() => !!btn('▶ Start'));
     btn('▶ Start')!.click();
     await waitUntil(() => document.body.textContent!.includes('Verbind eerst je trainer'));

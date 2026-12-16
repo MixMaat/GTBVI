@@ -35,6 +35,8 @@ async function start(): Promise<void> {
 }
 async function openPicker(): Promise<void> {
   btn('ROUTE RIJDEN')!.click();
+  await waitUntil(() => !!btn('ALLEEN RIJDEN'));
+  btn('ALLEEN RIJDEN')!.click();
   await waitUntil(() => kaarten().length > 0);
 }
 const LAT = 1 / 111195;

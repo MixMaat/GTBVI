@@ -37,6 +37,8 @@ describe('routekiezer', () => {
   it('heeft een Terug-knop die naar het startscherm gaat', async () => {
     await setup();
     btn('ROUTE RIJDEN')!.click();
+    await waitUntil(() => !!btn('ALLEEN RIJDEN'));
+    btn('ALLEEN RIJDEN')!.click();
     await waitUntil(() => kaarten().length > 0);
     const terug = btn('← Terug');
     expect(terug).toBeDefined();
@@ -57,6 +59,8 @@ describe('verwijderen van een route: bevestiging', () => {
     await setup();
     const id = await metGpxRoute();
     btn('ROUTE RIJDEN')!.click();
+    await waitUntil(() => !!btn('ALLEEN RIJDEN'));
+    btn('ALLEEN RIJDEN')!.click();
     await waitUntil(() => kaarten().some((k) => k.textContent!.includes('Geïmporteerd uit GPX')));
     kaarten().find((k) => k.textContent!.includes('Geïmporteerd uit GPX'))!.click();
     await waitUntil(() => !!btn('VERWIJDER ROUTE'));
@@ -70,6 +74,8 @@ describe('verwijderen van een route: bevestiging', () => {
     await setup();
     const id = await metGpxRoute();
     btn('ROUTE RIJDEN')!.click();
+    await waitUntil(() => !!btn('ALLEEN RIJDEN'));
+    btn('ALLEEN RIJDEN')!.click();
     await waitUntil(() => kaarten().some((k) => k.textContent!.includes('Geïmporteerd uit GPX')));
     kaarten().find((k) => k.textContent!.includes('Geïmporteerd uit GPX'))!.click();
     await waitUntil(() => !!btn('VERWIJDER ROUTE'));

@@ -47,12 +47,17 @@ describe('nieuwe schermfuncties', () => {
     await waitUntil(() => !!document.querySelector('.game-list button'));
     return { clock };
   }
+  async function openSettings(): Promise<void> {
+    btnByText('INSTELLINGEN')!.click();
+    await waitUntil(() => !!btnByText('LOGBOEK KOPIËREN'));
+  }
 
   it('LOGBOEK KOPIËREN zet het logboek op het klembord', async () => {
     let copied = '';
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t: string) => { copied = t; } }, configurable: true });
     const sim = new SimulatorAdapter(() => 0); await sim.connect();
     await boot(sim);
+    await openSettings();
     btnByText('LOGBOEK KOPIËREN')!.click();
     await waitUntil(() => copied !== '');
     expect(copied).toContain('GTB VI v2 logboek');
@@ -69,7 +74,7 @@ describe('nieuwe schermfuncties', () => {
         metrics: [{ name: 'duur', value: 125, unit: 's' }, { name: 'afstand', value: 3.4, unit: 'km' }] },
       completed: true, settings: {},
     });
-    btnByText('RITGESCHIEDENIS')!.click();
+    btnByText('HISTORIE')!.click();
     await waitUntil(() => document.querySelectorAll('.ride-row').length > 0);
     const row = document.querySelector('.ride-row')!.textContent ?? '';
     expect(row).toContain('Free Ride');
@@ -83,7 +88,7 @@ describe('nieuwe schermfuncties', () => {
   it('RITGESCHIEDENIS zonder ritten: duidelijke melding', async () => {
     const sim = new SimulatorAdapter(() => 0); await sim.connect();
     await boot(sim);
-    btnByText('RITGESCHIEDENIS')!.click();
+    btnByText('HISTORIE')!.click();
     await waitUntil(() => !!document.querySelector('.history'));
     await waitUntil(() => (document.querySelector('.rides')?.textContent ?? '').includes('Nog geen ritten'));
   });
@@ -91,6 +96,7 @@ describe('nieuwe schermfuncties', () => {
   it('HARTSLAGBAND VERBINDEN wisselt naar VERBREKEN bij een verbonden band', async () => {
     const sim = new SimulatorAdapter(() => 0); await sim.connect();
     await boot(sim, true, okBand);
+    await openSettings();
     btnByText('HARTSLAGBAND VERBINDEN')!.click();
     await waitUntil(() => !!btnByText('HARTSLAGBAND VERBREKEN'));
     expect(btnByText('HARTSLAGBAND VERBREKEN')).toBeDefined();
@@ -100,6 +106,7 @@ describe('nieuwe schermfuncties', () => {
     const trainer = new FakeTrainer();
     const ftms = new FtmsAdapter({ ble: trainer.layer(), clock: { now: () => 0 }, log: () => {}, secureContext: true });
     await boot(ftms);
+    await openSettings();
     const modeBtn = btnByText('ZOEK: ALLEEN FTMS')!;
     expect(modeBtn).toBeDefined();
     modeBtn.click();

@@ -38,6 +38,8 @@ async function setup() {
 }
 async function start(clock: ManualClock): Promise<void> {
   btn('SPRINT 8')!.click();
+  await waitUntil(() => !!btn('ALLEEN SPELEN'));
+  btn('ALLEEN SPELEN')!.click();
   await waitUntil(() => !!btn('▶ START'));
   btn('▶ START')!.click();
   await waitUntil(() => app!.session.state === 'countdown');

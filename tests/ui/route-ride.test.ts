@@ -34,6 +34,8 @@ describe('ROUTE RIJDEN – ritstart en beeld', () => {
   it('ritstart vanuit het routedetail: countdown, daarna lopend, met het routebeeld', async () => {
     const { clock } = await setup();
     btn('ROUTE RIJDEN')!.click();
+    await waitUntil(() => !!btn('ALLEEN RIJDEN'));
+    btn('ALLEEN RIJDEN')!.click();
     await waitUntil(() => [...document.querySelectorAll('.route-kaart')].length > 0);
     ([...document.querySelectorAll('.route-kaart')] as HTMLButtonElement[])[0]!.click();
     await waitUntil(() => !!btn('RIJD DEZE ROUTE'));
@@ -48,6 +50,8 @@ describe('ROUTE RIJDEN – ritstart en beeld', () => {
   it('de startknop van het routedetail is actief', async () => {
     await setup();
     btn('ROUTE RIJDEN')!.click();
+    await waitUntil(() => !!btn('ALLEEN RIJDEN'));
+    btn('ALLEEN RIJDEN')!.click();
     await waitUntil(() => [...document.querySelectorAll('.route-kaart')].length > 0);
     ([...document.querySelectorAll('.route-kaart')] as HTMLButtonElement[])[0]!.click();
     await waitUntil(() => !!btn('RIJD DEZE ROUTE'));
@@ -59,6 +63,8 @@ describe('ROUTE RIJDEN – opslag met route-ID', () => {
   it('een route-rit die je afbreekt, wordt opgeslagen met de route-ID en gameId route-ride', async () => {
     const { clock, sim } = await setup();
     btn('ROUTE RIJDEN')!.click();
+    await waitUntil(() => !!btn('ALLEEN RIJDEN'));
+    btn('ALLEEN RIJDEN')!.click();
     await waitUntil(() => [...document.querySelectorAll('.route-kaart')].length > 0);
     ([...document.querySelectorAll('.route-kaart')] as HTMLButtonElement[])[0]!.click();
     await waitUntil(() => !!btn('RIJD DEZE ROUTE'));
