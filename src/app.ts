@@ -206,7 +206,7 @@ export function createApp(opts: AppOptions): App {
 
       const profileBar = el('div', 'gtb-profilebar profile');
       const profileText = activeProfile
-        ? `${activeProfile.name}  ·  ${activeProfile.kg} KG  ·  FTP ${activeProfile.ftp} W`
+        ? `${activeProfile.name}  ·  ${activeProfile.kg} kg  ·  FTP ${activeProfile.ftp} W`
         : (opts.db ? 'MAAK EERST EEN PROFIEL AAN' : 'SIMULATIEMODUS');
       const profileIcon = el('span', 'gtb-profile-icon'); profileIcon.innerHTML = gameIcon('profile');
       profileBar.append(profileIcon, el('span', undefined, profileText));
@@ -221,7 +221,14 @@ export function createApp(opts: AppOptions): App {
       page.append(el('h2', 'gtb-section-title', 'KIES JE SPEL'));
       const grid = el('div', 'gtb-game-grid game-list');
       const cards = [
-        ...opts.games.filter((g) => g.meta.id !== 'free-ride').map((g) => ({ id: g.meta.id, title: g.meta.title.toUpperCase(), sub: g.meta.id === 'vluchten' ? 'ONTKOM AAN DE POLITIE' : g.meta.id === 'sprint8' ? 'KORTE, KRACHTIGE SPRINT' : 'TEST JE VERMOGEN', action: () => void router.push(gameChoiceScreen(g), undefined) })),
+        ...opts.games.map((g) => ({
+          id: g.meta.id,
+          title: g.meta.title,
+          sub: g.meta.id === 'vluchten' ? 'ONTKOM AAN DE POLITIE' : g.meta.id === 'sprint8' ? 'KORTE, KRACHTIGE SPRINT' : g.meta.id === 'ftp-test' ? 'TEST JE VERMOGEN' : 'FIETS JE VRIJ',
+          // Free Ride is niet opgenomen in de productie-allowlist (main.ts), maar blijft
+          // beschikbaar voor expliciete ontwikkel-/testinstanties. Het heeft geen multiplayerkeuze.
+          action: () => void (['vluchten', 'sprint8', 'ftp-test'].includes(g.meta.id) ? router.push(gameChoiceScreen(g), undefined) : openGame(g)),
+        })),
         { id: 'route', title: 'ROUTE RIJDEN', sub: 'EIGEN ROUTE · RIJD JE EIGEN GPX-ROUTE', action: () => void router.push(routeChoiceScreen, undefined) },
       ];
       const order = ['vluchten', 'sprint8', 'route', 'ftp-test'];
@@ -233,13 +240,21 @@ export function createApp(opts: AppOptions): App {
         icon.innerHTML = gameIcon(card.id);
         const copy = el('span', 'gtb-game-copy');
         copy.dataset.subtitle = card.sub;
-        copy.append(el('strong', undefined, card.title));
+        copy.append(el('strong', undefined, card.title.toUpperCase()));
         const arrow = el('span', 'gtb-arrow');
         button.append(icon, copy, arrow);
         button.addEventListener('click', card.action);
         grid.append(button);
       }
       page.append(grid);
+
+      // In simulator mode exposeerbare testbediening op het startscherm; bij een echte trainer verborgen.
+      if (opts.adapter.kind === 'simulator') {
+        const simDetails = el('details', 'gtb-simulator-tools');
+        simDetails.append(el('summary', undefined, 'SIMULATORBEDIENING'));
+        simDetails.append(simulatorPanel());
+        page.append(simDetails);
+      }
 
       const utility = el('nav', 'gtb-utility', undefined);
       const utilities: Array<{ id: string; label: string; action: () => void }> = [
@@ -1069,13 +1084,8 @@ export function createApp(opts: AppOptions): App {
   let timer: ReturnType<typeof setInterval> | null = null;
   if (opts.loopMs !== null) timer = setInterval(loopTick, opts.loopMs ?? 100);
 
-  // Start: zonder database direct het startscherm tonen. Dit houdt de shell synchroon
-  // beschikbaar voor ingebedde toepassingen en tests; met database laden we eerst profiel/concept.
-  if (opts.db) {
-    void (async () => { await refreshProfile(); await router.setRoot(homeScreen, undefined); })();
-  } else {
-    void router.setRoot(homeScreen, undefined);
-  }
+  // Start: profiel en concept-rit laden, dan het startscherm
+  void (async () => { await refreshProfile(); await router.setRoot(homeScreen, undefined); })();
 
   return {
     router, overlays, device,

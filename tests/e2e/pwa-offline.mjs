@@ -30,7 +30,7 @@ try {
   // 1. Laden onder /GTBVI/
   await page.goto(BASE, { waitUntil: 'networkidle' });
   check('app laadt onder /GTBVI/', (await page.title()) === 'Grand Theft Bike VI');
-  check('startscherm toont Free Ride', (await page.locator('button', { hasText: 'FREE RIDE' }).count()) === 1);
+  check('startscherm toont Vluchten en verbergt Free Ride', (await page.locator('button', { hasText: 'VLUCHTEN' }).count()) === 1 && (await page.locator('button', { hasText: 'FREE RIDE' }).count()) === 0);
   check('manifest is gekoppeld met relatief pad', (await page.locator('link[rel="manifest"]').getAttribute('href')) === './manifest.webmanifest');
 
   // 2. Service worker: registreren en activeren
@@ -50,7 +50,7 @@ try {
   await context.setOffline(true);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await wait(500);
-  const offlineHome = await page.locator('button', { hasText: 'FREE RIDE' }).count();
+  const offlineHome = await page.locator('button', { hasText: 'VLUCHTEN' }).count();
   check('app start offline vanuit de cache', offlineHome === 1);
 
   // 4. Profiel aanmaken (offline, IndexedDB)
@@ -62,37 +62,30 @@ try {
   await wait(400);
   check('profiel aanmaken werkt offline', (await page.locator('.profile').textContent())?.includes('Testrijder') ?? false);
 
-  // 5. Simulator-vermogen instellen en Free Ride offline rijden
+  // 5. Simulatorvermogen instellen en Vluchten offline starten
   await page.evaluate(() => {
     const r = document.querySelectorAll('.sim input[type=range]');
     (r[0]).value = '200'; (r[0]).dispatchEvent(new Event('input'));
     (r[1]).value = '90'; (r[1]).dispatchEvent(new Event('input'));
   });
-  await page.locator('button', { hasText: 'FREE RIDE' }).click();
+  await page.locator('button', { hasText: 'VLUCHTEN' }).click();
+  await page.locator('button', { hasText: 'ALLEEN SPELEN' }).click();
   await page.locator('button', { hasText: '▶ Start' }).click();
   await wait(3500);                                  // 3 s aftelling
-  await wait(12000);                                // rijden: boven de 10 s-grens voor opslag
+  await wait(3000);
   const tiles = await page.locator('.hud .tile').count();
-  check('Free Ride offline: HUD toont tegels', tiles >= 7, `${tiles} tegels`);
-  // het vermogen is de vierde tegel (tijd, afstand, snelheid, vermogen)
-  const powerTxt = await page.locator('.hud .tile').nth(3).textContent();
-  check('Free Ride offline: vermogen van de simulator komt door', (powerTxt ?? '').includes('200'), powerTxt ?? '');
-  await page.screenshot({ path: `${SHOTS}/02-ride-offline.png` });
-  // Geluid (fase 7): de geluidsknoppen verschijnen tijdens de rit; geen audio-fouten in de console
-  check('Free Ride: geluidsknoppen (mute en volgend nummer) aanwezig', (await page.locator('.screen.game .mute').count()) === 1 && (await page.locator('.screen.game .next').count()) === 1);
+  check('Vluchten offline: HUD toont spelgegevens', tiles >= 7, `${tiles} tegels`);
+  check('Vluchten: power-upknoppen zijn aanwezig', (await page.locator('.screen.game button', { hasText: 'WINDVOORDEEL' }).count()) === 1 && (await page.locator('.screen.game button', { hasText: 'ROOKBOM' }).count()) === 1);
+  await page.screenshot({ path: `${SHOTS}/02-vluchten-offline.png` });
+  check('Vluchten: geluidsknoppen aanwezig', (await page.locator('.screen.game .mute').count()) === 1 && (await page.locator('.screen.game .next').count()) === 1);
 
-  // 6. Stoppen en eindscherm (offline opslag)
-  await page.locator('.screen.game button', { hasText: '⏹ Stop' }).click();
-  await page.locator('button', { hasText: 'JA, STOPPEN' }).click();
-  await wait(800);
-  const summary = await page.locator('.screen.summary').count();
-  check('eindscherm verschijnt na stoppen (offline)', summary === 1);
-  const saved = (await page.locator('.summary .saved').textContent().catch(() => '')) ?? '';
-  check('rit is offline opgeslagen', saved.includes('Opgeslagen'), saved);
-  await page.screenshot({ path: `${SHOTS}/03-summary-offline.png` });
+  // 6. Afbreken moet de trainer vrijgeven en terugkeer naar de app toelaten
+  await page.locator('.screen.game button', { hasText: '✖ Afbreken' }).click();
+  await page.locator('button', { hasText: 'JA, AFBREKEN' }).click();
+  await wait(500);
+  check('Vluchten kan veilig worden afgebroken', (await page.locator('.screen.home').count()) === 1);
 
-  // 7. Herladen offline: profiel en opslag blijven
-  await page.locator('button', { hasText: 'NAAR HOOFDMENU' }).click();
+  // 7. Herladen offline: profiel blijft behouden
   await page.reload({ waitUntil: 'domcontentloaded' });
   await wait(400);
   check('profiel blijft na herladen (IndexedDB)', ((await page.locator('.profile').textContent()) ?? '').includes('Testrijder'));

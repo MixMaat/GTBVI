@@ -449,3 +449,9 @@ html, body { margin: 0; height: 100%; background: #0b0218; color: #fff; font-fam
 .screen.home .gtb-game-card .gtb-game-copy { min-width:0; }
 .screen.home .gtb-game-card .gtb-game-copy strong { display:block; }
 .screen.home .gtb-game-card .gtb-arrow::after { content:'›'; }
+
+/* Inklapbare bediening van de ingebouwde simulator (alleen zichtbaar in simulatorstand). */
+.screen.home .gtb-simulator-tools { width:min(100%,760px); box-sizing:border-box; border:1px solid rgba(255,224,102,.35); background:rgba(5,0,15,.55); padding:8px 12px; text-align:left; }
+.screen.home .gtb-simulator-tools summary { color:#ffe066; cursor:pointer; font-size:10px; letter-spacing:2px; text-align:center; padding:5px; }
+.screen.home .gtb-simulator-tools .sim { display:grid; grid-template-columns:1fr; gap:5px; padding:8px 4px; }
+.screen.home .gtb-simulator-tools .sim input { min-width:0; width:100%; }
