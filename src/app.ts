@@ -177,20 +177,18 @@ export function createApp(opts: AppOptions): App {
   }
 
   // ---------- schermen ----------
-  const gameIcon = (id: string): string => {
-    const common = 'viewBox="0 0 64 64" role="img" aria-hidden="true"';
-    const paths: Record<string, string> = {
-      vluchten: '<path d="M8 43h10l7-12h13l8 12h10M14 43a6 6 0 1 0 12 0m18 0a6 6 0 1 0 12 0"/><path d="M35 17h15l5 8H39zM43 17v-6h8"/><path d="M8 16h12m-8-6h12"/>',
-      sprint8: '<circle cx="18" cy="43" r="8"/><circle cx="48" cy="43" r="8"/><path d="M18 43l12-18 10 18H18l8-12h18l4 12M28 15l7 5-7 5"/>',
-      'ftp-test': '<path d="M10 48a24 24 0 1 1 44 0"/><path d="M32 32l13-12M17 40h-5m40 0h-5M32 12v5"/><circle cx="32" cy="32" r="3"/>',
-      route: '<path d="M12 52l12-40 16 40 12-40"/><path d="M29 19l7 4m-18 8 8 4m8 6 8 4"/><circle cx="12" cy="52" r="4"/><circle cx="52" cy="12" r="4"/>',
-      profile: '<circle cx="32" cy="21" r="11"/><path d="M11 55c2-13 10-19 21-19s19 6 21 19z"/>',
-      history: '<circle cx="32" cy="33" r="22"/><path d="M32 18v16l11 7M12 12v12h12"/>',
-      settings: '<circle cx="32" cy="32" r="10"/><path d="M32 6v8m0 36v8M6 32h8m36 0h8M14 14l6 6m24 24 6 6m0-36-6 6m-24 24-6 6"/>',
-      multiplayer: '<circle cx="22" cy="22" r="8"/><circle cx="44" cy="22" r="8"/><path d="M7 53c1-10 6-16 15-16s14 6 15 16m-4 0c1-10 5-16 12-16s12 6 13 16"/>',
+  const wantedArtwork = (id: string): string | null => {
+    const files: Record<string, string> = {
+      vluchten: new URL('./assets/wantedride/vluchten.jpg', import.meta.url).href,
+      sprint8: new URL('./assets/wantedride/sprint8.jpg', import.meta.url).href,
+      'ftp-test': new URL('./assets/wantedride/ftp.jpg', import.meta.url).href,
+      settings: new URL('./assets/wantedride/instellingen.jpg', import.meta.url).href,
+      home: new URL('./assets/wantedride/title.jpg', import.meta.url).href,
     };
-    return `<svg ${common} fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${paths[id] ?? paths.settings}</svg>`;
+    return files[id] ?? null;
   };
+
+
 
   const homeScreen: Screen<void> = {
     id: 'home',
@@ -198,9 +196,10 @@ export function createApp(opts: AppOptions): App {
       const page = el('section', 'screen home gtb-home');
       const top = el('header', 'gtb-top');
       const brand = el('div', 'gtb-brand');
-      brand.append(el('div', 'gtb-kicker', 'DE ULTIEME FIETSGAME'));
-      brand.append(el('h1', 'gtb-logo', 'GRAND THEFT'));
-      brand.append(el('div', 'gtb-logo-sub', 'BIKE VI'));
+      const titleArt = el('img', 'gtb-title-art');
+      titleArt.src = wantedArtwork('home') ?? '';
+      titleArt.alt = 'Grand Theft Bike VI';
+      brand.append(titleArt);
       brand.append(el('p', 'gtb-tagline', 'TRAP. ONTSNAP. WIN.'));
       top.append(brand);
       top.append(el('p', 'version gtb-version', `VERSIE ${__APP_VERSION__}`));
@@ -210,8 +209,7 @@ export function createApp(opts: AppOptions): App {
       const profileText = activeProfile
         ? `${activeProfile.name}  ·  ${activeProfile.kg} kg  ·  FTP ${activeProfile.ftp} W`
         : (opts.db ? 'MAAK EERST EEN PROFIEL AAN' : 'SIMULATIEMODUS');
-      const profileIcon = el('span', 'gtb-profile-icon'); profileIcon.innerHTML = gameIcon('profile');
-      profileBar.append(profileIcon, el('span', undefined, profileText));
+      profileBar.append(el('span', undefined, profileText));
       if (opts.db) {
         const profileButton = el('button', 'gtb-small-button', activeProfile ? 'PROFIEL' : 'PROFIEL AANMAKEN');
         profileButton.addEventListener('click', () => void router.push(profileScreen, undefined));
@@ -239,7 +237,11 @@ export function createApp(opts: AppOptions): App {
         const button = el('button', `gtb-game-card gtb-${card.id}`);
         button.dataset.subtitle = card.sub;
         const icon = el('span', 'gtb-game-icon');
-        icon.innerHTML = gameIcon(card.id);
+        const artwork = wantedArtwork(card.id);
+        if (artwork) {
+          const image = el('img', 'gtb-game-artwork'); image.src = artwork; image.alt = '';
+          icon.append(image);
+        }
         const copy = el('span', 'gtb-game-copy');
         copy.dataset.subtitle = card.sub;
         copy.append(el('strong', undefined, card.title.toUpperCase()));
@@ -266,8 +268,9 @@ export function createApp(opts: AppOptions): App {
       ];
       for (const item of utilities) {
         const b = el('button', 'gtb-utility-button');
-        const i = el('span', 'gtb-utility-icon'); i.innerHTML = gameIcon(item.id);
-        b.append(i, el('span', undefined, item.label)); b.addEventListener('click', item.action); utility.append(b);
+        const art = wantedArtwork(item.id);
+        if (art) { const i = el('span', 'gtb-utility-icon'); const image = el('img'); image.src = art; image.alt = ''; i.append(image); b.append(i); }
+        b.append(el('span', undefined, item.label)); b.addEventListener('click', item.action); utility.append(b);
       }
       page.append(utility);
       page.append(el('p', 'gtb-footer', '© GRAND THEFT BIKE VI'));
@@ -284,7 +287,9 @@ export function createApp(opts: AppOptions): App {
       page.append(el('p', 'gtb-choice-description', module.meta.description));
       const soloWrap = el('div', 'gtb-choice-option');
       const solo = el('button', 'gtb-choice-card gtb-choice-solo');
-      const soloIcon = el('span', 'gtb-choice-icon'); soloIcon.innerHTML = gameIcon(module.meta.id);
+      const soloIcon = el('span', 'gtb-choice-icon');
+      const choiceArtwork = wantedArtwork(module.meta.id);
+      if (choiceArtwork) { const image = el('img', 'gtb-choice-artwork'); image.src = choiceArtwork; image.alt = ''; soloIcon.append(image); }
       // Houd de knoptekst exact; de toelichting staat erbuiten zodat bediening en tests
       // de actie eenduidig kunnen vinden via de zichtbare knopnaam.
       solo.append(soloIcon, el('span', undefined, 'ALLEEN SPELEN'));
@@ -292,8 +297,7 @@ export function createApp(opts: AppOptions): App {
       soloWrap.append(solo, el('small', 'gtb-choice-help', 'Speel tegen de computer of train individueel'));
       const multiWrap = el('div', 'gtb-choice-option');
       const multi = el('button', 'gtb-choice-card gtb-choice-multi');
-      const multiIcon = el('span', 'gtb-choice-icon'); multiIcon.innerHTML = gameIcon('multiplayer');
-      multi.append(multiIcon, el('span', undefined, 'TEGEN ELKAAR'));
+      multi.append(el('span', 'gtb-choice-placeholder', '1V1'), el('span', undefined, 'TEGEN ELKAAR'));
       multi.disabled = true;
       multiWrap.append(multi, el('small', 'gtb-choice-help', 'Speel met twee trainers op verschillende locaties'), el('em', 'gtb-choice-soon', 'BINNENKORT BESCHIKBAAR'));
       page.append(soloWrap, multiWrap);
@@ -312,15 +316,13 @@ export function createApp(opts: AppOptions): App {
       page.append(el('p', 'gtb-choice-description', 'Kies een route en fiets je eigen parcours.'));
       const soloWrap = el('div', 'gtb-choice-option');
       const solo = el('button', 'gtb-choice-card gtb-choice-solo');
-      const icon = el('span', 'gtb-choice-icon'); icon.innerHTML = gameIcon('route');
-      solo.append(icon, el('span', undefined, 'ALLEEN RIJDEN'));
+      solo.append(el('span', 'gtb-choice-placeholder', 'ROUTE'), el('span', undefined, 'ALLEEN RIJDEN'));
       // Vervang het tussenscherm: Terug vanuit de routekiezer gaat direct naar het hoofdmenu.
       solo.addEventListener('click', () => router.replace(routeScreens.picker, undefined));
       soloWrap.append(solo, el('small', 'gtb-choice-help', 'Kies een route uit je verzameling'));
       const multiWrap = el('div', 'gtb-choice-option');
       const multi = el('button', 'gtb-choice-card gtb-choice-multi');
-      const mi = el('span', 'gtb-choice-icon'); mi.innerHTML = gameIcon('multiplayer');
-      multi.append(mi, el('span', undefined, 'SAMEN RIJDEN'));
+      multi.append(el('span', 'gtb-choice-placeholder', '1V1'), el('span', undefined, 'SAMEN RIJDEN'));
       multi.disabled = true;
       multiWrap.append(multi, el('small', 'gtb-choice-help', 'Rijd dezelfde route met een andere speler'), el('em', 'gtb-choice-soon', 'BINNENKORT BESCHIKBAAR'));
       page.append(soloWrap, multiWrap);
@@ -504,6 +506,7 @@ export function createApp(opts: AppOptions): App {
       abort.addEventListener('click', () => void askAbort());
       gameCanvas = el('canvas');
       gameCanvas.width = 360; gameCanvas.height = 240;
+      gameCanvas.setAttribute('aria-label', module.meta.id === 'vluchten' ? 'Animatie van de politieachtervolging' : 'Spelweergave');
       const controls = el('div', 'controls');
       for (const c of module.meta.controls ?? []) {
         const b = el('button', undefined, c.label);
@@ -756,9 +759,10 @@ export function createApp(opts: AppOptions): App {
     // Audio moet binnen het klik-gebaar starten (Chrome autoplay); daarom al hier, vóór de eerste await.
     audio.init();
     if (opts.db && !activeProfile) { overlays.toast('Maak eerst een profiel aan.', 3000); await router.push(profileScreen, undefined); return; }
-    // Spellen met spelgebonden beleid (FTP-test) hebben een trainer nodig: duidelijke melding, geen start
-    if (beleidVoor(module.meta.id) && opts.adapter.kind === 'ftms' && device.connection !== 'connected') {
-      overlays.toast('Verbind eerst je trainer om de FTP-test te starten.', 4000);
+    // Elk spel dat trainerbesturing vereist, controleert de echte verbinding vóór het openen van een sessie.
+    // Zo blijft de gebruiker op het startscherm en krijgt hij direct feedback; een refresh is niet nodig.
+    if (module.meta.requires?.control && opts.adapter.kind === 'ftms' && device.connection !== 'connected') {
+      overlays.toast(`Verbind eerst je fietstrainer om ${module.meta.title} te starten.`, 5000);
       return;
     }
     session = makeSession();
@@ -1079,7 +1083,7 @@ export function createApp(opts: AppOptions): App {
 
   function rc(ctx: CanvasRenderingContext2D | null): RenderContext {
     return {
-      text: (v, x, y) => ctx?.fillText(v, x, y),
+      text: (v, x, y) => { if (!ctx) return; ctx.save(); ctx.font = '10px Orbitron, sans-serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 2; ctx.fillText(v, x, y); ctx.restore(); },
       circle: (x, y, r, color) => { if (!ctx) return; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); },
       rect: (x, y, w, h, color) => { if (!ctx) return; ctx.fillStyle = color; ctx.fillRect(x, y, w, h); },
       gradientRect: (x, y, w, h, stops) => {

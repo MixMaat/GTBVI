@@ -2,7 +2,6 @@
 // het schermvullende racescherm (scène, HUD-tegels rechts, faselabel links, niveauknoppen, tijdlijn onderaan,
 // verhaalregels). Alleen weergave: alle waarden komen uit de HUD van de spelmodule.
 import { S8_WELKOM, S8_NAMEN } from '../games/sprint8/data';
-import { SPRINT8_LOGO_DATA_URI } from './sprint8-logo';
 import { schaalVoor, S8_TOT, type Diff } from '../games/sprint8/model';
 import './routes.css';
 import './ritscherm.css';
@@ -55,7 +54,7 @@ export function createSprint8View(opts: {
 
   // ---- Startscherm (v1 #s8) ----
   const startPaneel = el('div', 's8-start');
-  const logo = el('img', 's8-logo'); logo.src = SPRINT8_LOGO_DATA_URI; logo.alt = '';
+  const logo = el('img', 's8-logo'); logo.src = new URL('../assets/wantedride/sprint8.jpg', import.meta.url).href; logo.alt = 'Sprint 8';
   startPaneel.append(logo, el('div', 's8-sub', 'ACHT RONDES. ÉÉN KAMPIOEN.'), el('div', 's8-kaart', S8_WELKOM));
   const ftpRegel = el('div', 's8-info', '');
   const infoRegel = el('div', 's8-info', '8 sprints van 30 s · 90 s herstel · 2,5 min warming-up · 2,5 min cooling-down');

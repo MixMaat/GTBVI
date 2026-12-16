@@ -1,6 +1,5 @@
 // FTP-test in de v1-indeling (GTBVI v1.7.0, FTP-scherm): poster, uitleg, DUUR- en NU-kaart, vermogensgrafiek,
 // Start-knop. Alleen weergave: alle waarden komen uit de HUD van de spelmodule. Geen rekenlogica hier.
-import { FTP_POSTER_DATA_URI } from './ftp-poster';
 import { DUUR_S } from '../games/ftp-test/model';
 import './routes.css';
 import './ritscherm.css';
@@ -28,11 +27,6 @@ const mmss = (sec: number) => {
 export function createFtpView(opts: { ftp: number; onStart: () => void }): FtpView {
   const root = el('div', 'ftp-view');
   const wrap = el('div', 'ftp-wrap');
-
-  const poster = el('img', 'ftp-poster');
-  poster.src = FTP_POSTER_DATA_URI;
-  poster.alt = '';
-  wrap.append(poster);
 
   const head = el('div', 'ftp-head');
   head.append(el('div', 'ftp-sub', 'ERG-ramp: je vermogen stijgt elke minuut met 20 W. Stop als je het niet meer haalt.'));
