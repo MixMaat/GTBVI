@@ -1,6 +1,5 @@
 // FTP-test in de v1-indeling (GTBVI v1.7.0, FTP-scherm): poster, uitleg, DUUR- en NU-kaart, vermogensgrafiek,
 // Start-knop. Alleen weergave: alle waarden komen uit de HUD van de spelmodule. Geen rekenlogica hier.
-import { FTP_POSTER_DATA_URI } from './ftp-poster';
 import { DUUR_S } from '../games/ftp-test/model';
 import './routes.css';
 import './ritscherm.css';
@@ -30,7 +29,7 @@ export function createFtpView(opts: { ftp: number; onStart: () => void }): FtpVi
   const wrap = el('div', 'ftp-wrap');
 
   const poster = el('img', 'ftp-poster');
-  poster.src = FTP_POSTER_DATA_URI;
+  poster.src = new URL('../assets/wantedride/ftp.jpg', import.meta.url).href;
   poster.alt = '';
   wrap.append(poster);
 
