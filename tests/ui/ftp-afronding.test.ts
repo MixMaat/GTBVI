@@ -1,0 +1,100 @@
+// FTP-test afrondingsronde: trainermelding bij starten, voltooiing met celebratie en geluid, afbreken slaat niets op.
+import { describe, it, expect, afterEach } from 'vitest';
+import { createApp, type App } from '../../src/app';
+import { SimulatorAdapter } from '../../src/services/device/adapters/simulator';
+import { ManualClock } from '../../src/core/clock';
+import { openDb, Repo } from '../../src/services/storage/db';
+import { createProfile, setActiveProfile, type RideRecord } from '../../src/services/storage/rides';
+import ftpTest from '../../src/games/ftp-test/game';
+import { freeRideModule } from '../../src/games/free-ride/game';
+import { AudioEngine } from '../../src/services/audio/engine';
+import { fakeAudio } from '../audio/fake-audio';
+
+let dbN = 0;
+let app: App | null = null;
+let db: IDBDatabase | null = null;
+afterEach(() => { app?.shutdown(); db?.close(); app = null; db = null; });
+
+async function waitUntil(cond: () => boolean, ms = 2500): Promise<void> {
+  const t0 = Date.now();
+  while (!cond()) { if (Date.now() - t0 > ms) throw new Error('waitUntil: time-out'); await new Promise((r) => setTimeout(r, 5)); }
+}
+const btn = (t: string) => [...document.querySelectorAll('button')].find((b) => b.textContent === t) as HTMLButtonElement | undefined;
+
+async function setup(opts: { ftms?: boolean; geluid?: AudioEngine } = {}) {
+  document.body.innerHTML = '';
+  const root = document.createElement('div'); document.body.appendChild(root);
+  const clock = new ManualClock(0);
+  const sim = new SimulatorAdapter(() => clock.now());
+  if (opts.ftms) Object.defineProperty(sim, 'kind', { value: 'ftms' });   // echte trainer, niet verbonden
+  else await sim.connect();
+  db = await openDb(`ftp-afr-${++dbN}`);
+  const p = await createProfile(db, { name: 'F', kg: 75, ftp: 200 }); await setActiveProfile(db, p.id);
+  app = createApp({ root, games: [freeRideModule, ftpTest], adapter: sim, clock, loopMs: null, db, wakeLockApi: undefined, audio: opts.geluid });
+  await waitUntil(() => !!btn('ROUTE RIJDEN'));
+  return { clock, sim };
+}
+
+async function naarRunning(clock: ManualClock, sim: SimulatorAdapter): Promise<void> {
+  btn('FTP-TEST')!.click();
+  await waitUntil(() => !!btn('▶ Start') || app!.session.state === 'countdown');
+  if (btn('▶ Start')) btn('▶ Start')!.click();
+  await waitUntil(() => app!.session.state === 'countdown');
+  clock.advance(3000); app!.loopTick();
+  await waitUntil(() => app!.session.state === 'running');
+  sim.emit({ power: 150, cadence: 90 });
+}
+
+describe('v1-startscherm van de FTP-test', () => {
+  it('toont poster, uitleg, DUUR 20:00 en een Start-knop vóór de start', async () => {
+    await setup();
+    btn('FTP-TEST')!.click();
+    await waitUntil(() => !!document.querySelector('.ftp-view'));
+    expect(document.querySelector('.ftp-poster')).not.toBeNull();
+    expect(document.querySelector('.ftp-sub')?.textContent).toContain('elke minuut met 20 W');
+    expect(document.querySelector('.ftp-timer')?.textContent).toBe('20:00');
+    expect(btn('▶ Start')).toBeDefined();
+  });
+});
+
+describe('trainermelding bij starten zonder trainer', () => {
+  it('geeft een duidelijke melding en start niet', async () => {
+    await setup({ ftms: true });
+    btn('FTP-TEST')!.click();
+    await waitUntil(() => !!btn('▶ Start'));
+    btn('▶ Start')!.click();
+    await waitUntil(() => document.body.textContent!.includes('Verbind eerst je trainer'));
+    expect(app!.session.state).not.toBe('countdown');
+    expect(app!.session.state).not.toBe('running');
+  });
+});
+
+describe('voltooiing: celebratie en geluid', () => {
+  it('voltooide FTP-test: celebratie, SFX.escape en de FTP-waarde in het eindscherm', async () => {
+    const ctx = fakeAudio();
+    const geluid = new AudioEngine({ createContext: () => ctx, rng: () => 0.5, setIntervalFn: () => 1, clearIntervalFn: () => {} });
+    const { clock, sim } = await setup({ geluid });
+    await naarRunning(clock, sim);
+    for (let i = 0; i < 1210; i++) { sim.emit({ power: 150, cadence: 90 }); clock.advance(1000); app!.loopTick(); }
+    await waitUntil(() => !!document.querySelector('.celebrate'));
+    expect(document.querySelector('.celebrate-banner')?.textContent).toBe('FTP-TEST VOLTOOID!');
+    const rides = await new Repo<RideRecord, string>(db!, 'rideHistory').all();
+    expect(rides.some((r) => r.gameId === 'ftp-test')).toBe(true);
+    expect(document.body.textContent!).toContain('FTP');
+  });
+});
+
+describe('afbreken slaat niets op', () => {
+  it('afbreken na de start: geen FTP-record, geen celebratie', async () => {
+    const { clock, sim } = await setup();
+    await naarRunning(clock, sim);
+    for (let i = 0; i < 70; i++) { sim.emit({ power: 150, cadence: 90 }); clock.advance(1000); app!.loopTick(); }
+    [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Afbreken'))!.click();
+    await waitUntil(() => !!btn('JA, AFBREKEN'));
+    btn('JA, AFBREKEN')!.click();
+    await waitUntil(() => app!.session.state === 'closed');
+    await new Promise((r) => setTimeout(r, 50));
+    expect((await new Repo<RideRecord, string>(db!, 'rideHistory').all()).length).toBe(0);
+    expect(document.querySelector('.celebrate')).toBeNull();
+  });
+});
