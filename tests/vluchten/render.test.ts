@@ -22,7 +22,7 @@ describe('Vluchten-weergave', () => {
     tekenVluchten(rc, status);
 
     // Hoofd van de voorgrondfietser (x=220, y=382, schaal=1.65).
-    expect(circles.some(([x, y]) => Math.abs(x - 221.65) < 0.01 && Math.abs(y - 304.55) < 0.01)).toBe(true);
+    expect(circles.some(([x, y]) => Math.abs(x - 221.65) < 0.01 && Math.abs(y - 304.45) < 0.01)).toBe(true);
     expect(texts.some(([value]) => value.includes('supermarkt overvallen'))).toBe(true);
   });
 });
