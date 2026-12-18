@@ -1115,3 +1115,16 @@ button { -webkit-tap-highlight-color: transparent; }
 .screen.game[data-spel="vluchten"] button[hidden] {display:none!important;}
 .screen.game[data-spel="vluchten"] .radio {color:#ffe066;}
 .screen.game[data-spel="vluchten"] canvas {max-width:100%;height:auto;}
+
+/* Vluchten: bediening op aanraakschermen en resultaat. */
+.screen.vlucht-game .controls button { min-height:48px; font-size:14px; flex:1 1 140px; }
+.screen.vlucht-game .controls button:disabled { opacity:.4; box-shadow:none; }
+.screen.vlucht-game canvas { width:min(100%, 900px); height:auto; aspect-ratio:720/440; object-fit:contain; }
+.screen.vlucht-game .hud { width:100%; display:grid; grid-template-columns:repeat(auto-fit,minmax(115px,1fr)); gap:6px; }
+.vlucht-einde { text-align:center; font:900 clamp(36px,9vw,100px) Orbitron,sans-serif; padding:24px 8px; animation:vlucht-in .65s ease-out both; }
+.vlucht-einde.escaped { color:#48e4a0; text-shadow:0 0 24px #48e4a0; }
+.vlucht-einde.busted { color:#ff386f; text-shadow:0 0 24px #ff386f; }
+.vlucht-einde small { display:block; font-size:16px; margin-top:12px; color:#ffe066; }
+@keyframes vlucht-in { from { opacity:0; transform:scale(.75); } to { opacity:1; transform:scale(1); } }
+@media(max-width:600px) { .screen.vlucht-game .controls button { flex-basis:42%; } .screen.vlucht-game .hud { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(prefers-reduced-motion:reduce) { .vlucht-einde { animation:none; } }

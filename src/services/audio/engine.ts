@@ -136,6 +136,18 @@ export class AudioEngine {
     });
   }
 
+  /** Korte, begrensde spelgeluiden; volgen mute en de master-gain. */
+  playVluchtEffect(id: string): void {
+    const ac = this.ac, master = this.master;
+    if (!ac || !master || this.muted) return;
+    const tones: Record<string, number[]> = {adrenaline:[440,660,990],rookbom:[180,120,75],wegversperring:[330,330,220],sirene:[650,950,650],escaped:[660,880,1320],busted:[440,220,110]};
+    (tones[id] ?? []).forEach((f,i)=>{
+      const o=ac.createOscillator(), g=ac.createGain(), start=ac.currentTime+i*.12;
+      o.type='triangle'; o.frequency.value=f; g.gain.value=.08;
+      o.connect(g); g.connect(master); o.start(start); o.stop(start+.15);
+    });
+  }
+
   /** ⏭: volgende nummer binnen de set; geeft de radionaam (v1: nextTrack + showRadio). */
   nextTrack(): string {
     if (this.set.length === 0) return '';

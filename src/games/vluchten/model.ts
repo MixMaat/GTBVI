@@ -31,6 +31,8 @@ export interface ActiefEffect {
 export interface VluchtenStatus {
   fase: Fase;
   gear: number; cooldown: number; policeCooldown: number; filteredPower: number; gradeOffset: number; strongTime: number;
+  powerWindow: { power: number; seconds: number }[];
+  powerSum: number; cadenceSum: number; usedPowerUps: number; starsLost: number; effectSerial: number; lastEffect: Hulpmiddel | null;
   elapsed: number;
   chaseElapsed: number;
   distanceM: number;
@@ -66,7 +68,7 @@ export interface StapResultaat {
 
 export function nieuweStatus(): VluchtenStatus {
   return {
-    fase: 'op-de-vlucht', gear: 12, cooldown: 0, policeCooldown: 0, filteredPower: 0, gradeOffset: 0, strongTime: 0, elapsed: 0, chaseElapsed: 0, distanceM: 0, gapM: VLUCHTEN_CONFIG.startGapM,
+    powerWindow: [], powerSum: 0, cadenceSum: 0, usedPowerUps: 0, starsLost: 0, effectSerial: 0, lastEffect: null, fase: 'op-de-vlucht', gear: 12, cooldown: 0, policeCooldown: 0, filteredPower: 0, gradeOffset: 0, strongTime: 0, elapsed: 0, chaseElapsed: 0, distanceM: 0, gapM: VLUCHTEN_CONFIG.startGapM,
     stars: 0, starProgress: 0, energy: VLUCHTEN_CONFIG.energy.start, policeEnergy: 0,
     playerSpeedKmh: 0, policeSpeedKmh: 0, power: 0, cadence: 0, activeEffects: [],
     message: 'Je bent op de vlucht! De politie is nog niet onderweg.', messageRemaining: 5,
@@ -90,6 +92,8 @@ export function activeerHulpmiddel(s: VluchtenStatus, id: Hulpmiddel): boolean {
   if ((player ? s.energy : s.policeEnergy) < 50 || (player ? s.cooldown : s.policeCooldown) > 0) return false;
   if (player) s.energy -= 50; else s.policeEnergy -= 50;
   s.activeEffects.push({id, resterend: 15});
+  if (player) s.usedPowerUps++;
+  s.effectSerial++; s.lastEffect = id;
   s.message = `${naamHulpmiddel(id)} ingezet!`; s.messageRemaining = 3;
   return true;
 }
@@ -134,10 +138,19 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   if ((status.fase === 'gepakt' || status.fase === 'ontsnapt') || dt === 0) return { events, done: status.fase === 'gepakt' || status.fase === 'ontsnapt' };
 
   status.elapsed += dt;
-  status.power = Math.max(0, input.power ?? 0);
-  status.cadence = Math.max(0, input.cadence ?? 0);
+  status.power = Math.max(0, Number.isFinite(input.power) ? input.power! : 0);
+  status.cadence = Math.max(0, Number.isFinite(input.cadence) ? input.cadence! : 0);
   status.playerSpeedKmh = snelheidKmh(input, settings.ftp);
-  status.filteredPower += (status.power-status.filteredPower)*Math.min(1,dt/3);
+  status.powerSum += status.power * dt; status.cadenceSum += status.cadence * dt;
+  status.powerWindow.push({power: status.power, seconds: dt});
+  let windowTime = status.powerWindow.reduce((sum, e) => sum + e.seconds, 0);
+  while (windowTime > 3 + 1e-9) {
+    const first = status.powerWindow[0]!;
+    const trim = Math.min(first.seconds, windowTime - 3);
+    first.seconds -= trim; windowTime -= trim;
+    if (first.seconds < 1e-9) status.powerWindow.shift();
+  }
+  status.filteredPower = status.powerWindow.reduce((sum,e)=>sum+e.power*e.seconds,0)/windowTime;
   status.maxPower = Math.max(status.maxPower, status.power);
   if (status.messageRemaining > 0) status.messageRemaining = Math.max(0, status.messageRemaining - dt);
 
@@ -208,7 +221,7 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   }
 
   status.strongTime = ratio >= 1.1 ? status.strongTime + dt : 0;
-  if (status.strongTime >= 30 && status.stars > 1) { status.stars--; status.starProgress=0; status.strongTime=0; events.push({kind:'ster',sterren:status.stars}); }
+  if (status.strongTime >= 30 && status.stars > 1) { status.stars--; status.starsLost++; status.starProgress=0; status.strongTime=0; events.push({kind:'ster',sterren:status.stars}); }
   status.policeSpeedKmh = policeSpeed;
   status.gapM = Math.min(VLUCHTEN_CONFIG.maxGapM,status.gapM+(status.playerSpeedKmh-policeSpeed)/3.6*dt);
   status.policeNear = Math.max(0,Math.min(1,1-status.gapM/VLUCHTEN_CONFIG.maxGapM));

@@ -11,3 +11,23 @@ describe('Vluchten',()=>{
  it('ontsnappen na gekozen duur',()=>{const s=nieuweStatus();for(let i=0;i<660;i++)stap(s,.5,input,{...settings,duur:300});expect(s.fase).toBe('ontsnapt');});
  it('gepakt bij inhalen',()=>{const s=nieuweStatus();s.fase='achtervolging';s.gapM=.01;s.stars=6;expect(stap(s,.5,{...input,power:100},settings).done).toBe(true);expect(s.fase).toBe('gepakt');});
 });
+
+describe('Vluchten statistieken en vermogensvenster',()=>{
+ it('gebruikt exact de laatste drie seconden',()=>{
+  const s=nieuweStatus();
+  for(let i=0;i<6;i++)stap(s,.5,{...input,power:100},settings);
+  for(let i=0;i<2;i++)stap(s,.5,{...input,power:400},settings);
+  expect(s.filteredPower).toBeCloseTo(200);
+  for(let i=0;i<4;i++)stap(s,.5,{...input,power:400},settings);
+  expect(s.filteredPower).toBeCloseTo(400);
+  expect(s.powerSum/s.elapsed).toBeCloseTo(250);
+  expect(s.cadenceSum/s.elapsed).toBeCloseTo(90);
+ });
+ it('telt alleen succesvolle eigen power-ups',()=>{
+  const s=nieuweStatus();s.fase='achtervolging';s.energy=50;s.policeEnergy=50;
+  expect(activeerHulpmiddel(s,'rookbom')).toBe(true);
+  expect(activeerHulpmiddel(s,'adrenaline')).toBe(false);
+  expect(activeerHulpmiddel(s,'sirene')).toBe(true);
+  expect(s.usedPowerUps).toBe(1);expect(s.effectSerial).toBe(2);
+ });
+});

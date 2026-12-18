@@ -78,6 +78,7 @@ interface Summary {
   readonly result: GameResult;
   readonly completed: boolean;
   saved?: string;
+  record?: boolean;
 }
 
 const LABELS: Record<string, string> = {
@@ -519,7 +520,7 @@ export function createApp(opts: AppOptions): App {
   const gameScreen = (module: GameModule): Screen<void> => ({
     id: `game:${module.meta.id}`,
     mount() {
-      const s = el('section', 'screen game');
+      const s = el('section', module.meta.id === 'vluchten' ? 'screen game vlucht-game' : 'screen game');
       s.dataset.spel = module.meta.id;
       const back = el('button', undefined, '← Terug');
       back.addEventListener('click', () => void router.pop());
@@ -647,6 +648,14 @@ export function createApp(opts: AppOptions): App {
         const kop8 = el('div', 'ftp-res-groot');
         kop8.append(el('div', 'ftp-res-lbl', 'SPRINT 8'), el('div', 'ftp-res-waarde', '$' + s8Score.toLocaleString('de-DE')), el('div', 'ftp-res-lbl', s8Titel));
         s.insertBefore(kop8, s.firstChild);
+      }
+      if (sum.result.gameId === 'vluchten' && sum.completed) {
+        const escaped = sum.result.metrics.find(m=>m.name==='uitkomst')?.unit==='ESCAPED';
+        const banner = el('div', `vlucht-einde ${escaped?'escaped':'busted'}`, escaped?'ESCAPED!':'BUSTED!');
+        if (sum.record && sum.saved.startsWith('Opgeslagen')) banner.append(el('small',undefined,'NIEUW PERSOONLIJK RECORD'));
+        s.prepend(banner);
+        audio.playVluchtEffect(escaped?'escaped':'busted');
+        if (escaped) celebrate('ESCAPED!', 'big');
       }
       const ftpGroot = sum.result.metrics.find((m) => m.name === 'FTP')?.value;
       if (ftpGroot !== undefined && sum.result.gameId === 'ftp-test') {
@@ -827,6 +836,7 @@ export function createApp(opts: AppOptions): App {
       return;
     }
     session = makeSession();
+    lastVluchtEffect = 0;
     rideStartedAt = clock.now();
     rideId = `ride-${rideStartedAt}`;
     pauseReason = null;
@@ -930,6 +940,14 @@ export function createApp(opts: AppOptions): App {
   async function persist(sum: Summary): Promise<void> {
     if (!rides || !activeProfile) { sum.saved = 'Niet opgeslagen: geen profiel of opslag'; return; }
     try {
+      if (sum.result.gameId === 'vluchten' && sum.completed) {
+        const metric = (name: string) => sum.result.metrics.find(m=>m.name===name);
+        const previous = await listRides(rides, activeProfile.id);
+        const comparable = previous.filter(r=>r.gameId==='vluchten' && r.status==='afgemaakt' && r.id!==rideId &&
+          r.metrics.find(m=>m.name==='spelvariant')?.value===metric('spelvariant')?.value &&
+          r.metrics.find(m=>m.name==='moeilijkheid')?.unit===metric('moeilijkheid')?.unit);
+        sum.record = (metric('score')?.value ?? 0) > Math.max(-1,...comparable.map(r=>r.metrics.find(m=>m.name==='score')?.value ?? 0));
+      }
       const out = await saveRide(rides, { sessionId: rideId || `ride-${sum.result.startedAt}`, profileId: activeProfile.id, title: sum.title, result: sum.result, completed: sum.completed, settings: {}, routeId: activeRouteId ?? undefined });
       sum.saved = out.saved ? `Opgeslagen (${out.status})` : `Niet opgeslagen: ${out.reason}`;
     } catch (e) {
@@ -1029,6 +1047,7 @@ export function createApp(opts: AppOptions): App {
     countdownEl.replaceChildren(...Array.from(text, (c) => el('span', text === 'START!' ? 'cstart' : 'GTB'.includes(c) ? 'cgtb' : 'civ', c)));
   }
 
+  let lastVluchtEffect = 0;
   function loopTick(): void {
     if (shuttingDown) return;
     // Simulator: meting elke 0,5 s verversen, anders wordt die na 2 s als verouderd beschouwd
@@ -1042,7 +1061,7 @@ export function createApp(opts: AppOptions): App {
       // is 720x440 voor een scherper beeld; schaal de tekencontext zodat de
       // volledige scène (inclusief fietser en dialoog) zichtbaar blijft.
       if (ctx && activeGame?.meta.id === 'vluchten' && gameCanvas) {
-        ctx.setTransform(gameCanvas.width / 360, 0, 0, gameCanvas.height / 240, 0, 0);
+        ctx.setTransform(gameCanvas.width / 720, 0, 0, gameCanvas.height / 440, 0, 0);
       } else if (ctx) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
       }
@@ -1059,6 +1078,14 @@ export function createApp(opts: AppOptions): App {
 
     // Audio: intensiteit uit de rit (v1: MI). Alleen Free Ride heeft deze mapping; andere spellen krijgen een vaste waarde.
     if (session.state === 'running' || session.state === 'paused') {
+      if (activeGame?.meta.id === 'vluchten' && session.state === 'running') {
+        const fields = session.hud()?.fields ?? [];
+        const serial = Number(fields.find(f=>f.key==='_effectSerial')?.value ?? 0);
+        if (serial > lastVluchtEffect) {
+          lastVluchtEffect = serial;
+          audio.playVluchtEffect(String(fields.find(f=>f.key==='_effectName')?.value));
+        }
+      }
       audio.frame({ intensity: audioIntensity(), ambient: true, police: hudNumber('_polNear'), now: clock.now() / 1000 });
     }
     // Beleid-spellen: voltooiing meldt het spel via het interne kanaal _done (zoals de routemodule).

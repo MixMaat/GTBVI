@@ -82,6 +82,8 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
       rc.rect(82 + i * 27, 278, 14, 31, '#ff386f');
       rc.line?.(82 + i * 27, 278, 96 + i * 27, 309, '#fff', 3);
     }
+    rc.circle(82,274,5,Math.floor(s.elapsed*2)%2?'#ffdb50':'#a04010');
+    rc.circle(177,274,5,Math.floor(s.elapsed*2)%2?'#a04010':'#ffdb50');
     rc.text('WEGVERSPERRING', 70, 265);
   }
 
@@ -100,11 +102,14 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
 
   // Rookwolk achter de vluchter.
   if (s.smokeRemaining > 0) {
-    for (let i = 0; i < 9; i++) rc.circle(245 + i * 17, 332 - (i % 3) * 15, 17 + (i % 3) * 5, i % 2 ? '#777184' : '#a9a0b7');
+    for (let i = 0; i < 9; i++) rc.circle(245 + (i * 17 + s.elapsed * 24) % 160, 332 - (i % 3) * 15 - Math.sin(s.elapsed*3+i)*12, 17 + (i % 3) * 5, i % 2 ? '#777184' : '#a9a0b7');
   }
   // Windstrepen en speler.
   if (s.activeEffects.some((e) => e.id === 'adrenaline')) {
-    for (let i = 0; i < 6; i++) rc.line?.(35, 285 + i * 17, 135 + (i % 2) * 20, 285 + i * 17, '#ffe066', 3);
+    for (let i = 0; i < 9; i++) rc.line?.(15+(s.elapsed*160+i*37)%120, 235 + i * 17, 135 + (s.elapsed*160+i*37)%120, 235 + i * 17, '#ffe066', 3);
+  }
+  if (s.activeEffects.some(e=>e.id==='adrenaline')) {
+    rc.line?.(195,275,225,250,'#fff5a0',5); rc.line?.(225,250,211,284,'#fff5a0',5); rc.line?.(211,284,245,268,'#fff5a0',5);
   }
   // De vluchter staat op de voorgrond, groot genoeg om ook op mobiel direct zichtbaar te zijn.
   fiets(rc, 220, 382, 1.65, '#ff8a3d');
@@ -120,6 +125,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   txt(`VOORSPRONG  ${Math.max(0, Math.round(s.gapM))} m`, 34, 68);
   rc.rect(490, 31, 190, 12, '#30213e');
   rc.rect(490, 31, 190 * Math.max(0, Math.min(1, s.energy / 100)), 12, s.energy < 25 ? '#ff386f' : '#48e4a0');
+  rc.rect(584,30,2,14,'#fff');
   txt(`ENERGIE ${Math.round(s.energy)}%`, 490, 66);
 
   if (s.messageRemaining > 0 || s.fase === 'gepakt') {
