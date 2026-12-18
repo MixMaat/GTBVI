@@ -149,6 +149,7 @@ export function createApp(opts: AppOptions): App {
   let draftInfo: RideDraft | null = null;
   let rideId = '';
   let rideStartedAt = 0;
+  const celebrations = new Map<HTMLDivElement, ReturnType<typeof setTimeout>>();
   let countdownAt = 0;
   let countdownEl: HTMLDivElement | null = null;
   let pauseReason: 'gebruiker' | 'achtergrond' | 'trainer' | null = null;
@@ -745,6 +746,7 @@ export function createApp(opts: AppOptions): App {
 
   // ---------- spelverloop ----------
   async function openGame(module: GameModule): Promise<void> {
+    clearCelebrations();
     countdownEl?.remove(); countdownEl = null;
     activeView?.dispose(); activeView = null; activeRouteId = null;
     activeGame = module;
@@ -781,6 +783,8 @@ export function createApp(opts: AppOptions): App {
    * De trainerverbinding blijft bewust bestaan (die hoort bij de app, niet bij het spel).
    */
   function ruimSpelOp(): void {
+    clearCelebrations();
+    countdownEl?.remove(); countdownEl = null;
     activeView?.dispose(); activeView = null; activeRouteId = null;
     audio.stopMusic();
     audio.frame({ intensity: 0, ambient: false, police: 0, now: clock.now() / 1000 });
@@ -889,6 +893,7 @@ export function createApp(opts: AppOptions): App {
    */
   function abortRide(reason: 'user' | 'disconnect'): void {
     if (!session.isActive) return;
+    clearCelebrations();
     sessieAfgebroken = true;
     session.finish(reason);
     audio.stopMusic();
@@ -1088,6 +1093,14 @@ export function createApp(opts: AppOptions): App {
 
   /** Viering van een voltooide FTP-test (v1 celebrate('finish'): confetti-uitbarstingen met een banner). */
   /** Viering (v1 celebrate): small = gewonnen sprint, finish = FTP-test, big = Sprint 8 voltooid. */
+  function clearCelebrations(): void {
+    for (const [layer, timer] of celebrations) {
+      clearTimeout(timer);
+      layer.remove();
+    }
+    celebrations.clear();
+  }
+
   function celebrate(txt: string, niveau: 'small' | 'finish' | 'big' = 'finish'): void {
     const cfg = { small: { bursts: 2, per: 16, dur: 1.8 }, finish: { bursts: 4, per: 28, dur: 3.4 }, big: { bursts: 7, per: 36, dur: 5 } }[niveau];
     const emoji: string[] = ['🎉','🎊','🥳','✨','🎆','⭐','🔥','💥','🏆','😄','🙌'];
@@ -1105,7 +1118,10 @@ export function createApp(opts: AppOptions): App {
       }
     }
     document.body.append(laag);
-    setTimeout(() => laag.remove(), cfg.dur * 1000);
+    celebrations.set(laag, setTimeout(() => {
+      laag.remove();
+      celebrations.delete(laag);
+    }, cfg.dur * 1000));
   }
 
   /** v1 MI voor Free Ride: .2 + .4*min(1, P/max(100,FTP)) + .02*max(0,helling). Bronnen: HUD en profiel. */
@@ -1200,6 +1216,8 @@ export function createApp(opts: AppOptions): App {
     shutdown() {
       if (shuttingDown) return;
       shuttingDown = true;
+      clearCelebrations();
+      countdownEl?.remove(); countdownEl = null;
       if (timer !== null) clearInterval(timer);
       document.removeEventListener('visibilitychange', onHidden);
       offLoss();
