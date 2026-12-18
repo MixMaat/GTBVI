@@ -35,10 +35,12 @@ describe('FTP-test in de app', () => {
   it('start met een ERG-doel van 100 W', async () => {
     const { clock, sim } = await setup();
     btn('FTP-TEST')!.click();
+  await waitUntil(() => !!btn('ALLEEN SPELEN'));
+  btn('ALLEEN SPELEN')!.click();
     await waitUntil(() => !!btn('▶ Start') || app!.session.state === 'countdown');
     if (btn('▶ Start')) btn('▶ Start')!.click();
     await waitUntil(() => app!.session.state === 'countdown');
-    clock.advance(3000); app!.loopTick();
+    clock.advance(6000); app!.loopTick();
     await waitUntil(() => app!.session.state === 'running');
     sim.emit({ power: 100, cadence: 90 });
     expect(sim.commands.some((c) => c.type === 'erg' && c.value === 100)).toBe(true);
@@ -47,10 +49,12 @@ describe('FTP-test in de app', () => {
   it('geen pauzeknop tijdens de FTP-test', async () => {
     const { clock, sim } = await setup();
     btn('FTP-TEST')!.click();
+  await waitUntil(() => !!btn('ALLEEN SPELEN'));
+  btn('ALLEEN SPELEN')!.click();
     await waitUntil(() => !!btn('▶ Start') || app!.session.state === 'countdown');
     if (btn('▶ Start')) btn('▶ Start')!.click();
     await waitUntil(() => app!.session.state === 'countdown');
-    clock.advance(3000); app!.loopTick();
+    clock.advance(6000); app!.loopTick();
     await waitUntil(() => app!.session.state === 'running');
     sim.emit({ power: 100, cadence: 90 });
     expect(document.querySelector<HTMLButtonElement>('.screen.game .pause-toggle')?.hidden).toBe(true);
@@ -59,10 +63,12 @@ describe('FTP-test in de app', () => {
   it('afbreken slaat geen FTP-resultaat op', async () => {
     const { clock, sim } = await setup();
     btn('FTP-TEST')!.click();
+  await waitUntil(() => !!btn('ALLEEN SPELEN'));
+  btn('ALLEEN SPELEN')!.click();
     await waitUntil(() => !!btn('▶ Start') || app!.session.state === 'countdown');
     if (btn('▶ Start')) btn('▶ Start')!.click();
     await waitUntil(() => app!.session.state === 'countdown');
-    clock.advance(3000); app!.loopTick();
+    clock.advance(6000); app!.loopTick();
     await waitUntil(() => app!.session.state === 'running');
     for (let i = 0; i < 70; i++) { sim.emit({ power: 150, cadence: 90 }); clock.advance(1000); app!.loopTick(); }
     [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Afbreken'))!.click();

@@ -41,6 +41,8 @@ describe('Sprint 8 in de app', () => {
     await setup();
     expect(btn('SPRINT 8')).toBeDefined();
     btn('SPRINT 8')!.click();
+  await waitUntil(() => !!btn('ALLEEN SPELEN'));
+  btn('ALLEEN SPELEN')!.click();
     await waitUntil(() => !!document.querySelector('.sprint8-view'));
     expect(btn('▶ START')).toBeDefined();
     expect(document.querySelector('.s8-kaart')?.textContent).toContain('Welkom in Vice City');
@@ -49,10 +51,12 @@ describe('Sprint 8 in de app', () => {
   it('start met START en loopt door tot running; achtergrond breekt af zonder opslag', async () => {
     const { clock, sim } = await setup();
     btn('SPRINT 8')!.click();
+  await waitUntil(() => !!btn('ALLEEN SPELEN'));
+  btn('ALLEEN SPELEN')!.click();
     await waitUntil(() => !!btn('▶ START'));
     btn('▶ START')!.click();
     await waitUntil(() => app!.session.state === 'countdown');
-    clock.advance(3000); app!.loopTick();
+    clock.advance(6000); app!.loopTick();
     await waitUntil(() => app!.session.state === 'running');
     sim.emit({ power: 100, cadence: 90 });
     zetZichtbaarheid('hidden');
@@ -65,6 +69,8 @@ describe('Sprint 8 in de app', () => {
   it('geen pauzeknop in Sprint 8', async () => {
     await setup();
     btn('SPRINT 8')!.click();
+  await waitUntil(() => !!btn('ALLEEN SPELEN'));
+  btn('ALLEEN SPELEN')!.click();
     await waitUntil(() => !!btn('▶ START'));
     btn('▶ START')!.click();
     await waitUntil(() => app!.session.state === 'countdown');

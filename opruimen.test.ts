@@ -51,7 +51,7 @@ function geenResten(audio: AudioEngine): void {
 async function startEnVerlaat(clock: ManualClock, sim: SimulatorAdapter, audio: AudioEngine, start: () => void | Promise<void>): Promise<void> {
   await start();
   await waitUntil(() => app!.session.state === 'countdown');
-  clock.advance(3000); app!.loopTick();
+  clock.advance(6000); app!.loopTick();
   await waitUntil(() => app!.session.state === 'running');
   for (let i = 0; i < 3; i++) { sim.emit({ power: 180, cadence: 85 }); clock.advance(1000); app!.loopTick(); }
   expect(audio.isMusicPlaying).toBe(true);
@@ -78,6 +78,8 @@ describe('opruimcontract per spel', () => {
   it('ROUTE RIJDEN: na verlaten zijn het ritbeeld, de minimap en het geluid opgeruimd', async () => {
     const { clock, sim, audio } = await setup();
     btn('ROUTE RIJDEN')!.click();
+    await waitUntil(() => !!btn('ALLEEN RIJDEN'));
+    btn('ALLEEN RIJDEN')!.click();
     await waitUntil(() => document.querySelectorAll('.route-kaart').length > 0);
     (document.querySelectorAll('.route-kaart')[0] as HTMLButtonElement).click();
     await waitUntil(() => !!btn('RIJD DEZE ROUTE'));

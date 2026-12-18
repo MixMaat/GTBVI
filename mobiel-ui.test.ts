@@ -37,6 +37,8 @@ describe('routekiezer', () => {
   it('heeft een Terug-knop die naar het startscherm gaat', async () => {
     await setup();
     btn('ROUTE RIJDEN')!.click();
+    await waitUntil(() => !!btn('ALLEEN RIJDEN'));
+    btn('ALLEEN RIJDEN')!.click();
     await waitUntil(() => kaarten().length > 0);
     const terug = btn('← Terug');
     expect(terug).toBeDefined();
@@ -57,6 +59,8 @@ describe('verwijderen van een route: bevestiging', () => {
     await setup();
     const id = await metGpxRoute();
     btn('ROUTE RIJDEN')!.click();
+    await waitUntil(() => !!btn('ALLEEN RIJDEN'));
+    btn('ALLEEN RIJDEN')!.click();
     await waitUntil(() => kaarten().some((k) => k.textContent!.includes('Geïmporteerd uit GPX')));
     kaarten().find((k) => k.textContent!.includes('Geïmporteerd uit GPX'))!.click();
     await waitUntil(() => !!btn('VERWIJDER ROUTE'));
@@ -70,6 +74,8 @@ describe('verwijderen van een route: bevestiging', () => {
     await setup();
     const id = await metGpxRoute();
     btn('ROUTE RIJDEN')!.click();
+    await waitUntil(() => !!btn('ALLEEN RIJDEN'));
+    btn('ALLEEN RIJDEN')!.click();
     await waitUntil(() => kaarten().some((k) => k.textContent!.includes('Geïmporteerd uit GPX')));
     kaarten().find((k) => k.textContent!.includes('Geïmporteerd uit GPX'))!.click();
     await waitUntil(() => !!btn('VERWIJDER ROUTE'));
@@ -88,7 +94,7 @@ describe('actief ritscherm: navigatie onderaan, geen Logboek', () => {
     await waitUntil(() => !!btn('▶ Start'));
     btn('▶ Start')!.click();
     await waitUntil(() => app!.session.state === 'countdown');
-    clock.advance(3000); app!.loopTick();
+    clock.advance(6000); app!.loopTick();
     await waitUntil(() => app!.session.state === 'running');
     sim.emit({ power: 150, cadence: 85 });
     // Free Ride heeft geen rv-view: de navigatie-eis geldt voor ROUTE RIJDEN (zie route-test); hier controleren we alleen de knoppen
@@ -103,7 +109,7 @@ describe('bevestigingsdialoog Rit beëindigen', () => {
     await waitUntil(() => !!btn('▶ Start'));
     btn('▶ Start')!.click();
     await waitUntil(() => app!.session.state === 'countdown');
-    clock.advance(3000); app!.loopTick();
+    clock.advance(6000); app!.loopTick();
     await waitUntil(() => app!.session.state === 'running');
     sim.emit({ power: 150, cadence: 85 });
     btn('← Terug')!.click();

@@ -35,7 +35,7 @@ describe('politiesirene in de app', () => {
     btn('FREE RIDE')!.click(); await waitUntil(() => !!btn('▶ Start'));
     btn('▶ Start')!.click();
     await waitUntil(() => app!.session.state === 'countdown');
-    clock.advance(3000); app.loopTick();
+    clock.advance(6000); app.loopTick();
     await waitUntil(() => app!.session.state === 'running');
     return { app, clock, sim, ctx, audio };
   }

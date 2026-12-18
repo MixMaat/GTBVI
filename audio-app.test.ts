@@ -34,7 +34,7 @@ async function startRide(app: App, clock: ManualClock) {
   btn('FREE RIDE')!.click(); await waitUntil(() => !!btn('▶ Start'));
   btn('▶ Start')!.click();
   await waitUntil(() => app.session.state === 'countdown');   // de aftelling start na de (async) overgang
-  clock.advance(3000); app.loopTick();
+  clock.advance(6000); app.loopTick();
   await waitUntil(() => app.session.state === 'running');
 }
 

@@ -57,7 +57,7 @@ describe('ritcyclus met pauzeren, hervatten en afbreken', () => {
   async function startRide(seconds = 4) {
     btn('FREE RIDE')!.click(); await wait();
     btn('▶ Start')!.click(); await wait();
-    clock.advance(3000); app.loopTick();
+    clock.advance(6000); app.loopTick();
     for (let i = 0; i < seconds; i++) { sim.emit({ power: 200, cadence: 90 }); clock.advance(1000); app.loopTick(); }
   }
 
@@ -196,7 +196,7 @@ describe('Wake Lock tijdens een rit (B2)', () => {
     await wait(); await wait();
     btn('FREE RIDE')!.click(); await wait();
     btn('▶ Start')!.click(); await wait();
-    clock.advance(3000); app.loopTick();
+    clock.advance(6000); app.loopTick();
   }
 
   afterEach(() => { app.shutdown(); db.close(); });
