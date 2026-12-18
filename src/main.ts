@@ -21,7 +21,7 @@ if (!root) throw new Error('#app ontbreekt');
 import { LogBuffer } from './services/logbuffer';
 // Eén logboek voor alle meldingen (ook van de Bluetooth-laag), zodat "Kopieer logboek" alles bevat.
 const logBuf = new LogBuffer(300);
-const useFtms = new URLSearchParams(location.search).get('adapter') === 'ftms';
+const useFtms = !(import.meta.env.DEV && new URLSearchParams(location.search).get('adapter') === 'simulator');
 const adapter = useFtms
   ? new FtmsAdapter({ ble: new WebBluetoothLayer(), clock: systemClock, log: (l, m) => { logBuf.push(l, m); if (l !== 'info') console.warn('[ftms]', m); } })
   : new SimulatorAdapter();

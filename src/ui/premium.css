@@ -1,0 +1,40 @@
+/* Menu-only GTB design system. Game canvases and controls are not targeted. */
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.summary,.routes,.route-detail) { box-sizing:border-box; justify-content:flex-start; overflow-y:auto; overflow-x:hidden; gap:14px; padding: max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); background:radial-gradient(ellipse at 80% 0,#32134c 0,transparent 55%),linear-gradient(145deg,#090518,#180925 65%,#080510); animation:premium-enter .2s ease-out; }
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.summary,.routes,.route-detail) > * { flex-shrink:0; max-width:100%; box-sizing:border-box; }
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.summary,.routes,.route-detail) h2 { font:400 clamp(22px,4vw,34px)/1.2 Bungee,system-ui,sans-serif; letter-spacing:1px; color:#00f0ff; }
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.summary,.routes,.route-detail) :is(p,label,small,td) { font-family:system-ui,sans-serif; font-size:16px; line-height:1.45; letter-spacing:0; }
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.summary,.routes,.route-detail) button { min-height:56px; max-width:100%; min-width:0; padding:12px 16px; font-size:clamp(14px,2.4vw,17px); letter-spacing:.5px; transform:none; border-radius:9px; white-space:normal; overflow-wrap:anywhere; transition:background .15s,box-shadow .15s; touch-action:manipulation; }
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.summary,.routes,.route-detail) button:active:not(:disabled) { background:#173a4a; box-shadow:0 0 20px #00e5ff88; }
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.summary,.routes,.route-detail) :is(input,select) { min-height:52px; font:16px system-ui,sans-serif; border-radius:7px; max-width:100%; }
+.screen.gtb-home::before { animation:none; opacity:.2; }
+.screen.gtb-home .gtb-title-art { animation:premium-logo 6s ease-in-out infinite; max-height:27dvh; }
+.screen.gtb-home .gtb-utility { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:min(100%,760px); gap:8px; }
+.screen.gtb-home .gtb-utility-button { min-height:64px; margin:0; padding:8px; }
+.screen.gtb-home .gtb-game-grid { width:min(100%,900px); }
+.screen.gtb-home .gtb-game-card { min-height:130px; }
+.screen.settings .trainer { display:grid; gap:10px; width:min(100%,680px); padding:14px; border:1px solid #00e5ff66; border-radius:12px; background:#100b24; }
+.screen.settings .trainer .row { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+.screen.settings > button { width:min(100%,540px); }
+.gtb-dashboard { width:min(100%,1000px); text-align:left; }
+.gtb-tabs,.gtb-filters,.gtb-totals,.gtb-charts { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); margin-bottom:16px; }
+.gtb-tabs { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.screen.history .gtb-tabs button { margin:0; padding:8px 4px; }
+.gtb-tabs button[aria-pressed=true] { color:#ffe066; border-color:#ffe066; box-shadow:0 0 14px #ffe06644; }
+.gtb-filters label { display:grid; gap:4px; color:#e6d8f5; }
+.gtb-filters select { width:100%; margin:0; }
+.gtb-totals > div,.gtb-chart { background:#120d26; border:1px solid #00e5ff66; border-radius:12px; padding:14px; min-width:0; }
+.gtb-totals strong,.gtb-chart strong { display:block; font:400 23px Bungee,system-ui,sans-serif; color:#ffe066; }
+.gtb-totals span { color:#e6d8f5; font:16px system-ui,sans-serif; }
+.gtb-charts { grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); }
+.gtb-chart h3 { font-size:16px; letter-spacing:0; color:#00f0ff; }
+.gtb-chart svg { width:100%; display:block; font-family:system-ui,sans-serif; }
+.gtb-chart-readout { color:#ffe066!important; }
+.screen.history .rides { width:100%; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); }
+.screen.history .ride-row { display:flex; gap:12px; align-items:center; margin:0; border:1px solid #00e5ff88; background:#120d26; box-shadow:none; }
+.ride-row img { width:72px; height:72px; object-fit:cover; border-radius:8px; }
+.ride-row span { display:block; font:15px/1.5 system-ui,sans-serif; }
+.ride-row strong { color:#ffe066; font:700 16px Orbitron,system-ui,sans-serif; }
+@keyframes premium-enter { from {opacity:.5;transform:translateY(4px)} to {opacity:1;transform:none} }
+@keyframes premium-logo { 0%,100% {transform:scale(1);filter:drop-shadow(0 0 5px #ff2e9755)} 50% {transform:scale(1.02);filter:drop-shadow(0 0 12px #00e5ff66)} }
+@media (orientation:landscape) and (max-height:550px) { .screen.gtb-home .gtb-title-art {max-height:20dvh} .screen.gtb-home .gtb-game-card {min-height:100px} .screen.gtb-home .gtb-game-grid {grid-template-columns:repeat(4,minmax(0,1fr))} .screen.gtb-home .gtb-game-icon {width:64px} }
+@media (prefers-reduced-motion:reduce) { .screen,.screen.gtb-home .gtb-title-art {animation:none!important} }

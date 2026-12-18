@@ -9,6 +9,8 @@
 //   afgebroken - bewust afgebroken (opgeslagen als afgebroken, mits >= 10 s)
 // Een tijdelijke Bluetooth-onderbreking of het verbergen van de pagina wist nooit de ritgegevens.
 import './ui/v1-stijl.css';
+import './ui/premium.css';
+import { historyDashboard } from './ui/history-dashboard';
 import { Router, type Screen } from './core/router';
 import { Overlays } from './core/overlays';
 import { GameSession } from './core/session';
@@ -221,6 +223,7 @@ export function createApp(opts: AppOptions): App {
         profileBar.append(profileButton);
       }
       page.append(profileBar);
+      page.append(el('p', 'gtb-connection', `Trainer: ${device.connection}`));
       if (draftInfo && draftInfo.profileId === activeProfile?.id) page.append(draftBlock(draftInfo));
 
       page.append(el('h2', 'gtb-section-title', 'KIES JE SPEL'));
@@ -345,7 +348,10 @@ export function createApp(opts: AppOptions): App {
     mount() {
       const page = el('section', 'screen settings');
       page.append(el('h2', undefined, 'INSTELLINGEN'));
-      page.append(trainerPanel());
+      page.append(el('h3', undefined, 'TRAINER & SENSOREN'), trainerPanel());
+      const profile = el('button', undefined, 'PROFIEL BEHEREN'); profile.addEventListener('click', () => void router.push(profileScreen, undefined)); page.append(profile);
+      const history = el('button', undefined, 'HISTORIE & STATISTIEKEN'); history.addEventListener('click', () => void router.push(historyScreen, undefined)); page.append(history);
+      const mute = el('button', undefined, audio.isMuted ? 'GELUID AAN' : 'GELUID UIT'); mute.addEventListener('click', () => { audio.setMuted(!audio.isMuted); mute.textContent = audio.isMuted ? 'GELUID AAN' : 'GELUID UIT'; }); page.append(mute);
       const log = el('button', undefined, 'LOGBOEK KOPIËREN');
       log.addEventListener('click', () => void copyLog()); page.append(log);
       const back = el('button', undefined, '← TERUG');
@@ -544,6 +550,16 @@ export function createApp(opts: AppOptions): App {
         b.addEventListener('click', () => session.control(c.action));
         controls.appendChild(b);
       }
+      if (module.meta.id === 'vluchten') {
+        const gearRow = el('div', 'rv-balk vlucht-gear');
+        const down = controls.querySelector<HTMLButtonElement>('[data-action="gear-1"]');
+        const up = controls.querySelector<HTMLButtonElement>('[data-action="gear+1"]');
+        if (down && up) {
+          down.setAttribute('aria-label', 'Lagere versnelling'); up.setAttribute('aria-label', 'Hogere versnelling');
+          gearRow.append(down, el('span', 'rv-gbox', 'G 12'), up);
+          controls.prepend(gearRow);
+        }
+      }
       pauseEl = el('div', 'pause-panel');
       pauseEl.hidden = true;
       hudEl = el('div', 'hud');
@@ -712,27 +728,20 @@ export function createApp(opts: AppOptions): App {
 
   // ---------- ritgeschiedenis ----------
   const fmtDur = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  const distOf = (r: RideRecord): number => r.metrics.find((m) => m.name === 'afstand')?.value ?? 0;
 
   const historyScreen: Screen<void> = {
     id: 'historie',
     mount() {
       const s = el('section', 'screen history');
       s.append(el('h2', undefined, 'RITGESCHIEDENIS'));
-      const list = el('div', 'rides');
-      s.append(list);
-      const back = el('button', undefined, '← Terug');
-      back.addEventListener('click', () => void router.pop());
-      s.append(back);
+      const back = el('button', 'gtb-back', '← Terug');
+      back.addEventListener('click', () => void router.pop()); s.append(back);
+      const content = el('div', 'gtb-dashboard'); s.append(content);
       void (async () => {
-        if (!rides || !activeProfile) { list.append(el('p', undefined, 'Maak eerst een profiel aan.')); return; }
-        const rows = await listRides(rides, activeProfile.id);
-        if (rows.length === 0) list.append(el('p', undefined, 'Nog geen ritten opgeslagen.'));
-        for (const r of rows) {
-          const b = el('button', 'ride-row', `${new Date(r.startedAt).toLocaleString('nl-NL')} · ${r.title} · ${fmtDur(r.durationS)} · ${distOf(r).toFixed(2)} km · ${r.status}`);
-          b.addEventListener('click', () => void router.push(rideDetailScreen(r), undefined));
-          list.append(b);
-        }
+        const profile = activeProfile;
+        if (!rides || !profile) { content.append(el('p', undefined, 'Maak eerst een profiel aan.')); return; }
+        try { const rows = await listRides(rides, profile.id); content.replaceWith(historyDashboard(rows, profile, r => void router.push(rideDetailScreen(r), undefined), wantedArtwork)); }
+        catch { content.append(el('p', undefined, 'Historie kon niet worden geladen.')); }
       })();
       return s;
     },
@@ -1086,7 +1095,8 @@ export function createApp(opts: AppOptions): App {
           audio.playVluchtEffect(String(fields.find(f=>f.key==='_effectName')?.value));
         }
       }
-      audio.frame({ intensity: audioIntensity(), ambient: true, police: hudNumber('_polNear'), now: clock.now() / 1000 });
+      const vlucht = activeGame?.meta.id === 'vluchten';
+      audio.frame({ intensity: audioIntensity(), ambient: !vlucht, police: vlucht ? 0 : hudNumber('_polNear'), chase: vlucht && session.state === 'running' ? hudNumber('_polNear') : 0, now: clock.now() / 1000 });
     }
     // Beleid-spellen: voltooiing meldt het spel via het interne kanaal _done (zoals de routemodule).
     if (beleidVoor(activeGame?.meta.id) && session.state === 'running') {
@@ -1206,7 +1216,14 @@ export function createApp(opts: AppOptions): App {
       const val = (key: string) => hud.fields.find(f=>f.key===key)?.value;
       for (const b of hudEl.parentElement?.querySelectorAll<HTMLButtonElement>('.controls button') ?? []) {
         if (b.dataset.action === 'adrenaline' || b.dataset.action === 'rookbom') b.disabled = val('_powerReady') !== 1;
-        if (b.dataset.action === 'makkelijker' || b.dataset.action === 'moeilijker') b.hidden = val('versnelling') === 'ERG';
+        if (b.dataset.action === 'gear-1') b.disabled = Number(val('_gear')) <= 1;
+        if (b.dataset.action === 'gear+1') b.disabled = Number(val('_gear')) >= 24;
+      }
+      const gearRow = hudEl.parentElement?.querySelector<HTMLElement>('.vlucht-gear');
+      if (gearRow) {
+        gearRow.hidden = val('_gear') === 'ERG';
+        const box = gearRow.querySelector('.rv-gbox');
+        if (box) box.textContent = `G ${val('_gear') ?? 12}`;
       }
     }
     for (const f of hud.fields) {
@@ -1221,7 +1238,7 @@ export function createApp(opts: AppOptions): App {
 
   function rc(ctx: CanvasRenderingContext2D | null): RenderContext {
     return {
-      text: (v, x, y) => { if (!ctx) return; ctx.save(); ctx.font = '10px Orbitron, sans-serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 2; ctx.fillText(v, x, y); ctx.restore(); },
+      text: (v, x, y, size = 10) => { if (!ctx) return; ctx.save(); ctx.font = `${size}px Orbitron, sans-serif`; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 2; ctx.fillText(v, x, y); ctx.restore(); },
       circle: (x, y, r, color) => { if (!ctx) return; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); },
       rect: (x, y, w, h, color) => { if (!ctx) return; ctx.fillStyle = color; ctx.fillRect(x, y, w, h); },
       gradientRect: (x, y, w, h, stops) => {
