@@ -1,5 +1,5 @@
 import type { RenderContext } from '../../types/game';
-import type { VluchtenStatus } from './model';
+import { achtervolgingsIntensiteit, type VluchtenStatus } from './model';
 
 // Neonstad in de oorspronkelijke Wanted Ride-kleurstelling. Alle posities zijn in 720x440-eenheden.
 const STAD = Array.from({ length: 34 }, (_, i) => ({
@@ -11,7 +11,7 @@ const STAD = Array.from({ length: 34 }, (_, i) => ({
 export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   const W = 720, H = 440, horizon = 190;
   const txt = (v: string, x: number, y: number): void => {
-    rc.text(v, x, y);
+    rc.text(v, x, y, 22);
   };
   rc.gradientRect?.(0, 0, W, horizon, [[0, '#090018'], [.48, '#401052'], [.78, '#d52a86'], [1, '#ff8a3d']]);
   rc.rect(0, horizon, W, H - horizon, '#090516');
@@ -68,33 +68,41 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   // De vluchter staat op de voorgrond, groot genoeg om ook op mobiel direct zichtbaar te zijn.
   icon('🚴', px, gy, 76);
 
-  if (s.activeEffects.some(e=>e.id==='sirene')) {
-    rc.rect(0,0,720,440,Math.floor(s.elapsed*3)%2?'rgba(255,0,70,.15)':'rgba(0,100,255,.15)');
+  const druk = achtervolgingsIntensiteit(s);
+  if (druk > 0) {
+    const pulse = .65 + .35 * Math.sin(s.elapsed * 9);
+    for (let i = 0; i < 12; i++) {
+      const a = druk * pulse * .13 * (1-i/12);
+      const red = `rgba(255,0,65,${a})`, blue = `rgba(0,110,255,${a})`;
+      rc.rect(i*4,0,4,H,red); rc.rect(W-(i+1)*4,0,4,H,blue);
+      rc.rect(0,i*3,W/2,3,red); rc.rect(W/2,i*3,W/2,3,blue);
+      rc.rect(0,H-(i+1)*3,W/2,3,blue); rc.rect(W/2,H-(i+1)*3,W/2,3,red);
+    }
   }
-  s.activeEffects.forEach((e,i)=>txt(`${e.id.toUpperCase()} ${Math.ceil(e.resterend)}s`,490,110+i*22));
+  s.activeEffects.forEach((e,i)=>rc.text(`${e.id.toUpperCase()} ${Math.ceil(e.resterend)}s`,34,208+i*24,20));
   // HUD in het canvas: compact en consequent Orbitron, geen browser-emoji's.
-  rc.rect(18, 18, 684, 62, 'rgba(7,2,20,.82)');
+  rc.rect(18, 18, 684, 78, 'rgba(7,2,20,.82)');
   rc.rect(18, 18, 684, 3, '#00eaff');
-  txt(`ACHTERVOLGING  ${'★'.repeat(s.stars)}${'☆'.repeat(6 - s.stars)}`, 34, 47);
-  txt(`VOORSPRONG  ${Math.max(0, Math.round(s.gapM))} m`, 34, 68);
-  rc.rect(490, 31, 190, 12, '#30213e');
-  rc.rect(490, 31, 190 * Math.max(0, Math.min(1, s.energy / 100)), 12, s.energy < 25 ? '#ff386f' : '#48e4a0');
-  rc.rect(584,30,2,14,'#fff');
-  txt(`ENERGIE ${Math.round(s.energy)}%`, 490, 66);
+  rc.text(`ACHTERVOLGING  ${'★'.repeat(s.stars)}${'☆'.repeat(6 - s.stars)}`, 34, 47, 19);
+  txt(`VOORSPRONG  ${Math.max(0, Math.round(s.gapM))} m`, 34, 79);
+  rc.rect(490, 34, 190, 12, '#30213e');
+  rc.rect(490, 34, 190 * Math.max(0, Math.min(1, s.energy / 100)), 12, s.energy < 25 ? '#ff386f' : '#48e4a0');
+  rc.rect(584,33,2,14,'#fff');
+  txt(`ENERGIE ${Math.round(s.energy)}%`, 490, 79);
 
   if (s.messageRemaining > 0 || s.fase === 'gepakt') {
-    rc.rect(18, 96, 470, 78, 'rgba(7,2,20,.88)');
-    rc.rect(18, 96, 5, 78, '#ff2e97');
+    rc.rect(18, 102, 684, 90, 'rgba(7,2,20,.88)');
+    rc.rect(18, 102, 5, 90, '#ff2e97');
     const words = s.message.split(/\s+/);
     const regels: string[] = [];
     let regel = '';
     for (const word of words) {
       const kandidaat = regel ? `${regel} ${word}` : word;
-      if (kandidaat.length > 58 && regel) { regels.push(regel); regel = word; }
+      if (kandidaat.length > 48 && regel) { regels.push(regel); regel = word; }
       else regel = kandidaat;
     }
     if (regel) regels.push(regel);
-    regels.slice(0, 3).forEach((line, i) => txt(line, 34, 120 + i * 19));
+    regels.slice(0, 3).forEach((line, i) => txt(line, 34, 127 + i * 27));
   }
   if (s.fase === 'gepakt' || s.fase === 'ontsnapt') {
     rc.rect(0, 0, W, H, 'rgba(55,0,30,.76)');

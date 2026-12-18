@@ -1128,3 +1128,13 @@ button { -webkit-tap-highlight-color: transparent; }
 @keyframes vlucht-in { from { opacity:0; transform:scale(.75); } to { opacity:1; transform:scale(1); } }
 @media(max-width:600px) { .screen.vlucht-game .controls button { flex-basis:42%; } .screen.vlucht-game .hud { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(prefers-reduced-motion:reduce) { .vlucht-einde { animation:none; } }
+
+/* Vluchten: dezelfde schakelaars als Route/Free Ride, los van power-ups. */
+.screen.game[data-spel="vluchten"] .controls .vlucht-gear { flex: 1 1 100%; max-width: 420px; align-items: stretch; }
+.screen.game[data-spel="vluchten"] .controls .vlucht-gear[hidden] { display:none; }
+.screen.game[data-spel="vluchten"] .controls .vlucht-gear button { flex:1; min-width:0; color:#00f0ff; border-color:#00f0ff; font-size:16px; box-shadow:0 0 10px rgba(0,240,255,.35); }
+.screen.game[data-spel="vluchten"] .controls .vlucht-gear .rv-gbox { flex:1; font-size:20px; }
+@media(max-width:600px) and (orientation:portrait) {
+ .screen.game[data-spel="vluchten"] canvas { width:98%; max-height:none; flex:0 0 auto; }
+ .screen.game[data-spel="vluchten"] { overflow-y:auto; }
+}

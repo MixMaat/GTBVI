@@ -16,7 +16,10 @@ describe('Vluchten-module', () => {
     const game = vluchten.create(ctx);
     game.prepare({ mode: 'sim', moeilijkheid: 'normaal', ftp: 200, kg: 75 });
     game.start(0); game.update(0.1, frame);
-    expect(game.hud().fields.some((f) => f.key === 'energy')).toBe(true);
+    expect(game.hud().fields.some((f) => f.key === '_energy')).toBe(true);
+    game.handle('gear+1'); expect(game.hud().fields.find(f=>f.key==='_gear')?.value).toBe(13);
+    game.handle('gear-1'); expect(game.hud().fields.find(f=>f.key==='_gear')?.value).toBe(12);
+    expect(game.hud().fields.some(f=>['energy','adrenaline','rookbom'].includes(f.key))).toBe(false);
     expect(() => game.render({ text() {}, circle() {}, rect() {} })).not.toThrow();
     game.pause(); game.resume(); game.stop('user'); game.dispose(); game.dispose();
     expect(released).toBe(true);

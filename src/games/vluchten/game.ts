@@ -21,9 +21,9 @@ const meta: GameMeta = {
       { key: 'moeilijkheid', label: 'Moeilijkheid', type: 'choice', options: ['rustig', 'normaal', 'uitdagend'], default: 'normaal' },
     ],
   },
-  hud: { fields: ['time', 'distance', 'gap', 'stars', 'power', 'cadence', 'speed', 'energy', 'adrenaline', 'rookbom'] },
+  hud: { fields: ['time', 'distance', 'gap', 'stars', 'power', 'cadence', 'speed'] },
   controls: [
-    {action:"makkelijker",label:"Makkelijker"}, {action:"moeilijker",label:"Moeilijker"},
+    {action:'gear-1',label:'▼ G'}, {action:'gear+1',label:'▲ G'},
     { action: 'adrenaline', label: '🌬 ADRENALINE' },
     { action: 'rookbom', label: '💨 ROOKBOM' },
   ],
@@ -113,8 +113,6 @@ const vluchtenModule: GameModule = {
       },
       render(rc: RenderContext) { tekenVluchten(rc, status); },
       hud(): HudModel {
-        const wind = status.activeEffects.find((e) => e.id === 'adrenaline')?.resterend ?? 0;
-        const smoke = status.activeEffects.find((e) => e.id === 'rookbom')?.resterend ?? 0;
         return { fields: [
           { key: 'time', value: tijd(status.elapsed) },
           { key: 'distance', value: (status.distanceM / 1000).toFixed(2), unit: 'km' },
@@ -123,14 +121,12 @@ const vluchtenModule: GameModule = {
           { key: 'power', value: Math.round(status.power), unit: 'W' },
           { key: 'cadence', value: Math.round(status.cadence), unit: 'rpm' },
           { key: 'speed', value: status.playerSpeedKmh.toFixed(1), unit: 'km/u' },
-          {key:'versnelling',value:params.mode==='sim'?status.gear:'ERG'},
+          {key:'_gear',value:params.mode==='sim'?status.gear:'ERG'},
           {key:'politie energie',value:Math.round(status.policeEnergy),unit:'%'},
           {key:'afkoeling',value:Math.ceil(status.cooldown),unit:'s'},
-          { key: 'energy', value: Math.round(status.energy), unit: '%' },
-          { key: 'adrenaline', value: wind > 0 ? `Actief · ${wind.toFixed(1)} s` : `Kost ${VLUCHTEN_CONFIG.powerUps.adrenaline.cost} energie` },
-          { key: 'rookbom', value: smoke > 0 ? `Actief · ${smoke.toFixed(1)} s` : `Kost ${VLUCHTEN_CONFIG.powerUps.rookbom.cost} energie` },
+          { key: '_energy', value: Math.round(status.energy), unit: '%' },
           { key: '_bericht', value: status.message },
-          { key: '_polNear', value: status.policeNear },
+          { key: '_polNear', value: M.achtervolgingsIntensiteit(status) },
           { key: '_intensity', value: Math.min(1, 0.2 + status.power / Math.max(1, params.ftp) * 0.45 + status.policeNear * 0.35) },
           {key:'_powerReady',value:status.fase==='achtervolging' && status.energy>=50 && status.cooldown===0 && !status.activeEffects.some(e=>e.id==='adrenaline'||e.id==='rookbom')?1:0},
           { key: '_effectSerial', value: status.effectSerial },
@@ -140,7 +136,7 @@ const vluchtenModule: GameModule = {
       },
       handle(action: string) {
         if (phase !== 'running') return;
-        if (action === 'makkelijker' || action === 'moeilijker') { if(params.mode==='sim') status.gear=Math.max(1,Math.min(24,status.gear+(action==='moeilijker'?1:-1))); return; }
+        if (action === 'gear-1' || action === 'gear+1') { if(params.mode==='sim') status.gear=Math.max(1,Math.min(24,status.gear+(action==='gear+1'?1:-1))); return; }
         if (action === 'adrenaline') {
           if (!M.activeerHulpmiddel(status, 'adrenaline')) ctx.log('info', 'Adrenaline niet beschikbaar: onvoldoende energie of een ander hulpmiddel is actief.');
           else ctx.log('info', 'Adrenaline geactiveerd.');

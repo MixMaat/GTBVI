@@ -242,3 +242,9 @@ export function trainerInstelling(status: VluchtenStatus, settings: Instellingen
   if (settings.mode === 'erg') return {mode:'erg',value:Math.max(50,Math.min(600,settings.ftp*.65))};
   return {mode:'sim',value:(status.gear-12)*.35+status.gradeOffset};
 }
+
+/** Gedeelde audiovisuele intensiteit, uitsluitend tijdens de achtervolging. */
+export function achtervolgingsIntensiteit(s: VluchtenStatus): number {
+  if (s.fase !== "achtervolging") return 0;
+  return Math.min(1, .12 + .48 * Math.max(0, Math.min(1, s.policeNear)) + .30 * Math.max(0, Math.min(1, s.stars / 6)) + (s.activeEffects.some(e => e.id === "sirene") ? .10 : 0));
+}

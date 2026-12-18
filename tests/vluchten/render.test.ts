@@ -1,9 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { RenderContext } from '../../src/types/game';
-import { nieuweStatus } from '../../src/games/vluchten/model';
+import { achtervolgingsIntensiteit, nieuweStatus } from '../../src/games/vluchten/model';
 import { tekenVluchten } from '../../src/games/vluchten/render';
 
 describe('Vluchten-weergave', () => {
+  it('bouwt de sirenedruk op met afstand en sterren, uitsluitend tijdens de achtervolging', () => {
+    const s = nieuweStatus();
+    expect(achtervolgingsIntensiteit(s)).toBe(0);
+    s.fase = 'achtervolging'; s.stars = 1;
+    const basis = achtervolgingsIntensiteit(s);
+    s.policeNear = .8; const dichtbij = achtervolgingsIntensiteit(s);
+    expect(dichtbij).toBeGreaterThan(basis);
+    s.stars = 6; expect(achtervolgingsIntensiteit(s)).toBeGreaterThan(dichtbij);
+    s.fase = 'gepakt'; expect(achtervolgingsIntensiteit(s)).toBe(0);
+  });
   it('tekent de vluchter in de zichtbare voorgrond en toont het verhaalbericht', () => {
     const icons: Array<[string, number, number, number]> = [];
     const circles: Array<[number, number, number, string]> = [];
@@ -27,6 +37,6 @@ describe('Vluchten-weergave', () => {
 
     expect(icons).toContainEqual(['🚴', 216, 320, 76]);
     expect(icons.some(([value, x, y]) => value === '🚓' && x > 216 && y === 320)).toBe(true);
-    expect(texts.some(([value]) => value.includes('supermarkt overvallen'))).toBe(true);
+    expect(texts.map(([value]) => value).join(' ')).toContain('supermarkt overvallen');
   });
 });

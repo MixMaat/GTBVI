@@ -70,7 +70,7 @@ export interface GameResult {
 
 /** Tekenprimitieven. Basis (text/circle/rect) gebruiken alle spellen; de rest is optioneel uitgebreid. */
 export interface RenderContext {
-  text(value: string, x: number, y: number): void;
+  text(value: string, x: number, y: number, size?: number): void;
   circle(x: number, y: number, r: number, color: string): void;
   rect(x: number, y: number, w: number, h: number, color: string): void;
   /** Verticaal verloop (horizon, lucht). stops = [[0..1, kleur], ...]. */
