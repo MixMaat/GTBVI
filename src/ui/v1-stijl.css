@@ -1061,3 +1061,25 @@ button { -webkit-tap-highlight-color: transparent; }
   .screen.game[data-spel="vluchten"] .hud { grid-template-columns: repeat(5,minmax(0,1fr)); }
   .screen.game[data-spel="sprint8"]:has(.s8-race:not([hidden])) .s8-verhaal { top: 26%; width: 34%; }
 }
+
+/* Patch 1: original Wanted Ride menu artwork and silent side glows. */
+.screen.gtb-home, .screen.gtb-siren-menu { isolation:isolate; }
+.screen.gtb-home::before, .screen.gtb-siren-menu::before,
+.screen.gtb-siren-menu::after {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:-1;
+  background:radial-gradient(ellipse at 0 50%,rgba(255,30,60,.55),transparent 55%);
+  animation:gtb-sir-a 1s steps(2,end) infinite;
+}
+.screen.gtb-home::before { background:radial-gradient(ellipse at 0 50%,rgba(255,30,60,.55),transparent 50%),radial-gradient(ellipse at 100% 50%,rgba(30,120,255,.55),transparent 50%); animation:gtb-sir-a 1s steps(2,end) infinite; }
+.screen.gtb-siren-menu::after { background:radial-gradient(ellipse at 100% 50%,rgba(30,120,255,.55),transparent 55%); animation:gtb-sir-b 1s steps(2,end) infinite; }
+@keyframes gtb-sir-a { 0%,100% {opacity:1} 50% {opacity:.2} }
+@keyframes gtb-sir-b { 0%,100% {opacity:.2} 50% {opacity:1} }
+.screen.gtb-home .gtb-game-card { flex-direction:column; text-align:center; justify-content:center; min-height:170px; }
+.screen.gtb-home .gtb-game-icon { width:min(100%,140px); height:auto; flex:0 0 auto; }
+.screen.gtb-home .gtb-game-artwork { width:100%; height:auto; object-fit:contain; }
+.gtb-profile-list { display:grid; gap:8px; width:min(94vw,560px); }
+.gtb-start-countdown { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:45; pointer-events:none; font-family:Bungee,system-ui,sans-serif; font-size:clamp(32px,13vw,120px); letter-spacing:.08em; background:rgba(5,0,15,.45); }
+.gtb-start-countdown span { display:inline-block; animation:gtb-cd-in .45s ease-out both; text-shadow:0 0 18px currentColor; }
+.gtb-start-countdown .cgtb {color:#ffe066} .gtb-start-countdown .civ {color:#ff2e97} .gtb-start-countdown .cstart {color:#5dff7a;font-size:.8em}
+@keyframes gtb-cd-in {0%{opacity:0;transform:scale(.4) rotate(-8deg)}60%{transform:scale(1.12)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@media (prefers-reduced-motion:reduce) { .screen.gtb-home::before,.screen.gtb-siren-menu::before,.screen.gtb-siren-menu::after,.gtb-start-countdown span {animation:none} }

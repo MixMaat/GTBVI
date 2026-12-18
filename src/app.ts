@@ -149,6 +149,9 @@ export function createApp(opts: AppOptions): App {
   let draftInfo: RideDraft | null = null;
   let rideId = '';
   let rideStartedAt = 0;
+  const celebrations = new Map<HTMLDivElement, ReturnType<typeof setTimeout>>();
+  let countdownAt = 0;
+  let countdownEl: HTMLDivElement | null = null;
   let pauseReason: 'gebruiker' | 'achtergrond' | 'trainer' | null = null;
   let gameCanvas: HTMLCanvasElement | null = null;
   let hudEl: HTMLElement | null = null;
@@ -182,6 +185,7 @@ export function createApp(opts: AppOptions): App {
       vluchten: new URL('./assets/wantedride/vluchten.jpg', import.meta.url).href,
       sprint8: new URL('./assets/wantedride/sprint8.jpg', import.meta.url).href,
       'ftp-test': new URL('./assets/wantedride/ftp.jpg', import.meta.url).href,
+      route: new URL('./assets/wantedride/eigen-route.jpg', import.meta.url).href,
       settings: new URL('./assets/wantedride/instellingen.jpg', import.meta.url).href,
       home: new URL('./assets/wantedride/title.jpg', import.meta.url).href,
     };
@@ -211,12 +215,12 @@ export function createApp(opts: AppOptions): App {
         : (opts.db ? 'MAAK EERST EEN PROFIEL AAN' : 'SIMULATIEMODUS');
       profileBar.append(el('span', undefined, profileText));
       if (opts.db) {
-        const profileButton = el('button', 'gtb-small-button', activeProfile ? 'PROFIEL' : 'PROFIEL AANMAKEN');
+        const profileButton = el('button', 'gtb-small-button', activeProfile ? 'PROFIEL WISSELEN' : 'PROFIEL AANMAKEN');
         profileButton.addEventListener('click', () => void router.push(profileScreen, undefined));
         profileBar.append(profileButton);
       }
       page.append(profileBar);
-      if (draftInfo) page.append(draftBlock(draftInfo));
+      if (draftInfo && draftInfo.profileId === activeProfile?.id) page.append(draftBlock(draftInfo));
 
       page.append(el('h2', 'gtb-section-title', 'KIES JE SPEL'));
       const grid = el('div', 'gtb-game-grid game-list');
@@ -440,6 +444,25 @@ export function createApp(opts: AppOptions): App {
     id: 'profiel',
     mount() {
       const s = el('section', 'screen profile-form');
+      s.classList.add('gtb-siren-menu');
+      s.append(el('h2', undefined, 'KIES JE PROFIEL'));
+      const existing = el('div', 'gtb-profile-list');
+      s.append(existing);
+      const db = opts.db;
+      if (db) void listProfiles(db).then((profiles) => {
+        if (!profiles.length) existing.append(el('p', undefined, 'Nog geen profielen.'));
+        for (const profile of profiles) {
+          const button = el('button', undefined, `${profile.name} · ${profile.kg} kg · FTP ${profile.ftp} W${profile.id === activeProfile?.id ? ' · ACTIEF' : ''}`);
+          button.addEventListener('click', async () => {
+            try {
+              await setActiveProfile(db, profile.id);
+              await refreshProfile();
+              await router.setRoot(homeScreen, undefined);
+            } catch (e) { overlays.toast(String(e), 3500); }
+          });
+          existing.append(button);
+        }
+      }).catch((e) => overlays.toast(String(e), 3500));
       s.append(el('h2', undefined, 'NIEUW PROFIEL'));
       const name = el('input'); name.placeholder = 'Naam'; name.maxLength = 30;
       const kg = el('input'); kg.type = 'number'; kg.placeholder = 'Gewicht (kg)'; kg.value = '75';
@@ -723,6 +746,8 @@ export function createApp(opts: AppOptions): App {
 
   // ---------- spelverloop ----------
   async function openGame(module: GameModule): Promise<void> {
+    clearCelebrations();
+    countdownEl?.remove(); countdownEl = null;
     activeView?.dispose(); activeView = null; activeRouteId = null;
     activeGame = module;
     if (module.meta.id === 'sprint8') {
@@ -758,6 +783,8 @@ export function createApp(opts: AppOptions): App {
    * De trainerverbinding blijft bewust bestaan (die hoort bij de app, niet bij het spel).
    */
   function ruimSpelOp(): void {
+    clearCelebrations();
+    countdownEl?.remove(); countdownEl = null;
     activeView?.dispose(); activeView = null; activeRouteId = null;
     audio.stopMusic();
     audio.frame({ intensity: 0, ambient: false, police: 0, now: clock.now() / 1000 });
@@ -805,7 +832,12 @@ export function createApp(opts: AppOptions): App {
     session.open(module, params);
     // Het FTP-scherm is al open (Start-knop): dan niet opnieuw op de stapel zetten
     if (router.currentId !== `game:${module.meta.id}`) await router.push(gameScreen(module), undefined);
-    session.beginCountdown(clock.now() + 3000);
+    countdownAt = clock.now() + 6000;
+    session.beginCountdown(countdownAt);
+    countdownEl?.remove();
+    countdownEl = el('div', 'gtb-start-countdown');
+    opts.root.append(countdownEl);
+    renderStartCountdown();
     audio.startMusic();                                   // v1: muziek start bij de Start-knop
     if (wake.takeUnsupportedNotice()) overlays.toast('Het scherm kan niet automatisch aanblijven. Zet de schermtime-out van je telefoon hoger.', 6000);
   }
@@ -861,6 +893,7 @@ export function createApp(opts: AppOptions): App {
    */
   function abortRide(reason: 'user' | 'disconnect'): void {
     if (!session.isActive) return;
+    clearCelebrations();
     sessieAfgebroken = true;
     session.finish(reason);
     audio.stopMusic();
@@ -980,11 +1013,24 @@ export function createApp(opts: AppOptions): App {
     if (session.state === 'running') pauseRide('trainer');
   });
 
+  function renderStartCountdown(): void {
+    if (!countdownEl) return;
+    const remaining = countdownAt - clock.now();
+    if (session.state !== 'countdown' && (session.state !== 'running' || remaining <= -800)) {
+      countdownEl.remove(); countdownEl = null; return;
+    }
+    const steps = ['GTBVI', 'TBV', 'BIV', 'III', 'II', 'I', 'START!'];
+    const text = steps[Math.max(0, Math.min(6, 6 - Math.ceil(remaining / 1000)))]!;
+    if (countdownEl.textContent === text) return;
+    countdownEl.replaceChildren(...Array.from(text, (c) => el('span', text === 'START!' ? 'cstart' : 'GTB'.includes(c) ? 'cgtb' : 'civ', c)));
+  }
+
   function loopTick(): void {
     // Simulator: meting elke 0,5 s verversen, anders wordt die na 2 s als verouderd beschouwd
     if (opts.adapter.kind === 'simulator' && clock.now() - simLastEmit >= 500) emitSim();
 
     if (session.state === 'countdown' || session.state === 'running' || session.state === 'paused') session.tick();
+    renderStartCountdown();
     if (session.state === 'running' || session.state === 'paused') {
       const ctx = gameCanvas?.getContext?.('2d') ?? null;
       // Vluchten tekent in een logisch 360x240-coördinatenstelsel. Het canvas
@@ -1047,6 +1093,14 @@ export function createApp(opts: AppOptions): App {
 
   /** Viering van een voltooide FTP-test (v1 celebrate('finish'): confetti-uitbarstingen met een banner). */
   /** Viering (v1 celebrate): small = gewonnen sprint, finish = FTP-test, big = Sprint 8 voltooid. */
+  function clearCelebrations(): void {
+    for (const [layer, timer] of celebrations) {
+      clearTimeout(timer);
+      layer.remove();
+    }
+    celebrations.clear();
+  }
+
   function celebrate(txt: string, niveau: 'small' | 'finish' | 'big' = 'finish'): void {
     const cfg = { small: { bursts: 2, per: 16, dur: 1.8 }, finish: { bursts: 4, per: 28, dur: 3.4 }, big: { bursts: 7, per: 36, dur: 5 } }[niveau];
     const emoji: string[] = ['🎉','🎊','🥳','✨','🎆','⭐','🔥','💥','🏆','😄','🙌'];
@@ -1064,7 +1118,10 @@ export function createApp(opts: AppOptions): App {
       }
     }
     document.body.append(laag);
-    setTimeout(() => laag.remove(), cfg.dur * 1000);
+    celebrations.set(laag, setTimeout(() => {
+      laag.remove();
+      celebrations.delete(laag);
+    }, cfg.dur * 1000));
   }
 
   /** v1 MI voor Free Ride: .2 + .4*min(1, P/max(100,FTP)) + .02*max(0,helling). Bronnen: HUD en profiel. */
@@ -1159,6 +1216,8 @@ export function createApp(opts: AppOptions): App {
     shutdown() {
       if (shuttingDown) return;
       shuttingDown = true;
+      clearCelebrations();
+      countdownEl?.remove(); countdownEl = null;
       if (timer !== null) clearInterval(timer);
       document.removeEventListener('visibilitychange', onHidden);
       offLoss();

@@ -81,7 +81,7 @@ async function start(clock: ManualClock, sim: SimulatorAdapter, naam: string): P
   await waitUntil(() => !!startKnop() || app!.session.state === 'countdown');
   if (startKnop()) startKnop()!.click();
   await waitUntil(() => app!.session.state === 'countdown');
-  clock.advance(3000); app!.loopTick();
+  clock.advance(6000); app!.loopTick();
   await waitUntil(() => app!.session.state === 'running');
   sim.emit({ power: 150, cadence: 85 });
 }
@@ -216,7 +216,7 @@ describe('bestaand gedrag ongewijzigd', () => {
     await waitUntil(() => !!startKnop());
     startKnop()!.click();
     await waitUntil(() => app!.session.state === 'countdown');
-    clock.advance(3000); app!.loopTick();
+    clock.advance(6000); app!.loopTick();
     await waitUntil(() => app!.session.state === 'running');
     sim.emit({ power: 150, cadence: 85 });
     zetZichtbaarheid('hidden');

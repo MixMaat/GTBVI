@@ -51,7 +51,7 @@ function geenResten(audio: AudioEngine): void {
 async function startEnVerlaat(clock: ManualClock, sim: SimulatorAdapter, audio: AudioEngine, start: () => void | Promise<void>): Promise<void> {
   await start();
   await waitUntil(() => app!.session.state === 'countdown');
-  clock.advance(3000); app!.loopTick();
+  clock.advance(6000); app!.loopTick();
   await waitUntil(() => app!.session.state === 'running');
   for (let i = 0; i < 3; i++) { sim.emit({ power: 180, cadence: 85 }); clock.advance(1000); app!.loopTick(); }
   expect(audio.isMusicPlaying).toBe(true);

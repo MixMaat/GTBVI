@@ -76,7 +76,7 @@ describe('Free Ride in de app (met opslag)', () => {
     btn('FREE RIDE')!.click(); await flush();
     btn('▶ Start')!.click(); await waitUntil(() => app.session.state === 'countdown');
     expect(app.session.state).toBe('countdown');
-    clock.advance(3000); app.loopTick();
+    clock.advance(6000); app.loopTick();
     expect(app.session.state).toBe('running');
     for (let i = 0; i < 20; i++) { sim.emit({ power: 200, cadence: 90 }); clock.advance(1000); app.loopTick(); }
     expect(document.querySelectorAll('.hud .tile').length).toBeGreaterThanOrEqual(7);
@@ -99,7 +99,7 @@ describe('Free Ride in de app (met opslag)', () => {
     await create();
     btn('FREE RIDE')!.click(); await flush();
     btn('▶ Start')!.click(); await waitUntil(() => app.session.state === 'countdown');
-    clock.advance(3000); app.loopTick();
+    clock.advance(6000); app.loopTick();
     sim.emit({ power: 200, cadence: 90 }); clock.advance(2000); app.loopTick();
     const stop = [...document.querySelectorAll('.screen.game button')][1] as HTMLButtonElement;
     stop.click(); await flush(); btn('JA, STOPPEN')!.click(); await flush();
@@ -112,7 +112,7 @@ describe('Free Ride in de app (met opslag)', () => {
     await create();
     btn('FREE RIDE')!.click(); await flush();
     btn('▶ Start')!.click(); await waitUntil(() => app.session.state === 'countdown');
-    clock.advance(3000); app.loopTick();
+    clock.advance(6000); app.loopTick();
     // de sessie telt per stap maximaal 0,5 s: 30 stappen van 1 s is 15 s rijden (boven de 10 s-grens)
     for (let i = 0; i < 30; i++) { sim.emit({ power: 180, cadence: 85 }); clock.advance(1000); app.loopTick(); }
     // fout simuleren: de sessie sluit zichzelf
@@ -130,7 +130,7 @@ describe('Free Ride in de app (met opslag)', () => {
     await create();
     btn('FREE RIDE')!.click(); await flush();
     btn('▶ Start')!.click(); await waitUntil(() => app.session.state === 'countdown');
-    clock.advance(3000); app.loopTick();
+    clock.advance(6000); app.loopTick();
     const back = document.querySelector('.screen.game button') as HTMLButtonElement;
     back.click(); await flush();
     expect(document.querySelector('.modal h2')?.textContent).toBe('Rit beëindigen?');
@@ -142,7 +142,7 @@ describe('Free Ride in de app (met opslag)', () => {
     for (let rep = 0; rep < 2; rep++) {
       btn('FREE RIDE')!.click(); await flush();
       btn('▶ Start')!.click(); await waitUntil(() => app.session.state === 'countdown');
-      clock.advance(3000); app.loopTick();
+      clock.advance(6000); app.loopTick();
       expect(app.session.state).toBe('running');
       clock.advance(1000); sim.emit({ power: 200, cadence: 90 }); app.loopTick();
       const stop = [...document.querySelectorAll('.screen.game button')][1] as HTMLButtonElement;

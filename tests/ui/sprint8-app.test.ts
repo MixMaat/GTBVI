@@ -56,7 +56,7 @@ describe('Sprint 8 in de app', () => {
     await waitUntil(() => !!btn('▶ START'));
     btn('▶ START')!.click();
     await waitUntil(() => app!.session.state === 'countdown');
-    clock.advance(3000); app!.loopTick();
+    clock.advance(6000); app!.loopTick();
     await waitUntil(() => app!.session.state === 'running');
     sim.emit({ power: 100, cadence: 90 });
     zetZichtbaarheid('hidden');

@@ -42,7 +42,7 @@ async function naarRunning(clock: ManualClock, sim: SimulatorAdapter): Promise<v
   await waitUntil(() => !!btn('▶ Start') || app!.session.state === 'countdown');
   if (btn('▶ Start')) btn('▶ Start')!.click();
   await waitUntil(() => app!.session.state === 'countdown');
-  clock.advance(3000); app!.loopTick();
+  clock.advance(6000); app!.loopTick();
   await waitUntil(() => app!.session.state === 'running');
   sim.emit({ power: 150, cadence: 90 });
 }

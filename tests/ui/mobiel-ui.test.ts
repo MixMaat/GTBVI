@@ -94,7 +94,7 @@ describe('actief ritscherm: navigatie onderaan, geen Logboek', () => {
     await waitUntil(() => !!btn('▶ Start'));
     btn('▶ Start')!.click();
     await waitUntil(() => app!.session.state === 'countdown');
-    clock.advance(3000); app!.loopTick();
+    clock.advance(6000); app!.loopTick();
     await waitUntil(() => app!.session.state === 'running');
     sim.emit({ power: 150, cadence: 85 });
     // Free Ride heeft geen rv-view: de navigatie-eis geldt voor ROUTE RIJDEN (zie route-test); hier controleren we alleen de knoppen
@@ -109,7 +109,7 @@ describe('bevestigingsdialoog Rit beëindigen', () => {
     await waitUntil(() => !!btn('▶ Start'));
     btn('▶ Start')!.click();
     await waitUntil(() => app!.session.state === 'countdown');
-    clock.advance(3000); app!.loopTick();
+    clock.advance(6000); app!.loopTick();
     await waitUntil(() => app!.session.state === 'running');
     sim.emit({ power: 150, cadence: 85 });
     btn('← Terug')!.click();

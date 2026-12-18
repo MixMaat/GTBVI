@@ -41,7 +41,7 @@ describe('ROUTE RIJDEN – ritstart en beeld', () => {
     await waitUntil(() => !!btn('RIJD DEZE ROUTE'));
     btn('RIJD DEZE ROUTE')!.click();
     await waitUntil(() => app!.session.state === 'countdown');
-    clock.advance(3000); app!.loopTick();
+    clock.advance(6000); app!.loopTick();
     await waitUntil(() => app!.session.state === 'running');
     expect(document.querySelector('.route-ride-view')).not.toBeNull();
     expect(app!.session.hud()!.fields.some((f) => f.key === '_x')).toBe(true);
@@ -70,7 +70,7 @@ describe('ROUTE RIJDEN – opslag met route-ID', () => {
     await waitUntil(() => !!btn('RIJD DEZE ROUTE'));
     btn('RIJD DEZE ROUTE')!.click();
     await waitUntil(() => app!.session.state === 'countdown');
-    clock.advance(3000); app!.loopTick();
+    clock.advance(6000); app!.loopTick();
     await waitUntil(() => app!.session.state === 'running');
     for (let i = 0; i < 30; i++) { sim.emit({ power: 180, cadence: 85 }); clock.advance(1000); app!.loopTick(); }
     btn('✖ Afbreken')!.click();
@@ -91,7 +91,7 @@ describe('ROUTE RIJDEN – opslag met route-ID', () => {
     await waitUntil(() => !!btn('▶ Start'));
     btn('▶ Start')!.click();
     await waitUntil(() => app!.session.state === 'countdown');
-    clock.advance(3000); app!.loopTick();
+    clock.advance(6000); app!.loopTick();
     await waitUntil(() => app!.session.state === 'running');
     for (let i = 0; i < 30; i++) { sim.emit({ power: 180, cadence: 85 }); clock.advance(1000); app!.loopTick(); }
     btn('⏹ Stop')!.click();

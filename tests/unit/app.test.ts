@@ -44,7 +44,7 @@ describe('app-shell', () => {
     (document.querySelector('.game-list button') as HTMLButtonElement).click();
     await Promise.resolve(); await Promise.resolve();
     expect(app.session.state).toBe('countdown');
-    clock.advance(3000);
+    clock.advance(6000);
     app.loopTick();
     expect(app.session.state).toBe('running');
     expect(adapter.commands.some((c) => c.type === 'erg' && c.value === 150)).toBe(true);
@@ -53,7 +53,7 @@ describe('app-shell', () => {
   it('terugknop tijdens een lopend spel vraagt eerst om bevestiging', async () => {
     (document.querySelector('.game-list button') as HTMLButtonElement).click();
     await Promise.resolve(); await Promise.resolve();
-    clock.advance(3000); app.loopTick();
+    clock.advance(6000); app.loopTick();
     const back = document.querySelector('.screen.game button') as HTMLButtonElement;
     back.click();
     await Promise.resolve();
@@ -64,7 +64,7 @@ describe('app-shell', () => {
   it('bevestigen stopt het spel, geeft de trainer vrij en keert terug naar het startscherm', async () => {
     (document.querySelector('.game-list button') as HTMLButtonElement).click();
     await Promise.resolve(); await Promise.resolve();
-    clock.advance(3000); app.loopTick();
+    clock.advance(6000); app.loopTick();
     (document.querySelector('.screen.game button') as HTMLButtonElement).click();
     await Promise.resolve();
     // de JA-knop is de laatste knop in het modal
@@ -79,7 +79,7 @@ describe('app-shell', () => {
   it('nee in de bevestiging laat het spel gewoon doorlopen', async () => {
     (document.querySelector('.game-list button') as HTMLButtonElement).click();
     await Promise.resolve(); await Promise.resolve();
-    clock.advance(3000); app.loopTick();
+    clock.advance(6000); app.loopTick();
     (document.querySelector('.screen.game button') as HTMLButtonElement).click();
     await Promise.resolve();
     const nee = [...document.querySelectorAll('.modal button')].find((b) => b.textContent === 'NEE') as HTMLButtonElement;
@@ -92,7 +92,7 @@ describe('app-shell', () => {
   it('shutdown geeft alles vrij en laat geen modal of sessie achter', async () => {
     (document.querySelector('.game-list button') as HTMLButtonElement).click();
     await Promise.resolve(); await Promise.resolve();
-    clock.advance(3000); app.loopTick();
+    clock.advance(6000); app.loopTick();
     app.shutdown();
     expect(app.session.state).toBe('closed');
     expect(document.querySelector('.modal')).toBeNull();
