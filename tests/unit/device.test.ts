@@ -191,6 +191,6 @@ describe('DeviceManager – veiligheid bij fouten, verbindingsverlies en afbreke
     const lease = s.manager.requestControl('a', 'erg')!;
     s.manager.dispose();
     expect(lease.active).toBe(false);
-    expect(() => s.manager.connect()).rejects.toThrow();
+    await expect(() => s.manager.connect()).rejects.toThrow();
   });
 });

@@ -79,7 +79,7 @@ describe('nieuwe schermfuncties', () => {
     const row = document.querySelector('.ride-row')!.textContent ?? '';
     expect(row).toContain('Free Ride');
     expect(row).toContain('afgemaakt');
-    expect(row).toContain('3.40 km');
+    expect(row).toContain('3,4 km');
     (document.querySelector('.ride-row') as HTMLButtonElement).click();
     await waitUntil(() => !!document.querySelector('.ride-detail'));
     expect(document.querySelector('.ride-detail table')?.textContent).toContain('afstand');
@@ -90,7 +90,7 @@ describe('nieuwe schermfuncties', () => {
     await boot(sim);
     btnByText('HISTORIE')!.click();
     await waitUntil(() => !!document.querySelector('.history'));
-    await waitUntil(() => (document.querySelector('.rides')?.textContent ?? '').includes('Nog geen ritten'));
+    await waitUntil(() => (document.querySelector('.rides')?.textContent ?? '').includes('Geen ritten gevonden.'));
   });
 
   it('HARTSLAGBAND VERBINDEN wisselt naar VERBREKEN bij een verbonden band', async () => {

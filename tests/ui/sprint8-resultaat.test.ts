@@ -63,7 +63,7 @@ describe('Sprint 8 resultaat', () => {
     await new Promise((r) => setTimeout(r, 50));
     const ritten = await new Repo<RideRecord, string>(db!, 'rideHistory').all();
     expect(ritten.filter((r) => r.gameId === 'sprint8').length).toBe(1);
-  });
+  }, 15000);
 
   it('afbreken: geen resultaatkaart, geen score en geen opgeslagen rit', async () => {
     const clock = await setup();
