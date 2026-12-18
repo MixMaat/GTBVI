@@ -82,7 +82,7 @@ describe('trainer en resultaat', () => {
     g.start(0);
     for (let t = 0; t < 1400 && g.hud().fields.find((f) => f.key === '_done')?.value !== 1; t++) {
       const doel = Number(g.hud().fields.find((f) => f.key === 'doel')?.value ?? 0);
-      g.update(1, frame(100, doel));
+      g.update(1, frame(100, doel + 1));
     }
     expect(g.hud().fields.find((f) => f.key === '_done')?.value).toBe(1);
     const r = g.stop('finished');

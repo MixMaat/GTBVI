@@ -34,7 +34,7 @@ const FASE_LABEL = (f: string, n: number): string => ({ warm: 'WARMING-UP', prep
 const sim8Module: GameModule = {
   meta,
   create(ctx: GameContext): GameInstance {
-    let params: Params = { kg: 75, ftp: 200, diff: 'normaal', mode: 'erg', schaal: 1, breedte: 360 };
+    let params: Params = { kg: 75, ftp: 200, diff: 'normaal', mode: 'sim', schaal: 1, breedte: 360 };
     let lease: ControlLeaseHandle | null = null;
     let sim: Sprint8Sim | null = null;
     let geenTrainer = false;
@@ -50,7 +50,7 @@ const sim8Module: GameModule = {
     return {
       prepare(p: unknown) {
         const o = (p ?? {}) as Partial<Params>;
-        params = { kg: o.kg ?? 75, ftp: o.ftp ?? 200, diff: o.diff ?? 'normaal', mode: o.mode ?? 'erg', schaal: o.schaal ?? 1, breedte: o.breedte ?? 360 };
+        params = { kg: o.kg ?? 75, ftp: o.ftp ?? 200, diff: o.diff ?? 'normaal', mode: o.mode ?? 'sim', schaal: o.schaal ?? 1, breedte: o.breedte ?? 360 };
       },
       start(startAt: number) {
         startedAt = startAt;
@@ -103,6 +103,10 @@ const sim8Module: GameModule = {
           { key: '_fase', value: fase },
           { key: '_faseLabel', value: s ? FASE_LABEL(fase, s.sprint) : 'WARMING-UP' },
           { key: 'ronde', value: s ? s.sprint : 0 },
+          { key: '_uitslag', value: JSON.stringify(s?.res.at(-1) ?? null) },
+          { key: '_tegenScore', value: s?.tegenScore ?? 0 },
+          { key: '_pt', value: s?.pt ?? 0 },
+          { key: '_prepExact', value: s?.prepT ?? 0 },
           { key: 'score', value: s ? Math.round(s.score) : 0 },
           { key: 'tijd', value: mmss(s ? (fase === 'prep' ? s.prepT : s.t) : S8_CFG.warm) },
           { key: '_tijdLabel', value: fase === 'prep' ? 'START OVER' : 'FASE' },
@@ -159,7 +163,8 @@ const sim8Module: GameModule = {
           startedAt,
           durationS: sim.el,
           metrics: [
-            { name: 'SCORE', value: t.total, unit: 'PT' },
+            { name: 'GELD', value: t.total, unit: '$' },
+            { name: 'TEGENSTANDER', value: sim.tegenScore, unit: '$' },
             { name: 'SPRINTS GEHAALD', value: t.gehaald, unit: 'van 8' },
             { name: 'GEM. SPRINTVERMOGEN', value: t.avgAll, unit: 'W' },
             { name: 'PIEK', value: t.peakAll, unit: 'W' },
@@ -168,7 +173,10 @@ const sim8Module: GameModule = {
               { name: `R${r.n} gem`, value: r.avg, unit: 'W' },
               { name: `R${r.n} piek`, value: r.peak, unit: 'W' },
               { name: `R${r.n} doel`, value: r.tg, unit: 'W' },
-              { name: `R${r.n} pt`, value: r.score, unit: 'PT' },
+              { name: `R${r.n} tegen`, value: r.tegen, unit: '$' },
+              { name: `R${r.n} afstand`, value: r.afstand, unit: 'm' },
+              { name: `R${r.n} tegenafstand`, value: r.tegenAfstand, unit: 'm' },
+              { name: `R${r.n} geld`, value: r.score, unit: '$' },
             ]),
           ],
           samples,

@@ -3,6 +3,7 @@
 // verhaalregels). Alleen weergave: alle waarden komen uit de HUD van de spelmodule.
 import { S8_WELKOM, S8_NAMEN } from '../games/sprint8/data';
 import { schaalVoor, S8_TOT, type Diff } from '../games/sprint8/model';
+import { dollars } from '../games/sprint8/geld';
 import './routes.css';
 import './ritscherm.css';
 
@@ -45,7 +46,7 @@ export function createSprint8View(opts: {
   onGewonnen?: () => void;
 }): Sprint8View {
   let diff: Diff = 'normaal';
-  let mode: 'erg' | 'sim' = 'erg';
+  let mode: 'erg' | 'sim' = 'sim';
   let gestart = false;
   let schaal = 1;
 
@@ -86,7 +87,7 @@ export function createSprint8View(opts: {
     // Laat de app eerst controleren of de trainer beschikbaar is. Bij weigering
     // blijft het startscherm zichtbaar in plaats van een leeg zwart racescherm.
     schaal = schaalVoor(window.innerWidth, window.innerHeight);
-    const akkoord = opts.onStart(diff, mode, schaal, window.innerWidth);
+    const akkoord = opts.onStart(diff, mode, schaal, 1280);
     if (akkoord === false) return;
     gestart = true;
     root.dataset.start = '0';
@@ -115,7 +116,7 @@ export function createSprint8View(opts: {
   // rechts: vijf tegels (v1: SCORE, FASE, VERMOGEN, DOEL % FTP · FTP, CADANS)
   const tegels = el('div', 's8-tegels');
   const tegel = (lbl: string) => { const t = el('div', 's8-tegel'); t.append(el('span', undefined, lbl)); const w = el('b', undefined, '—'); t.append(w); tegels.append(t); return { t, w }; };
-  const scoreW = tegel('SCORE');
+  const scoreW = tegel('GELD');
   const faseW = tegel('FASE');
   const vermW = tegel('VERMOGEN');
   const pctW = tegel('DOEL % FTP · FTP');
@@ -137,9 +138,11 @@ export function createSprint8View(opts: {
   });
   tijdlijn.append(markering);
   race.append(canvas, linksBlok, tegels, boodschap, subRegel, verhaal, niveauTekst, bedBalk, tijdlijn);
+  const radio = el('div', 's8-radio'); race.append(radio);
   root.append(race);
 
   // ---- toestand ----
+  let laatsteRonde = 0;
   let regelNr = 0, gewonnenNr = 0;      // het spel telt regels vanaf 0 (0 = nog geen regel)
   const regels: { k: string; tekst: string }[] = [];
   const t0 = performance.now();
@@ -151,12 +154,11 @@ export function createSprint8View(opts: {
     const w = canvas.width, h = canvas.height;
     const f = (k: string) => Number(laatsteVelden.get(k) ?? 0);
     const fase = String(laatsteVelden.get('_fase') ?? 'warm');
-    const D = f('_D'), dLine = f('_dLine'), dEnd = f('_dEnd'), sx = f('_sx'), ox = f('_ox');
+    const D = f('_D'), sx = f('_sx'), ox = f('_ox');
     const oppOn = f('_oppOn') === 1, flash = f('_flash'), alarm = f('_alarm');
     const sprint = Number(laatsteVelden.get('ronde') ?? 0);
     const s = schaal;
     const sec = (performance.now() - t0) / 1000;
-    const fw = w * 0.5;
     const ty = h * 0.6, th = h * 0.13, yw = ty + th * 0.82;
     const fs = Math.max(20, Math.min(w / 18, 34 * s));
     const bounce = fase === 'sprint' ? fs * 0.25 : fs * 0.05;
@@ -186,8 +188,11 @@ export function createSprint8View(opts: {
       for (let j = 0; j < rows; j++) for (let i = 0; i < 2; i++) { g.fillStyle = (i + j) % 2 ? '#fff' : '#000'; g.fillRect(x + (i * cw) / 2, ty + j * rh, cw / 2, rh); }
       g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1; g.strokeRect(x, ty, cw, th);
     };
-    if (fase === 'prep' || fase === 'sprint') { const x1 = fw + (D - dLine); if (x1 > -40 && x1 < w + 40) finish(x1); }
-    if (fase === 'sprint') { const x2 = fw + (D - dEnd); if (x2 > -40 && x2 < w + 40) finish(x2); }
+    const lijn = (rest: number) => finish(sx - 8*s - (sx + 40)*rest/5);
+    if (fase === 'prep' && f('_prepExact') <= 5) lijn(f('_prepExact'));
+    if (fase === 'sprint' && f('_sprintT') < 1) lijn(-f('_sprintT')*5);
+    if (fase === 'sprint' && f('_sprintT') >= 25) lijn(30-f('_sprintT'));
+    if ((fase === 'rest' || fase === 'cool') && f('_pt') < 1) lijn(-f('_pt')*5);
     // renners
     const rider = (x: number, face: string, col: string) => {
       g.font = `${Math.round(64 * s)}px serif`; g.textAlign = 'center'; g.textBaseline = 'bottom';
@@ -229,7 +234,7 @@ export function createSprint8View(opts: {
 
   return {
     el: root,
-    plaatsKnoppen() {},
+    plaatsKnoppen(knoppen, muziek = []) { radio.replaceChildren(...knoppen, ...muziek); },
     plaatsBedieningsrij(besturing) {
       // Niveau (▼/▲) en versnelling (SIM). Teksten zoals v1: MAKKELIJKER / MOEILIJKER.
       const knoppen = Array.from(besturing.querySelectorAll('button'));
@@ -245,6 +250,7 @@ export function createSprint8View(opts: {
       if (minder) rij.append(minder);
       rij.append(niveauTekst);
       bedBalk.replaceChildren(rij, ...(meer ? [meer] : []));
+      bedBalk.append(...knoppen.filter((b) => b.dataset.groep === 'versnelling'));
       bedBalk.dataset.versnelling = JSON.stringify(knoppen.filter((b) => b.dataset.groep === 'versnelling').map((b) => b.textContent));
     },
     update(fields) {
@@ -268,7 +274,7 @@ export function createSprint8View(opts: {
       // v1 #sub: piek en gemiddelde van de lopende sprint
       subRegel.textContent = fase === 'sprint' ? `PIEK ${get('_sprintPiek') ?? 0} w · GEM ${get('_sprintGem') ?? 0} w` : '';
       // tegels
-      scoreW.w.textContent = String(get('score') ?? 0);
+      scoreW.w.textContent = dollars(Number(get('score') ?? 0)) + ' / ' + dollars(Number(get('_tegenScore') ?? 0));
       faseW.w.textContent = String(get('tijd') ?? '—');
       faseW.t.querySelector('span')!.textContent = String(get('_tijdLabel') ?? 'FASE');
       vermW.w.innerHTML = `${Math.round(pw)} <i>w</i>`;
@@ -278,14 +284,20 @@ export function createSprint8View(opts: {
       cadW.w.innerHTML = `${Math.round(cad)} <i>rpm</i>`;
       cadW.w.style.color = cad >= zl ? '#5dff7a' : '#ff4d4d';
       // niveau (v1 #s8lvl)
+      for (const b of bedBalk.querySelectorAll<HTMLElement>('[data-groep=versnelling]')) b.hidden = Number(get('_erg')) === 1;
       const lvl = Number(get('lvl') ?? 0);
       niveauTekst.textContent = `${lvl > 0 ? '+' : ''}${lvl} stap (${lvl * 5 > 0 ? '+' : ''}${lvl * 5}% FTP)`;
       // midden: boodschap
       const sprintT = Number(get('_sprintT') ?? 0);
-      if (fase === 'sprint') boodschap.textContent = sprintT < 3 ? ['3', '2', '1'][Math.floor(sprintT)] ?? '' : '';   // v1: alleen de aftelling in de laatste 3 s
-      else if (fase === 'prep') boodschap.textContent = `STARTLIJN KOMT · DOEL ${doel} w`;
-      else if (fase === 'rest') boodschap.textContent = 'HERSTEL';
-      else boodschap.textContent = '';   // v1: geen middenmelding in warming-up en cooling-down
+      const prep = Number(get('_prepExact') ?? 0);
+      if (fase === 'sprint') boodschap.textContent = sprintT < 1 ? 'START!' : '';
+      else if (fase === 'prep') boodschap.textContent = prep <= 3 ? String(Math.ceil(prep)) : `STARTLIJN KOMT · DOEL ${doel} w`;
+      else if (fase === 'rest' || fase === 'cool') {
+        const r = JSON.parse(String(get('_uitslag') ?? 'null'));
+        boodschap.textContent = r ? `SPRINT ${r.n} · ${r.winnaar.toUpperCase()} · +${dollars(r.score)} / +${dollars(r.tegen)}` : '';
+        if (r && r.n !== laatsteRonde) { laatsteRonde = r.n; boodschap.animate?.([{opacity:0},{opacity:1}], {duration:700}); }
+        if (r) subRegel.textContent = `${r.afstand.toFixed(1)} / ${r.tegenAfstand.toFixed(1)} m · verschil ${Math.abs(r.afstand-r.tegenAfstand).toFixed(1)} m · ${r.achterstand.toFixed(1)}%`;
+      } else boodschap.textContent = '';
       // tijdlijn: voortgang over het totaal
       const el8 = Number(get('_el') ?? 0);
       markering.style.left = `${Math.min(100, (el8 / S8_TOT) * 100)}%`;

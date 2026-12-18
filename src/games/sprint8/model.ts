@@ -1,6 +1,7 @@
 // Sprint 8 (v1.7.0): pure spelregels en fasen. Geen Bluetooth, geen DOM.
 // Bron: wanted-ride/index.html, regel 865–1027 (s8update2, s8endSprint, s8beginPrep, s8beginSprint, s8tgt2, s8zone).
 // Schaal s en scènebreedte w worden meegegeven (v1: s = clamp(min(w/600, h/700), .45, 1.4), w = venster-breedte).
+import { prijzen } from './geld';
 import { S8_DL, S8_COOL, S8_WARM, type S8Regel } from './data';
 
 export type Diff = 'rustig' | 'normaal' | 'uitdagend';
@@ -53,17 +54,10 @@ export function s8Intensiteit(fase: Fase, power: number, doel: number): number {
   return fase === 'rest' ? 0.25 : 0.1;
 }
 
-/** Sprintscore (v1 s8endSprint): round(avg/FTP·100·wAvg + (avg≥doel ? bonus : 0) + piek/FTP·wPeak). */
-export function sprintScore(avg: number, peak: number, doel: number, ftp: number): number {
-  return Math.round((avg / ftp) * 100 * S8_CFG.wAvg + (avg >= doel ? S8_CFG.bonus : 0) + (peak / ftp) * S8_CFG.wPeak);
-}
-
-/** Titel op basis van de totaalscore (v1 s8end). */
 export function titel(total: number): string {
-  return total < 600 ? 'Rookie' : total < 1000 ? 'Contender' : total < 1400 ? 'Street Racer' : total < 1800 ? 'Sprint Specialist' : 'Vice City Champion';
+  return total < 4260 ? 'Rookie' : total < 7100 ? 'Contender' : total < 9940 ? 'Street Racer' : total < 12780 ? 'Sprint Specialist' : 'Vice City Champion';
 }
-
-export interface SprintRes { n: number; avg: number; peak: number; tg: number; score: number }
+export interface SprintRes { n: number; avg: number; peak: number; tg: number; score: number; tegen: number; afstand: number; tegenAfstand: number; achterstand: number; winnaar: string }
 
 export interface Gebeurtenis {
   kind: 'regel' | 'sprintGewonnen' | 'einde';
@@ -83,6 +77,9 @@ export class Sprint8Sim {
   peak = 0;
   res: SprintRes[] = [];
   score = 0;
+  tegenScore = 0;
+  afstand = 0;
+  tegenAfstand = 0;
   gewonnen = 0;
   lvl = 0;
   D = 0;                    // afgelegde afstand
@@ -131,9 +128,9 @@ export class Sprint8Sim {
     this.sendT = true;
   }
 
-  private beginPrep(n: number, cad: number, gear: number | undefined, gebeurtenissen: Gebeurtenis[]): void {
+  private beginPrep(n: number, gebeurtenissen: Gebeurtenis[]): void {
     this.sprint = n; this.fase = 'prep'; this.prepT = S8_PREP; this.pt = 0;
-    this.dLine = this.D + S8_PREP * this.schaal * 1.6 * Math.max(30, cad) * (this.erg ? 1 : gearRatio(gear));
+    this.afstand = 0; this.tegenAfstand = 0;
     this.oppOn = true; this.oppExit = false; this.off = 0; this.ox = this.breedte + 160 * this.schaal;
     this.sprintT = 0; this.sum = 0; this.peak = 0; this.prepped = true;
     this.sendT = true;
@@ -158,16 +155,15 @@ export class Sprint8Sim {
   private endSprint(gebeurtenissen: Gebeurtenis[]): void {
     const avg = this.sum / Math.max(0.001, this.sprintT);
     const tg = this.doel();
-    const r = avg / tg;
-    const scr = sprintScore(avg, this.peak, tg, this.ftp);
-    this.res.push({ n: this.sprint, avg: Math.round(avg), peak: Math.round(this.peak), tg, score: scr });
-    if (Math.round(avg) >= tg) { this.gewonnen++; gebeurtenissen.push({ kind: 'sprintGewonnen' }); }
-    this.score += scr;
+    const uitslag = prijzen(this.sprint, this.afstand, this.tegenAfstand);
+    this.res.push({ n: this.sprint, avg: Math.round(avg), peak: Math.round(this.peak), tg, ...uitslag });
+    if (uitslag.winnaar === 'jij') { this.gewonnen++; gebeurtenissen.push({ kind: 'sprintGewonnen' }); }
+    this.score += uitslag.score; this.tegenScore += uitslag.tegen;
     this.oppExit = true; this.exitDir = this.off >= 0 ? 1 : -1; this.flash = 0; this.prepped = false;
     if (this.sprint < 8) { this.fase = 'rest'; this.t = S8_CFG.rest as number; this.pt = 0; this.wachtrij = (S8_DL[this.sprint] || []).slice(); }
     else { this.fase = 'cool'; this.t = S8_CFG.cool as number; this.pt = 0; this.wachtrij = S8_COOL.slice(); }
     this.sendT = true;
-    if (r >= 1) gebeurtenissen.push({ kind: 'regel', regel: { k: 'jax', tekst: `Sprint ${this.sprint} binnen! Dat was er één om te onthouden!` } });
+    if (uitslag.winnaar === 'jij') gebeurtenissen.push({ kind: 'regel', regel: { k: 'jax', tekst: `Sprint ${this.sprint} binnen! Dat was er één om te onthouden!` } });
     else gebeurtenissen.push({ kind: 'regel', regel: { k: 'dante', tekst: 'Te zacht, nieuwkomer. Zo win je hier niks.' } });
   }
 
@@ -178,6 +174,9 @@ export class Sprint8Sim {
   stap(dt: number, cad: number, power: number, gear: number | undefined): Gebeurtenis[] {
     const gebeurtenissen: Gebeurtenis[] = [];
     if (this.done) return gebeurtenissen;
+    // Split steps at phase boundaries, including preparation inside recovery.
+    const grens = this.fase === 'prep' ? this.prepT : this.fase === 'warm' || this.fase === 'rest' ? this.t - S8_PREP : this.t;
+    if (dt > grens + 1e-8 && grens > 1e-8) return [...this.stap(grens, cad, power, gear), ...this.stap(dt - grens, cad, power, gear)];
     const c = Math.max(30, cad);
     const fw = this.breedte * 0.5;
     this.el += dt; this.pt += dt;
@@ -189,22 +188,23 @@ export class Sprint8Sim {
     this.D += this.v * dt;
     if (this.fase === 'warm' || this.fase === 'rest') {
       this.t -= dt;
-      if (!this.prepped && this.t <= S8_PREP) this.beginPrep(this.fase === 'warm' ? 1 : this.sprint + 1, cad, gear, gebeurtenissen);
+      if (!this.prepped && this.t <= S8_PREP + 1e-8) this.beginPrep(this.fase === 'warm' ? 1 : this.sprint + 1, gebeurtenissen);
     } else if (this.fase === 'prep') {
       this.prepT -= dt;
-      if (this.D >= this.dLine) this.beginSprint(gebeurtenissen);
+      if (this.prepT <= 1e-8) this.beginSprint(gebeurtenissen);
     } else if (this.fase === 'sprint') {
       this.t -= dt; this.sprintT += dt; this.sum += power * dt; this.peak = Math.max(this.peak, power);
       const tg = this.doel();
       this.r = power / tg;
-      const dz = Math.abs(this.r - 1) < 0.02 ? 0 : this.r - 1;
-      this.off += dz * 500 * this.schaal * dt;
+      this.afstand += 6 * Math.max(0, power) / this.ftp * dt;
+      this.tegenAfstand += 6 * tg / this.ftp * dt;
+      this.off = (this.afstand - this.tegenAfstand) * 4;
       this.dlgT -= dt;
       if (this.dlgT <= 0) { this.sprintRegel(this.r, gebeurtenissen, Math.floor(this.el), zone('sprint')[0], cad); this.dlgT = 6; }
-      if (this.t <= 0) this.endSprint(gebeurtenissen);
+      if (this.t <= 1e-8) this.endSprint(gebeurtenissen);
     } else if (this.fase === 'cool') {
       this.t -= dt;
-      if (this.t <= 0) { this.done = true; gebeurtenissen.push({ kind: 'einde' }); return gebeurtenissen; }
+      if (this.t <= 1e-8) { this.done = true; gebeurtenissen.push({ kind: 'einde' }); return gebeurtenissen; }
     }
     if (this.fase === 'sprint') this.dEnd = this.D + Math.max(0, S8_CFG.sprint - this.sprintT) * this.v;
     this.sx = this.fase === 'cool' ? this.sx + 700 * this.schaal * dt : this.sx + (fw - this.sx) * Math.min(1, dt * 4);
@@ -223,7 +223,7 @@ export class Sprint8Sim {
     const total = Math.round(this.score);
     return {
       total,
-      gehaald: R.filter((r) => r.avg >= r.tg).length,
+      gehaald: this.gewonnen,
       avgAll: R.length ? Math.round(R.reduce((a, r) => a + r.avg, 0) / R.length) : 0,
       peakAll: R.length ? Math.max(...R.map((r) => r.peak)) : 0,
       titel: titel(total),

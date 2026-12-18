@@ -54,7 +54,7 @@ describe('Sprint 8 resultaat', () => {
     for (let s = 0; s < 8000 && app!.session.state === 'running'; s++) { clock.advance(500); app!.loopTick(); }
     await waitUntil(() => !!document.querySelector('.s8-res-kaart'), 30000);
     expect(document.querySelector('.s8-res-titel')?.textContent).toBe('VICE CITY CHAMPION');
-    expect(document.querySelector('.s8-res-score')?.textContent).toMatch(/PT$/);
+    expect(document.querySelector('.s8-res-score')?.textContent).toMatch(/^\$/);
     expect(document.querySelector('.s8-res-raster')?.textContent).toContain('8 VAN 8');
     expect(document.querySelector('.s8-res-overzicht')?.textContent).toContain('Ronde 8:');
     expect(document.querySelector('.s8-res-overzicht')?.textContent).toContain('Beste ronde:');

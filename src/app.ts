@@ -639,10 +639,10 @@ export function createApp(opts: AppOptions): App {
       const extra: HTMLElement[] = [];
       // FTP-test: groot resultaat bovenaan (v1: FTP-resultaat in het specificatiescherm)
       const s8Titel = sum.result.metrics.find((m) => m.name === 'titel')?.unit;
-      const s8Score = sum.result.metrics.find((m) => m.name === 'SCORE')?.value;
+      const s8Score = sum.result.metrics.find((m) => m.name === 'GELD')?.value;
       if (sum.result.gameId === 'sprint8' && s8Score !== undefined && s8Titel) {
         const kop8 = el('div', 'ftp-res-groot');
-        kop8.append(el('div', 'ftp-res-lbl', 'SPRINT 8'), el('div', 'ftp-res-waarde', `${s8Score} PT`), el('div', 'ftp-res-lbl', s8Titel));
+        kop8.append(el('div', 'ftp-res-lbl', 'SPRINT 8'), el('div', 'ftp-res-waarde', '$' + s8Score.toLocaleString('de-DE')), el('div', 'ftp-res-lbl', s8Titel));
         s.insertBefore(kop8, s.firstChild);
       }
       const ftpGroot = sum.result.metrics.find((m) => m.name === 'FTP')?.value;

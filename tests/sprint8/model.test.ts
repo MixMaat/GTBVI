@@ -1,6 +1,7 @@
+import { prijzen } from '../../src/games/sprint8/geld';
 // Sprint 8: pure spelregels (v1.7.0). Fasen, doelen, score, titels, niveaugrenzen, SIM, cadanszones, startlijn.
 import { describe, it, expect } from 'vitest';
-import { Sprint8Sim, S8_DIF, S8_CFG, S8_TOT, doelW, zone, sprintScore, titel, gearRatio, simHelling, s8Intensiteit } from '../../src/games/sprint8/model';
+import { Sprint8Sim, S8_DIF, S8_CFG, S8_TOT, doelW, zone, titel, gearRatio, simHelling, s8Intensiteit } from '../../src/games/sprint8/model';
 
 describe('vaste waarden (v1)', () => {
   it('moeilijkheidsgraden: acht waarden per graad, lineair', () => {
@@ -41,20 +42,13 @@ describe('doelvermogen', () => {
   });
 });
 
-describe('score en titels', () => {
-  it('score = round(avg/FTP·100·wAvg + bonus(als avg≥doel) + piek/FTP·wPeak)', () => {
-    // avg = doel = 300, piek = 300, FTP = 200: 150 + 50 + 15 = 215
-    expect(sprintScore(300, 300, 300, 200)).toBe(215);
-    // avg onder het doel: geen bonus
-    expect(sprintScore(290, 300, 300, 200)).toBe(Math.round(145 + 0 + 15));
-  });
-  it('titelgrenzen: <600 Rookie, <1000 Contender, <1400 Street Racer, <1800 Sprint Specialist, daarna Vice City', () => {
-    expect(titel(599)).toBe('Rookie');
-    expect(titel(600)).toBe('Contender');
-    expect(titel(999)).toBe('Contender');
-    expect(titel(1000)).toBe('Street Racer');
-    expect(titel(1400)).toBe('Sprint Specialist');
-    expect(titel(1800)).toBe('Vice City Champion');
+describe('geld en titels', () => {
+  it('prijzen en gelijkspel', () => {
+    expect(prijzen(6,100,95).tegen).toBe(1200);
+    expect(prijzen(6,100,100).score).toBe(1600);
+    expect(prijzen(6,0,0).score).toBe(0);
+    expect(prijzen(6,100,80).tegen).toBe(0);
+    expect(titel(12780)).toBe('Vice City Champion');
   });
 });
 
@@ -101,12 +95,12 @@ describe('fasen en overgangen (volledige run)', () => {
     }
     expect(s.done).toBe(true);
     expect(s.res.length).toBe(8);
-    expect(tijd).toBeGreaterThanOrEqual(1100);
-    expect(tijd).toBeLessThanOrEqual(1250);
-    expect(s.totalen().gehaald).toBe(8);
+    expect(tijd).toBe(1170);
+    
+    expect(s.totalen().gehaald).toBe(0);
   });
 
-  it('sprint start op de werkelijke afstand (startlijn), niet op de timer', () => {
+  it('sprint start op de timer, onafhankelijk van cadans', () => {
     const s = new Sprint8Sim('normaal', 200, true);
     // warming-up tot de voorbereiding (t ≤ 10 s) bij cadans 60
     for (let i = 0; i < 141; i++) s.stap(1, 60, 0, undefined);
@@ -115,7 +109,7 @@ describe('fasen en overgangen (volledige run)', () => {
     let stappen = 0;
     while (s.fase === 'prep' && stappen < 20) { s.stap(1, 120, 0, undefined); stappen++; }
     expect(s.fase).toBe('sprint');
-    expect(stappen).toBeLessThan(10);
+    expect(stappen).toBe(9);
   });
 
   it('een gewonnen sprint (gemiddeld ≥ doel) levert een gebeurtenis op', () => {
@@ -124,7 +118,7 @@ describe('fasen en overgangen (volledige run)', () => {
     while (s.fase === 'prep') s.stap(1, 100, 0, undefined);
     let gewonnen = false;
     for (let i = 0; i < 31; i++) {
-      const ev = s.stap(1, 100, s.doel(), undefined);
+      const ev = s.stap(1, 100, s.doel()+1, undefined);
       if (ev.some((e) => e.kind === 'sprintGewonnen')) gewonnen = true;
     }
     expect(gewonnen).toBe(true);

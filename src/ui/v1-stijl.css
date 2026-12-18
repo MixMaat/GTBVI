@@ -1083,3 +1083,8 @@ button { -webkit-tap-highlight-color: transparent; }
 .gtb-start-countdown .cgtb {color:#ffe066} .gtb-start-countdown .civ {color:#ff2e97} .gtb-start-countdown .cstart {color:#5dff7a;font-size:.8em}
 @keyframes gtb-cd-in {0%{opacity:0;transform:scale(.4) rotate(-8deg)}60%{transform:scale(1.12)}100%{opacity:1;transform:scale(1) rotate(0)}}
 @media (prefers-reduced-motion:reduce) { .screen.gtb-home::before,.screen.gtb-siren-menu::before,.screen.gtb-siren-menu::after,.gtb-start-countdown span {animation:none} }
+
+.s8-radio { position:absolute; left:8px; top:15%; display:flex; gap:4px; z-index:5; }
+.s8-tegel b.s8-score { color:#5dff7a; font-size:clamp(12px,2.4vw,25px); }
+.s8-bed { flex-direction:row; flex-wrap:wrap; justify-content:center; }
+.s8-bed > button { min-width:0; }
