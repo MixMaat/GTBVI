@@ -577,12 +577,13 @@ export function createApp(opts: AppOptions): App {
         gameCanvas.hidden = true; if (hudEl) hudEl.hidden = true;
         // stop links bij het segment; geluid en volgend nummer rechts onder de tegels; Terug, Pauze, Afbreken en Logboek bovenaan
         // Stop is weggehaald: Afbreken doet hetzelfde (rit beëindigen, opslaan als afgebroken)
-        routeView.plaatsKnoppen([], [mute, next]);
+        routeView.plaatsKnoppen(module.meta.id === 'sprint8' ? [abort] : [], module.meta.id === 'sprint8' ? [mute, next, radioEl] : [mute, next]);
         const navRij = el('div', 'rv-navknoppen');
-        navRij.append(back, pauseBtn, abort);
+        navRij.append(back, pauseBtn);
+        if (module.meta.id !== 'sprint8') navRij.append(abort);
         logb.hidden = true;   // Logboek hoort niet op het actieve ritscherm; de functie blijft elders beschikbaar
         routeView.plaatsBedieningsrij(controls);
-        s.append(routeView.el, navRij, radioEl, pauseEl, gameCanvas, hudEl);   // beeld, dan navigatie onderaan
+        s.append(routeView.el, navRij, ...(module.meta.id === 'sprint8' ? [] : [radioEl]), pauseEl, gameCanvas, hudEl);   // beeld, dan navigatie onderaan
       } else {
         s.append(back, stop, pauseBtn, abort, mute, next, logb, radioEl, gameCanvas, controls, pauseEl, hudEl);
       }
@@ -607,6 +608,7 @@ export function createApp(opts: AppOptions): App {
   /** Eindscherm: uitslag, opslagstatus, en delen als TCX. Alleen bij een beschikbare database. */
   const summaryScreen = (sum: Summary & { saved: string }): Screen<void> => ({
     id: 'eindscherm',
+    onLeave() { clearCelebrations(); },
     mount() {
       const s = el('section', 'screen summary');
       if (sum.result.gameId === 'sprint8' && sum.completed) {
@@ -800,7 +802,7 @@ export function createApp(opts: AppOptions): App {
     radioEl.textContent = `📻 ${name}`;
     radioEl.hidden = false;
     if (radioTimer !== null) clearTimeout(radioTimer);
-    radioTimer = setTimeout(() => { if (radioEl) radioEl.hidden = true; radioTimer = null; }, 3000);
+    if (activeGame?.meta.id !== 'sprint8') radioTimer = setTimeout(() => { if (radioEl) radioEl.hidden = true; radioTimer = null; }, 3000);
   }
 
   /** ROUTE RIJDEN: start de rit op een geselecteerde route. Zonder route geen rit. */
@@ -838,7 +840,8 @@ export function createApp(opts: AppOptions): App {
     countdownEl = el('div', 'gtb-start-countdown');
     opts.root.append(countdownEl);
     renderStartCountdown();
-    audio.startMusic();                                   // v1: muziek start bij de Start-knop
+    audio.startMusic();
+    if (module.meta.id === 'sprint8' && radioEl) { radioEl.textContent = `📻 ${audio.radioName}`; radioEl.hidden = false; }                                   // v1: muziek start bij de Start-knop
     if (wake.takeUnsupportedNotice()) overlays.toast('Het scherm kan niet automatisch aanblijven. Zet de schermtime-out van je telefoon hoger.', 6000);
   }
 
@@ -1026,6 +1029,7 @@ export function createApp(opts: AppOptions): App {
   }
 
   function loopTick(): void {
+    if (shuttingDown) return;
     // Simulator: meting elke 0,5 s verversen, anders wordt die na 2 s als verouderd beschouwd
     if (opts.adapter.kind === 'simulator' && clock.now() - simLastEmit >= 500) emitSim();
 
@@ -1085,8 +1089,9 @@ export function createApp(opts: AppOptions): App {
   function showPendingSummary(): void {
     const sum = pendingSummary;
     pendingSummary = null;
-    if (!sum || !opts.db) return;
+    if (!sum || !opts.db || shuttingDown || sessieAfgebroken) return;
     void pendingSave.then(() => {
+      if (shuttingDown || sessieAfgebroken) return;
       void router.push(summaryScreen({ title: sum.title, result: sum.result, completed: sum.completed, saved: sum.saved ?? '' }), undefined);
     });
   }
@@ -1102,6 +1107,7 @@ export function createApp(opts: AppOptions): App {
   }
 
   function celebrate(txt: string, niveau: 'small' | 'finish' | 'big' = 'finish'): void {
+    if (shuttingDown || sessieAfgebroken) return;
     const cfg = { small: { bursts: 2, per: 16, dur: 1.8 }, finish: { bursts: 4, per: 28, dur: 3.4 }, big: { bursts: 7, per: 36, dur: 5 } }[niveau];
     const emoji: string[] = ['🎉','🎊','🥳','✨','🎆','⭐','🔥','💥','🏆','😄','🙌'];
     const laag = el('div', 'celebrate');
@@ -1117,7 +1123,7 @@ export function createApp(opts: AppOptions): App {
         laag.append(d);
       }
     }
-    document.body.append(laag);
+    opts.root.append(laag);
     celebrations.set(laag, setTimeout(() => {
       laag.remove();
       celebrations.delete(laag);
@@ -1216,6 +1222,7 @@ export function createApp(opts: AppOptions): App {
     shutdown() {
       if (shuttingDown) return;
       shuttingDown = true;
+      pendingSummary = null;
       clearCelebrations();
       countdownEl?.remove(); countdownEl = null;
       if (timer !== null) clearInterval(timer);

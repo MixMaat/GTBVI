@@ -23,6 +23,14 @@ const S8RID = ['🚴🏾', '🚴🏻', '🚴🏿', '🚴🏼'];
 const S8OC = ['#ff8a3d', '#ffe066', '#c58bff', '#5dff7a', '#2ee6d6', '#ff4d4d'];
 const S8_KLEUR: Record<string, string> = { rico: '#ff2e97', maya: '#c58bff', dante: '#ff8a3d', jax: '#5dff7a', speler: '#00f0ff' };
 
+/** Midden van de lijn volgt dezelfde canvaspositie als de fietser. */
+export function sprintLijnX(sx: number, rest: number): number {
+  return sx - (sx + 40) * rest / 5;
+}
+export function sprintAftelling(rest: number): string {
+  return rest <= 0 ? 'START!' : String(Math.ceil(rest));
+}
+
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -116,7 +124,10 @@ export function createSprint8View(opts: {
   // rechts: vijf tegels (v1: SCORE, FASE, VERMOGEN, DOEL % FTP · FTP, CADANS)
   const tegels = el('div', 's8-tegels');
   const tegel = (lbl: string) => { const t = el('div', 's8-tegel'); t.append(el('span', undefined, lbl)); const w = el('b', undefined, '—'); t.append(w); tegels.append(t); return { t, w }; };
-  const scoreW = tegel('GELD');
+  const scoreW = tegel('GELD · JIJ / TEGENSTANDER');
+  const eigenGeld = el('strong', 's8-eigen-geld');
+  const tegenGeld = el('strong', 's8-tegen-geld');
+  scoreW.w.replaceChildren(eigenGeld, document.createTextNode(' / '), tegenGeld);
   const faseW = tegel('FASE');
   const vermW = tegel('VERMOGEN');
   const pctW = tegel('DOEL % FTP · FTP');
@@ -128,6 +139,8 @@ export function createSprint8View(opts: {
   // onder: verhaal, niveau- en versnellingsknoppen, tijdlijn
   const verhaal = el('div', 's8-verhaal');
   const bedBalk = el('div', 's8-bed');
+  const gearTekst = el('span', 's8-gear', 'G 12');
+  gearTekst.dataset.groep = 'versnelling';
   const niveauTekst = el('div', 's8-niveau', '0 stap (0% FTP)');
   const tijdlijn = el('div', 's8-tijdlijn');
   const markering = el('div', 's8-mark');
@@ -137,6 +150,15 @@ export function createSprint8View(opts: {
     tijdlijn.append(d);
   });
   tijdlijn.append(markering);
+  const uitslagPaneel = el('div', 's8-uitbetaling');
+  uitslagPaneel.hidden = true;
+  const uitslagTitel = el('div', 's8-uitbetaling-titel');
+  const uitslagGeld = el('div', 's8-uitbetaling-geld');
+  const uitslagInfo = el('div', 's8-uitbetaling-info');
+  const biljetten = el('div', 's8-biljetten');
+  biljetten.setAttribute('aria-hidden', 'true');
+  uitslagPaneel.append(uitslagTitel, uitslagGeld, uitslagInfo, biljetten);
+  tegels.append(uitslagPaneel);
   race.append(canvas, linksBlok, tegels, boodschap, subRegel, verhaal, niveauTekst, bedBalk, tijdlijn);
   const radio = el('div', 's8-radio'); race.append(radio);
   root.append(race);
@@ -188,7 +210,7 @@ export function createSprint8View(opts: {
       for (let j = 0; j < rows; j++) for (let i = 0; i < 2; i++) { g.fillStyle = (i + j) % 2 ? '#fff' : '#000'; g.fillRect(x + (i * cw) / 2, ty + j * rh, cw / 2, rh); }
       g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1; g.strokeRect(x, ty, cw, th);
     };
-    const lijn = (rest: number) => finish(sx - 8*s - (sx + 40)*rest/5);
+    const lijn = (rest: number) => finish(sprintLijnX(sx, rest) - 8*s);
     if (fase === 'prep' && f('_prepExact') <= 5) lijn(f('_prepExact'));
     if (fase === 'sprint' && f('_sprintT') < 1) lijn(-f('_sprintT')*5);
     if (fase === 'sprint' && f('_sprintT') >= 25) lijn(30-f('_sprintT'));
@@ -249,8 +271,13 @@ export function createSprint8View(opts: {
       const rij = el('div', 's8-niveau-rij');
       if (minder) rij.append(minder);
       rij.append(niveauTekst);
-      bedBalk.replaceChildren(rij, ...(meer ? [meer] : []));
-      bedBalk.append(...knoppen.filter((b) => b.dataset.groep === 'versnelling'));
+      if (meer) rij.append(meer);
+      const gearRij = el('div', 's8-gear-rij');
+      const gears = knoppen.filter((b) => b.dataset.groep === 'versnelling');
+      if (gears[0]) gearRij.append(gears[0]);
+      gearRij.append(gearTekst);
+      if (gears[1]) gearRij.append(gears[1]);
+      bedBalk.replaceChildren(rij, gearRij);
       bedBalk.dataset.versnelling = JSON.stringify(knoppen.filter((b) => b.dataset.groep === 'versnelling').map((b) => b.textContent));
     },
     update(fields) {
@@ -274,7 +301,9 @@ export function createSprint8View(opts: {
       // v1 #sub: piek en gemiddelde van de lopende sprint
       subRegel.textContent = fase === 'sprint' ? `PIEK ${get('_sprintPiek') ?? 0} w · GEM ${get('_sprintGem') ?? 0} w` : '';
       // tegels
-      scoreW.w.textContent = dollars(Number(get('score') ?? 0)) + ' / ' + dollars(Number(get('_tegenScore') ?? 0));
+      eigenGeld.textContent = dollars(Number(get('score') ?? 0));
+      tegenGeld.textContent = dollars(Number(get('_tegenScore') ?? 0));
+      gearTekst.textContent = `G ${get('gear') ?? 12}`;
       faseW.w.textContent = String(get('tijd') ?? '—');
       faseW.t.querySelector('span')!.textContent = String(get('_tijdLabel') ?? 'FASE');
       vermW.w.innerHTML = `${Math.round(pw)} <i>w</i>`;
@@ -291,13 +320,25 @@ export function createSprint8View(opts: {
       const sprintT = Number(get('_sprintT') ?? 0);
       const prep = Number(get('_prepExact') ?? 0);
       if (fase === 'sprint') boodschap.textContent = sprintT < 1 ? 'START!' : '';
-      else if (fase === 'prep') boodschap.textContent = prep <= 3 ? String(Math.ceil(prep)) : `STARTLIJN KOMT · DOEL ${doel} w`;
-      else if (fase === 'rest' || fase === 'cool') {
-        const r = JSON.parse(String(get('_uitslag') ?? 'null'));
-        boodschap.textContent = r ? `SPRINT ${r.n} · ${r.winnaar.toUpperCase()} · +${dollars(r.score)} / +${dollars(r.tegen)}` : '';
-        if (r && r.n !== laatsteRonde) { laatsteRonde = r.n; boodschap.animate?.([{opacity:0},{opacity:1}], {duration:700}); }
-        if (r) subRegel.textContent = `${r.afstand.toFixed(1)} / ${r.tegenAfstand.toFixed(1)} m · verschil ${Math.abs(r.afstand-r.tegenAfstand).toFixed(1)} m · ${r.achterstand.toFixed(1)}%`;
-      } else boodschap.textContent = '';
+      else if (fase === 'prep') boodschap.textContent = prep <= 3 ? sprintAftelling(prep) : `STARTLIJN KOMT · DOEL ${doel} w`;
+      else boodschap.textContent = '';
+      const r = JSON.parse(String(get('_uitslag') ?? 'null'));
+      const toonUitslag = !!r && (fase === 'rest' || fase === 'cool') && Number(get('_pt') ?? 0) < 15;
+      uitslagPaneel.hidden = !toonUitslag;
+      if (toonUitslag && r.n !== laatsteRonde) {
+        laatsteRonde = r.n;
+        uitslagTitel.textContent = `SPRINT ${r.n} · ${r.winnaar === 'jij' ? 'GEWONNEN!' : r.winnaar === 'tegenstander' ? 'TEGENSTANDER WINT' : 'GELIJKSPEL'}`;
+        uitslagGeld.textContent = `JIJ +${dollars(r.score)} · TEGEN +${dollars(r.tegen)}`;
+        uitslagInfo.textContent = `JIJ ${r.afstand.toFixed(1)} m · TEGEN ${r.tegenAfstand.toFixed(1)} m · VERSCHIL ${Math.abs(r.afstand-r.tegenAfstand).toFixed(1)} m (${r.achterstand.toFixed(1)}%)`;
+        biljetten.replaceChildren();
+        const aantal = r.score > 0 ? Math.ceil(r.score / 100) : 0;
+        for (let i = 0; i < aantal; i++) {
+          const biljet = el('span', 's8-biljet', '💵');
+          biljet.style.left = `${(i * 37) % 95}%`;
+          biljet.style.animationDelay = `${i * 0.045}s`;
+          biljetten.append(biljet);
+        }
+      }
       // tijdlijn: voortgang over het totaal
       const el8 = Number(get('_el') ?? 0);
       markering.style.left = `${Math.min(100, (el8 / S8_TOT) * 100)}%`;

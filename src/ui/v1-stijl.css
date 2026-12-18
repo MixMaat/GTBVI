@@ -1088,3 +1088,23 @@ button { -webkit-tap-highlight-color: transparent; }
 .s8-tegel b.s8-score { color:#5dff7a; font-size:clamp(12px,2.4vw,25px); }
 .s8-bed { flex-direction:row; flex-wrap:wrap; justify-content:center; }
 .s8-bed > button { min-width:0; }
+
+/* Sprint 8.1: bediening en uitbetaling in eigen, niet overlappende HUD-zone. */
+.s8-radio { width:46%; flex-wrap:wrap; align-items:center; }
+.s8-radio button { font:800 11px 'Orbitron',sans-serif; color:#00f0ff; background:#080014; border:1px solid #00f0ff; padding:7px 9px; transform:skewX(-8deg); box-shadow:0 0 8px #00f0ff55; }
+.s8-radio button.abort { color:#ff2e97; border-color:#ff2e97; }
+.screen.game[data-spel="sprint8"] .s8-radio .radio { width:100%; text-align:left; color:#ffe066; font-size:10px; }
+.s8-eigen-geld { color:#5dff7a; } .s8-tegen-geld { color:#ff2e97; }
+.s8-bed .s8-niveau-rij button, .s8-bed .s8-gear-rij button { font-size:clamp(9px,1.3vw,12px); padding:6px 9px; min-width:0; }
+.s8-gear-rij { display:flex; align-items:center; gap:8px; }
+.s8-gear { font:800 13px 'Orbitron',sans-serif; color:#ffe066; }
+.s8-bed [hidden], .s8-uitbetaling[hidden] { display:none !important; }
+.s8-uitbetaling { position:relative; isolation:isolate; overflow:hidden; background:#10051eeb; border:1px solid #5dff7a; padding:6px; text-align:center; font:800 clamp(9px,1.2vw,14px) 'Orbitron',sans-serif; color:#fff; }
+.s8-uitbetaling-geld { color:#5dff7a; font-family:'Bungee',sans-serif; margin:4px 0; }
+.s8-uitbetaling-info { font-size:clamp(8px,1vw,11px); }
+.s8-biljetten { position:absolute; inset:0; pointer-events:none; z-index:2; }
+.s8-biljet { position:absolute; top:100%; opacity:0; animation:s8-dollar 1.6s ease-out both; }
+@keyframes s8-dollar { 15% { opacity:1; } 100% { transform:translateY(-110px) rotate(30deg); opacity:0; } }
+@media (prefers-reduced-motion:reduce) { .s8-biljet { animation:none; } }
+.screen.game[data-spel="sprint8"] .s8-msg, .screen.game[data-spel="sprint8"] .s8-subregel { right:52%; left:1%; }
+.sprint8-view[data-start="1"] + .rv-navknoppen > button:first-child { display:block !important; }
