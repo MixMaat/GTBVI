@@ -3,7 +3,7 @@ import { MOEILIJKHEID, VLUCHTEN_CONFIG, type Moeilijkheid, type VluchtenMode } f
 import * as M from './model';
 import { tekenVluchten } from './render';
 
-interface Params { readonly mode: VluchtenMode; readonly moeilijkheid: Moeilijkheid; readonly ftp: number; readonly kg: number }
+interface Params { readonly mode: VluchtenMode; readonly moeilijkheid: Moeilijkheid; readonly ftp: number; readonly kg: number; readonly duur?: number }
 
 const meta: GameMeta = {
   id: 'vluchten',
@@ -16,13 +16,15 @@ const meta: GameMeta = {
   requires: { control: 'sim', audio: ['music', 'effects', 'siren'] },
   settings: {
     schema: [
+      {key:'duur',label:'Speelduur',type:'choice',options:['5','10','15','20','Survival'],default:'10'},
       { key: 'mode', label: 'Trainerstand', type: 'choice', options: ['SIM-modus', 'ERG-modus'], default: 'SIM-modus' },
       { key: 'moeilijkheid', label: 'Moeilijkheid', type: 'choice', options: ['rustig', 'normaal', 'uitdagend'], default: 'normaal' },
     ],
   },
-  hud: { fields: ['time', 'distance', 'gap', 'stars', 'power', 'cadence', 'speed', 'energy', 'windvoordeel', 'rookbom'] },
+  hud: { fields: ['time', 'distance', 'gap', 'stars', 'power', 'cadence', 'speed', 'energy', 'adrenaline', 'rookbom'] },
   controls: [
-    { action: 'windvoordeel', label: '🌬 WINDVOORDEEL' },
+    {action:"makkelijker",label:"Makkelijker"}, {action:"moeilijker",label:"Moeilijker"},
+    { action: 'adrenaline', label: '🌬 ADRENALINE' },
     { action: 'rookbom', label: '💨 ROOKBOM' },
   ],
 };
@@ -38,6 +40,7 @@ function parseParams(value: unknown): Params {
   const moeilijkheid: Moeilijkheid = typeof p.moeilijkheid === 'string' && p.moeilijkheid in MOEILIJKHEID ? p.moeilijkheid as Moeilijkheid : 'normaal';
   return {
     mode,
+    duur: [5,10,15,20].includes(Number(p.duur)) ? Number(p.duur)*60 : 0,
     moeilijkheid,
     ftp: typeof p.ftp === 'number' && p.ftp >= 50 && p.ftp <= 600 ? p.ftp : 200,
     kg: typeof p.kg === 'number' && p.kg >= 30 && p.kg <= 200 ? p.kg : 75,
@@ -110,7 +113,7 @@ const vluchtenModule: GameModule = {
       },
       render(rc: RenderContext) { tekenVluchten(rc, status); },
       hud(): HudModel {
-        const wind = status.activeEffects.find((e) => e.id === 'windvoordeel')?.resterend ?? 0;
+        const wind = status.activeEffects.find((e) => e.id === 'adrenaline')?.resterend ?? 0;
         const smoke = status.activeEffects.find((e) => e.id === 'rookbom')?.resterend ?? 0;
         return { fields: [
           { key: 'time', value: tijd(status.elapsed) },
@@ -120,25 +123,29 @@ const vluchtenModule: GameModule = {
           { key: 'power', value: Math.round(status.power), unit: 'W' },
           { key: 'cadence', value: Math.round(status.cadence), unit: 'rpm' },
           { key: 'speed', value: status.playerSpeedKmh.toFixed(1), unit: 'km/u' },
+          {key:'versnelling',value:params.mode==='sim'?status.gear:'ERG'},
+          {key:'politie energie',value:Math.round(status.policeEnergy),unit:'%'},
+          {key:'afkoeling',value:Math.ceil(status.cooldown),unit:'s'},
           { key: 'energy', value: Math.round(status.energy), unit: '%' },
-          { key: 'windvoordeel', value: wind > 0 ? `Actief · ${wind.toFixed(1)} s` : `Kost ${VLUCHTEN_CONFIG.powerUps.windvoordeel.cost} energie` },
+          { key: 'adrenaline', value: wind > 0 ? `Actief · ${wind.toFixed(1)} s` : `Kost ${VLUCHTEN_CONFIG.powerUps.adrenaline.cost} energie` },
           { key: 'rookbom', value: smoke > 0 ? `Actief · ${smoke.toFixed(1)} s` : `Kost ${VLUCHTEN_CONFIG.powerUps.rookbom.cost} energie` },
           { key: '_bericht', value: status.message },
           { key: '_polNear', value: status.policeNear },
           { key: '_intensity', value: Math.min(1, 0.2 + status.power / Math.max(1, params.ftp) * 0.45 + status.policeNear * 0.35) },
+          {key:'_powerReady',value:status.fase==='achtervolging' && status.energy>=50 && status.cooldown===0 && !status.activeEffects.some(e=>e.id==='adrenaline'||e.id==='rookbom')?1:0},
           { key: '_done', value: done ? 1 : 0 },
         ] };
       },
       handle(action: string) {
         if (phase !== 'running') return;
-        if (action === 'windvoordeel') {
-          if (!M.activeerHulpmiddel(status, 'windvoordeel')) ctx.log('info', 'Windvoordeel niet beschikbaar: onvoldoende energie of een ander hulpmiddel is actief.');
-          else ctx.log('info', 'Windvoordeel geactiveerd.');
+        if (action === 'makkelijker' || action === 'moeilijker') { if(params.mode==='sim') status.gear=Math.max(1,Math.min(24,status.gear+(action==='moeilijker'?1:-1))); return; }
+        if (action === 'adrenaline') {
+          if (!M.activeerHulpmiddel(status, 'adrenaline')) ctx.log('info', 'Adrenaline niet beschikbaar: onvoldoende energie of een ander hulpmiddel is actief.');
+          else ctx.log('info', 'Adrenaline geactiveerd.');
         } else if (action === 'rookbom') {
           if (!M.activeerHulpmiddel(status, 'rookbom')) ctx.log('info', 'Rookbom niet beschikbaar: onvoldoende energie of een ander hulpmiddel is actief.');
           else ctx.log('info', 'Rookbom geactiveerd.');
         }
-        sendTrainer(true);
       },
       pause() { if (phase === 'running') phase = 'paused'; },
       resume() {
@@ -153,11 +160,11 @@ const vluchtenModule: GameModule = {
       },
       stop(reason: StopReason): GameResult | null {
         phase = 'stopped';
-        if (reason !== 'finished' || !done || status.fase !== 'gepakt') return null;
+        if (reason !== 'finished' || !done || (status.fase !== 'gepakt' && status.fase !== 'ontsnapt')) return null;
         return {
           gameId: 'vluchten', startedAt, durationS: status.elapsed,
           metrics: [
-            { name: 'uitkomst', value: 1, unit: 'BUSTED' },
+            { name: 'uitkomst', value: 1, unit: status.fase === 'ontsnapt' ? 'ESCAPED' : 'BUSTED' },
             { name: 'afstand', value: status.distanceM / 1000, unit: 'km' },
             { name: 'voorsprong', value: status.gapM, unit: 'm' },
             { name: 'sterren', value: status.maxStars, unit: 'maximaal' },

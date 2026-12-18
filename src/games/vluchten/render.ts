@@ -103,12 +103,16 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
     for (let i = 0; i < 9; i++) rc.circle(245 + i * 17, 332 - (i % 3) * 15, 17 + (i % 3) * 5, i % 2 ? '#777184' : '#a9a0b7');
   }
   // Windstrepen en speler.
-  if (s.activeEffects.some((e) => e.id === 'windvoordeel')) {
-    for (let i = 0; i < 6; i++) rc.line?.(35, 285 + i * 17, 135 + (i % 2) * 20, 285 + i * 17, '#55eaff', 3);
+  if (s.activeEffects.some((e) => e.id === 'adrenaline')) {
+    for (let i = 0; i < 6; i++) rc.line?.(35, 285 + i * 17, 135 + (i % 2) * 20, 285 + i * 17, '#ffe066', 3);
   }
   // De vluchter staat op de voorgrond, groot genoeg om ook op mobiel direct zichtbaar te zijn.
   fiets(rc, 220, 382, 1.65, '#ff8a3d');
 
+  if (s.activeEffects.some(e=>e.id==='sirene')) {
+    rc.rect(0,0,720,440,Math.floor(s.elapsed*3)%2?'rgba(255,0,70,.15)':'rgba(0,100,255,.15)');
+  }
+  s.activeEffects.forEach((e,i)=>txt(`${e.id.toUpperCase()} ${Math.ceil(e.resterend)}s`,490,110+i*22));
   // HUD in het canvas: compact en consequent Orbitron, geen browser-emoji's.
   rc.rect(18, 18, 684, 62, 'rgba(7,2,20,.82)');
   rc.rect(18, 18, 684, 3, '#00eaff');
@@ -132,9 +136,9 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
     if (regel) regels.push(regel);
     regels.slice(0, 3).forEach((line, i) => txt(line, 34, 120 + i * 19));
   }
-  if (s.fase === 'gepakt') {
+  if (s.fase === 'gepakt' || s.fase === 'ontsnapt') {
     rc.rect(0, 0, W, H, 'rgba(55,0,30,.76)');
-    txt('AANGEHOUDEN', 250, 210);
+    txt(s.fase==='ontsnapt'?'ESCAPED!':'BUSTED!', 250, 210);
     txt('DE ACHTERVOLGING IS VOORBIJ', 205, 244);
   }
 }

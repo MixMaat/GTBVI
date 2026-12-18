@@ -1,50 +1,13 @@
-import { describe, expect, it } from 'vitest';
-import { activeerHulpmiddel, energiePerSeconde, nieuweStatus, stap, trainerInstelling } from '../../src/games/vluchten/model';
-import type { Instellingen } from '../../src/games/vluchten/model';
-
-const settings: Instellingen = { ftp: 200, kg: 75, mode: 'sim', moeilijkheid: 'normaal' };
-
-describe('Vluchten-spelmodel', () => {
-  it('start met 30 seconden voorsprong en start daarna de achtervolging', () => {
-    const s = nieuweStatus();
-    expect(s.fase).toBe('op-de-vlucht');
-    stap(s, 0.5, { power: 150, cadence: 90, speedKmh: 30 }, settings);
-    expect(s.fase).toBe('op-de-vlucht');
-    for (let i = 0; i < 59; i++) stap(s, 0.5, { power: 150, cadence: 90, speedKmh: 30 }, settings);
-    expect(s.fase).toBe('achtervolging');
-    expect(s.stars).toBe(1);
-  });
-  it('bouwt energie op afhankelijk van vermogen ten opzichte van FTP', () => {
-    expect(energiePerSeconde(80, 200)).toBe(0);
-    expect(energiePerSeconde(120, 200)).toBeGreaterThan(0);
-    expect(energiePerSeconde(200, 200)).toBeGreaterThan(energiePerSeconde(120, 200));
-  });
-  it('laat een hulpmiddel alleen toe bij voldoende energie en zonder ander actief effect', () => {
-    const s = nieuweStatus(); s.fase = 'achtervolging';
-    expect(activeerHulpmiddel(s, 'windvoordeel')).toBe(true);
-    expect(s.energy).toBe(70);
-    expect(activeerHulpmiddel(s, 'rookbom')).toBe(false);
-  });
-  it('past windvoordeel en wegversperring toe op de trainerinstelling', () => {
-    const s = nieuweStatus(); s.fase = 'achtervolging';
-    s.activeEffects = [{ id: 'windvoordeel', resterend: 5 }];
-    expect(trainerInstelling(s, settings)).toEqual({ mode: 'sim', value: -2 });
-    s.activeEffects = [{ id: 'wegversperring', resterend: 5 }];
-    expect(trainerInstelling(s, settings)).toEqual({ mode: 'sim', value: 2 });
-  });
-  it('laat een wegversperring slagen als de speler minimaal drie seconden het doel haalt', () => {
-    const s = nieuweStatus(); s.fase = 'achtervolging';
-    s.activeEffects = [{ id: 'wegversperring', resterend: 5 }]; s.roadblockRemaining = 5;
-    for (let i = 0; i < 10; i++) stap(s, 0.5, { power: 200, cadence: 90, speedKmh: 30 }, settings);
-    expect(s.roadblockSuccess).toBe(true);
-  });
-  it('kan in ERG-modus het doelvermogen tijdelijk aanpassen', () => {
-    const s = nieuweStatus(); s.activeEffects = [{ id: 'wegversperring', resterend: 5 }];
-    expect(trainerInstelling(s, { ...settings, mode: 'erg' })).toEqual({ mode: 'erg', value: 149.5 });
-  });
-  it('eindigt wanneer de politie de speler inhaalt', () => {
-    const s = nieuweStatus(); s.fase = 'achtervolging'; s.gapM = 0.01; s.stars = 6;
-    const out = stap(s, 0.5, { power: 100, cadence: 80, speedKmh: 20 }, settings);
-    expect(out.done).toBe(true); expect(s.fase).toBe('gepakt');
-  });
+import {describe,it,expect} from 'vitest';
+import {nieuweStatus,stap,energiePerSeconde,activeerHulpmiddel,trainerInstelling,snelheidKmh,type Instellingen} from '../../src/games/vluchten/model';
+const settings:Instellingen={ftp:200,kg:75,mode:'sim',moeilijkheid:'normaal'};
+const input={power:200,cadence:90,speedKmh:30};
+describe('Vluchten',()=>{
+ it('30 seconden zonder energie',()=>{const s=nieuweStatus();for(let i=0;i<60;i++)stap(s,.5,input,settings);expect(s.fase).toBe('achtervolging');expect(s.energy).toBe(0);expect(s.policeEnergy).toBe(0);});
+ it('energiegrenzen',()=>{expect([80,100,140,180,220,260].map(p=>energiePerSeconde(p,200))).toEqual([0,.25,.5,1,1.5,2]);});
+ it('snelheid onafhankelijk van trainer',()=>{expect(snelheidKmh(input,200)).toBe(36);expect(snelheidKmh({...input,cadence:30,speedKmh:80},200)).toBe(36);});
+ it('50 energie, aparte rollen, cooldown',()=>{const s=nieuweStatus();s.fase='achtervolging';s.energy=100;s.policeEnergy=50;expect(activeerHulpmiddel(s,'adrenaline')).toBe(true);expect(s.energy).toBe(50);expect(activeerHulpmiddel(s,'rookbom')).toBe(false);expect(activeerHulpmiddel(s,'sirene')).toBe(true);for(let i=0;i<30;i++)stap(s,.5,input,settings);expect(s.cooldown).toBe(10);expect(activeerHulpmiddel(s,'rookbom')).toBe(false);for(let i=0;i<20;i++)stap(s,.5,input,settings);expect(activeerHulpmiddel(s,'rookbom')).toBe(true);});
+ it('weerstand geleidelijk en ERG onveranderd',()=>{const s=nieuweStatus();s.fase='achtervolging';s.energy=50;activeerHulpmiddel(s,'adrenaline');for(let i=0;i<6;i++)stap(s,.5,input,settings);expect(trainerInstelling(s,settings).value).toBe(-1.5);expect(trainerInstelling(s,{...settings,mode:'erg'}).value).toBe(130);s.gear=13;expect(trainerInstelling(s,settings).value).toBeCloseTo(-1.15);});
+ it('ontsnappen na gekozen duur',()=>{const s=nieuweStatus();for(let i=0;i<660;i++)stap(s,.5,input,{...settings,duur:300});expect(s.fase).toBe('ontsnapt');});
+ it('gepakt bij inhalen',()=>{const s=nieuweStatus();s.fase='achtervolging';s.gapM=.01;s.stars=6;expect(stap(s,.5,{...input,power:100},settings).done).toBe(true);expect(s.fase).toBe('gepakt');});
 });

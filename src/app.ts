@@ -83,7 +83,7 @@ interface Summary {
 const LABELS: Record<string, string> = {
   time: 'TIJD', distance: 'AFSTAND', speed: 'SNELHEID', power: 'VERMOGEN', pctFtp: '% FTP', cadence: 'CADANS',
   grade: 'HELLING', gear: 'VERSNELLING', avgPower: 'GEM. VERMOGEN', maxPower: 'MAX. VERMOGEN', kj: 'ARBEID',
-  gap: 'VOORSPRONG', stars: 'STERREN', energy: 'ENERGIE', windvoordeel: 'WINDVOORDEEL', rookbom: 'ROOKBOM', bericht: 'POLITIEMELDING',
+  gap: 'VOORSPRONG', stars: 'STERREN', energy: 'ENERGIE', adrenaline: 'ADRENALINE', rookbom: 'ROOKBOM', bericht: 'POLITIEMELDING',
   wkg: 'VERMOGEN/KG', heartRate: 'HARTSLAG',
 };
 
@@ -539,6 +539,7 @@ export function createApp(opts: AppOptions): App {
       const controls = el('div', 'controls');
       for (const c of module.meta.controls ?? []) {
         const b = el('button', undefined, c.label);
+        b.dataset.action = c.action;
         b.addEventListener('click', () => session.control(c.action));
         controls.appendChild(b);
       }
@@ -802,7 +803,7 @@ export function createApp(opts: AppOptions): App {
     radioEl.textContent = `📻 ${name}`;
     radioEl.hidden = false;
     if (radioTimer !== null) clearTimeout(radioTimer);
-    if (activeGame?.meta.id !== 'sprint8') radioTimer = setTimeout(() => { if (radioEl) radioEl.hidden = true; radioTimer = null; }, 3000);
+    if (!['sprint8','vluchten'].includes(activeGame?.meta.id ?? '')) radioTimer = setTimeout(() => { if (radioEl) radioEl.hidden = true; radioTimer = null; }, 3000);
   }
 
   /** ROUTE RIJDEN: start de rit op een geselecteerde route. Zonder route geen rit. */
@@ -841,7 +842,7 @@ export function createApp(opts: AppOptions): App {
     opts.root.append(countdownEl);
     renderStartCountdown();
     audio.startMusic();
-    if (module.meta.id === 'sprint8' && radioEl) { radioEl.textContent = `📻 ${audio.radioName}`; radioEl.hidden = false; }                                   // v1: muziek start bij de Start-knop
+    if (['sprint8','vluchten'].includes(module.meta.id) && radioEl) { radioEl.textContent = `📻 ${audio.radioName}`; radioEl.hidden = false; }                                   // v1: muziek start bij de Start-knop
     if (wake.takeUnsupportedNotice()) overlays.toast('Het scherm kan niet automatisch aanblijven. Zet de schermtime-out van je telefoon hoger.', 6000);
   }
 
@@ -1174,6 +1175,13 @@ export function createApp(opts: AppOptions): App {
     const hud: HudModel | null = session.hud();
     hudEl.textContent = '';
     if (!hud) return;
+    if (activeGame?.meta.id === 'vluchten') {
+      const val = (key: string) => hud.fields.find(f=>f.key===key)?.value;
+      for (const b of hudEl.parentElement?.querySelectorAll<HTMLButtonElement>('.controls button') ?? []) {
+        if (b.dataset.action === 'adrenaline' || b.dataset.action === 'rookbom') b.disabled = val('_powerReady') !== 1;
+        if (b.dataset.action === 'makkelijker' || b.dataset.action === 'moeilijker') b.hidden = val('versnelling') === 'ERG';
+      }
+    }
     for (const f of hud.fields) {
       // Velden met een "_" zijn een intern kanaal: nooit zichtbaar
       if (f.key.startsWith('_')) continue;
