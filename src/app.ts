@@ -268,19 +268,32 @@ export function createApp(opts: AppOptions): App {
         page.append(simDetails);
       }
 
-      const utility = el('nav', 'gtb-utility', undefined);
+      const utility = el('nav', 'gtb-game-grid gtb-utility', undefined);
       const utilities: Array<{ id: string; label: string; action: () => void }> = [
         { id: 'profile', label: 'PROFIEL', action: () => void router.push(profileScreen, undefined) },
         { id: 'history', label: 'HISTORIE', action: () => void router.push(historyScreen, undefined) },
         { id: 'settings', label: 'INSTELLINGEN', action: () => void router.push(appSettingsScreen, undefined) },
       ];
       for (const item of utilities) {
-        const b = el('button', 'gtb-utility-button');
+        const b = el('button', 'gtb-game-card gtb-utility-button');
+        const icon = el('span', 'gtb-game-icon');
         const art = wantedArtwork(item.id);
-        if (art) { const i = el('span', 'gtb-utility-icon'); const image = el('img'); image.src = art; image.alt = ''; i.append(image); b.append(i); }
-        b.append(el('span', undefined, item.label)); b.addEventListener('click', item.action); utility.append(b);
+        if (art) { const image = el('img', 'gtb-game-artwork'); image.src = art; image.alt = ''; icon.append(image); }
+        else { icon.textContent = item.id === 'profile' ? '👤' : '📊'; icon.classList.add('gtb-menu-emoji'); }
+        icon.setAttribute('aria-hidden', 'true');
+        const copy = el('span', 'gtb-game-copy');
+        copy.append(el('strong', undefined, item.label));
+        b.append(icon, copy); b.addEventListener('click', item.action); utility.append(b);
       }
       page.append(utility);
+      const modeButton = el('button', 'gtb-mode-button', opts.adapter.kind === 'simulator' ? 'SIMULATOR UIT · ECHTE TRAINER' : 'SIMULATOR AAN');
+      modeButton.addEventListener('click', () => {
+        const url = new URL(location.href);
+        if (opts.adapter.kind === 'simulator') url.searchParams.delete('adapter');
+        else url.searchParams.set('adapter', 'simulator');
+        location.assign(url.href);
+      });
+      page.append(modeButton);
       page.append(el('p', 'gtb-footer', '© GRAND THEFT BIKE VI'));
       return page;
     },

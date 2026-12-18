@@ -6,7 +6,7 @@
 .screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.summary,.routes,.route-detail) button { min-height:56px; max-width:100%; min-width:0; padding:12px 16px; font-size:clamp(14px,2.4vw,17px); letter-spacing:.5px; transform:none; border-radius:9px; white-space:normal; overflow-wrap:anywhere; transition:background .15s,box-shadow .15s; touch-action:manipulation; }
 .screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.summary,.routes,.route-detail) button:active:not(:disabled) { background:#173a4a; box-shadow:0 0 20px #00e5ff88; }
 .screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.summary,.routes,.route-detail) :is(input,select) { min-height:52px; font:16px system-ui,sans-serif; border-radius:7px; max-width:100%; }
-.screen.gtb-home::before { animation:none; opacity:.2; }
+
 .screen.gtb-home .gtb-title-art { animation:premium-logo 6s ease-in-out infinite; max-height:27dvh; }
 .screen.gtb-home .gtb-utility { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:min(100%,760px); gap:8px; }
 .screen.gtb-home .gtb-utility-button { min-height:64px; margin:0; padding:8px; }
@@ -38,3 +38,25 @@
 @keyframes premium-logo { 0%,100% {transform:scale(1);filter:drop-shadow(0 0 5px #ff2e9755)} 50% {transform:scale(1.02);filter:drop-shadow(0 0 12px #00e5ff66)} }
 @media (orientation:landscape) and (max-height:550px) { .screen.gtb-home .gtb-title-art {max-height:20dvh} .screen.gtb-home .gtb-game-card {min-height:100px} .screen.gtb-home .gtb-game-grid {grid-template-columns:repeat(4,minmax(0,1fr))} .screen.gtb-home .gtb-game-icon {width:64px} }
 @media (prefers-reduced-motion:reduce) { .screen,.screen.gtb-home .gtb-title-art {animation:none!important} }
+
+/* Patch 4.3: home cards share one sizing system; silent police glow. */
+.screen.gtb-home { animation: none; }
+.screen.gtb-home::before { z-index: 2; background: radial-gradient(ellipse at left center,#ff174b88,transparent 34%),radial-gradient(ellipse at right center,#167aff99,transparent 34%); animation: home-police-glow 2.4s ease-in-out infinite; }
+@keyframes home-police-glow { 0%,100% { opacity:.35; } 50% { opacity:1; } }
+.screen.gtb-home .gtb-title-art { animation: home-logo-pulse 4s ease-in-out infinite; }
+@keyframes home-logo-pulse { 0%,100% { transform:scale(1); filter:drop-shadow(0 0 7px #ff2e9788); } 50% { transform:scale(1.035); filter:drop-shadow(0 0 19px #00e5ffcc); } }
+.screen.gtb-home .gtb-game-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:10px; }
+.screen.gtb-home .gtb-game-card { min-height:156px; padding:10px; gap:7px; }
+.screen.gtb-home .gtb-game-icon { width:min(100%,108px); height:86px; flex:0 0 86px; display:grid; place-items:center; }
+.screen.gtb-home .gtb-game-artwork { width:100%; height:100%; object-fit:contain; }
+.screen.gtb-home .gtb-menu-emoji { font-size:64px; line-height:1; }
+.screen.gtb-home .gtb-game-copy strong { font-size:clamp(13px,2.4vw,16px); overflow-wrap:anywhere; }
+.screen.gtb-home .gtb-utility { width:min(100%,900px); }
+.screen.gtb-home .gtb-mode-button { min-height:44px; width:auto; min-width:0; font-size:12px; padding:7px 12px; }
+@media (orientation:landscape) and (max-height:550px) {
+ .screen.gtb-home .gtb-game-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+ .screen.gtb-home .gtb-game-card { min-height:112px; padding:6px; }
+ .screen.gtb-home .gtb-game-icon { width:70px; height:56px; flex-basis:56px; }
+ .screen.gtb-home .gtb-menu-emoji { font-size:43px; }
+}
+@media (prefers-reduced-motion:reduce) { .screen.gtb-home::before { animation:none; opacity:.55; } .screen.gtb-home .gtb-title-art { animation:none; } }

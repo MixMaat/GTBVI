@@ -16,12 +16,12 @@ for (const i of issues) console.warn(`[registry] ${i.gameFolder}: ${i.message}`)
 const root = document.getElementById('app');
 if (!root) throw new Error('#app ontbreekt');
 
-// Standaard: de simulator (geen trainer nodig). Met ?adapter=ftms gebruikt de app de echte trainer.
+// Standaard: echte trainer. Met ?adapter=simulator kan de gebruiker expliciet testen.
 // Beide gaan via dezelfde Device Manager; spellen merken het verschil niet.
 import { LogBuffer } from './services/logbuffer';
 // Eén logboek voor alle meldingen (ook van de Bluetooth-laag), zodat "Kopieer logboek" alles bevat.
 const logBuf = new LogBuffer(300);
-const useFtms = !(import.meta.env.DEV && new URLSearchParams(location.search).get('adapter') === 'simulator');
+const useFtms = new URLSearchParams(location.search).get('adapter') !== 'simulator';
 const adapter = useFtms
   ? new FtmsAdapter({ ble: new WebBluetoothLayer(), clock: systemClock, log: (l, m) => { logBuf.push(l, m); if (l !== 'info') console.warn('[ftms]', m); } })
   : new SimulatorAdapter();
