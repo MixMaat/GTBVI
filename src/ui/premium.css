@@ -60,3 +60,9 @@
  .screen.gtb-home .gtb-menu-emoji { font-size:43px; }
 }
 @media (prefers-reduced-motion:reduce) { .screen.gtb-home::before { animation:none; opacity:.55; } .screen.gtb-home .gtb-title-art { animation:none; } }
+
+.gtb-lobby { max-width: 760px; margin-inline: auto; }
+.gtb-lobby button { min-height: 56px; margin: 4px; }
+.gtb-lobby input { min-height: 56px; max-width: 100%; font-size: 18px; text-transform: uppercase; }
+.gtb-lobby [data-countdown] { font-size: 2rem; color: #ffe35a; text-align: center; }
+.gtb-lobby p { overflow-wrap: anywhere; }

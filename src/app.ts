@@ -10,6 +10,7 @@
 // Een tijdelijke Bluetooth-onderbreking of het verbergen van de pagina wist nooit de ritgegevens.
 import './ui/v1-stijl.css';
 import './ui/premium.css';
+import { lobbyScreen } from './ui/lobby-screen';
 import { historyDashboard } from './ui/history-dashboard';
 import { Router, type Screen } from './core/router';
 import { Overlays } from './core/overlays';
@@ -299,6 +300,13 @@ export function createApp(opts: AppOptions): App {
     },
   };
 
+  function openLobby(game: string, invite?: string): void {
+    if (game !== 'sprint8' && game !== 'vluchten') return;
+    router.push(lobbyScreen({ game, name: activeProfile?.name ?? 'Speler', ftp: activeProfile?.ftp ?? 200,
+      trainer: () => device.connection !== 'connected' ? 'none' : opts.adapter.kind === 'simulator' ? 'simulator' : 'real',
+      connect: () => device.connect(), back: () => void router.pop(), ...(invite ? { invite } : {}) }), undefined);
+  }
+
   const gameChoiceScreen = (module: GameModule): Screen<void> => ({
     id: `spelkeuze:${module.meta.id}`,
     mount() {
@@ -319,8 +327,9 @@ export function createApp(opts: AppOptions): App {
       const multiWrap = el('div', 'gtb-choice-option');
       const multi = el('button', 'gtb-choice-card gtb-choice-multi');
       multi.append(el('span', 'gtb-choice-placeholder', '1V1'), el('span', undefined, 'TEGEN ELKAAR'));
-      multi.disabled = true;
-      multiWrap.append(multi, el('small', 'gtb-choice-help', 'Speel met twee trainers op verschillende locaties'), el('em', 'gtb-choice-soon', 'BINNENKORT BESCHIKBAAR'));
+      multi.disabled = !['sprint8', 'vluchten'].includes(module.meta.id);
+      multi.addEventListener('click', () => openLobby(module.meta.id));
+      multiWrap.append(multi, el('small', 'gtb-choice-help', 'Speel met twee trainers op verschillende locaties'), el('em', 'gtb-choice-soon', multi.disabled ? 'BINNENKORT BESCHIKBAAR' : 'LOKALE TESTLOBBY'));
       page.append(soloWrap, multiWrap);
       const back = el('button', 'gtb-back', '← TERUG NAAR MENU');
       back.addEventListener('click', () => void router.pop()); page.append(back);
@@ -1278,7 +1287,7 @@ export function createApp(opts: AppOptions): App {
   if (opts.loopMs !== null) timer = setInterval(loopTick, opts.loopMs ?? 100);
 
   // Start: profiel en concept-rit laden, dan het startscherm
-  void (async () => { await refreshProfile(); await router.setRoot(homeScreen, undefined); })();
+  void (async () => { await refreshProfile(); await router.setRoot(homeScreen, undefined); const q = new URLSearchParams(location.search); const room = q.get('room'); const game = q.get('game'); if (room && game) openLobby(game, room); })();
 
   return {
     router, overlays, device,
