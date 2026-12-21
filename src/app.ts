@@ -590,6 +590,13 @@ export function createApp(opts: AppOptions): App {
       for (const c of module.meta.controls ?? []) {
         const b = el('button', undefined, c.label);
         b.dataset.action = c.action;
+        if (module.meta.id === 'vluchten' && (c.action === 'adrenaline' || c.action === 'rookbom')) {
+          const img = el('img');
+          img.src = c.action === 'adrenaline' ? new URL('./assets/sprites/powerup-adrenaline.webp', import.meta.url).href : new URL('./assets/sprites/powerup-smoke.webp', import.meta.url).href;
+          img.alt = ''; img.className = 'powerup-icon';
+          b.textContent = c.action === 'adrenaline' ? 'ADRENALINE' : 'ROOKBOM';
+          b.prepend(img);
+        }
         b.addEventListener('click', () => session.control(c.action));
         controls.appendChild(b);
       }

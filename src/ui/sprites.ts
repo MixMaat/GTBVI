@@ -1,5 +1,10 @@
 // Side-view sprites. Coordinates refer to the centre of the bottom edge.
 const urls = {
+  adrenaline: new URL('../assets/sprites/powerup-adrenaline.webp', import.meta.url).href,
+  smoke: new URL('../assets/sprites/powerup-smoke.webp', import.meta.url).href,
+  siren: new URL('../assets/sprites/powerup-siren.webp', import.meta.url).href,
+  roadblock: new URL('../assets/sprites/powerup-roadblock.webp', import.meta.url).href,
+
   helicopter: new URL('../assets/sprites/police-helicopter.webp', import.meta.url).href,
   player: new URL('../assets/sprites/cyclist-player.webp', import.meta.url).href,
   opponent: new URL('../assets/sprites/cyclist-opponent.webp', import.meta.url).href,

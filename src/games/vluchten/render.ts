@@ -46,16 +46,27 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   for (let i = Math.min(s.stars, 6) - 1; i >= 0; i--) {
     const x = policeX + i * 58;
     if (i === 3) {
-      rc.polygon?.([[480, 170], [px - 28, 290], [px + 28, 290]], 'rgba(255,240,180,.20)');
+      const target = px + Math.sin(s.elapsed * 2.2) * 55;
+      for (let j = 0; j < 5; j++) {
+        const spread = 48 - j * 7;
+        rc.polygon?.([[480, 180], [target - spread, 350], [target + spread, 350]], 'rgba(255,240,180,.045)');
+      }
       if (!rc.sprite?.('helicopter', 480, 190, 86, true)) icon(units[i]!, 480, 160, 62);
     } else if (x < W + 30) {
       const id = i === 0 ? 'police' : i === 4 ? null : 'car';
       if (!id || !rc.sprite?.(id, x, gy + 30, id === 'car' ? 42 : 76, true)) icon(units[i]!, x, gy, 60);
-      if (Math.floor(s.elapsed * 6) % 2) icon('🚨', x, gy - 48, 24);
+      if (id) {
+        const phase = Math.floor(s.elapsed * 5 + i) % 2;
+        const lx = x + (id === 'police' ? -20 : phase ? 5 : -5);
+        const ly = gy + 30 - (id === 'car' ? 39 : 52);
+        const blue = id === 'police' || phase === 0;
+        for (let r = 15; r >= 3; r -= 3) rc.circle(lx, ly, r, blue ? 'rgba(0,125,255,.12)' : 'rgba(255,25,65,.12)');
+        rc.circle(lx, ly, 3, blue ? '#a5eaff' : '#ffb1b1');
+      }
     }
   }
   if (s.roadblockRemaining > 0) {
-    icon('🚧', 105, gy, 65);
+    if (!rc.sprite?.('roadblock', 105, gy + 30, 65)) icon('🚧', 105, gy, 65);
     if (Math.floor(s.elapsed * 4) % 2) icon('⚠️', 105, gy - 55, 30);
   }
 
@@ -84,7 +95,11 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
       rc.rect(0,H-(i+1)*3,W/2,3,blue); rc.rect(W/2,H-(i+1)*3,W/2,3,red);
     }
   }
-  s.activeEffects.forEach((e,i)=>rc.text(`${e.id.toUpperCase()} ${Math.ceil(e.resterend)}s`,34,208+i*24,20));
+  s.activeEffects.forEach((e,i)=>{
+    const id = e.id === 'rookbom' ? 'smoke' : e.id === 'sirene' ? 'siren' : e.id === 'wegversperring' ? 'roadblock' : 'adrenaline';
+    rc.sprite?.(id, 20, 214+i*28, 24);
+    rc.text(`${e.id.toUpperCase()} ${Math.ceil(e.resterend)}s`,38,208+i*28,20);
+  });
   if (s.fase === 'gepakt' || s.fase === 'ontsnapt') {
     rc.rect(0, 0, W, H, 'rgba(55,0,30,.76)');
     txt(s.fase==='ontsnapt'?'ESCAPED!':'BUSTED!', 250, 210);
