@@ -86,7 +86,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   }
   s.activeEffects.forEach((e,i)=>rc.text(`${e.id.toUpperCase()} ${Math.ceil(e.resterend)}s`,34,208+i*24,20));
   // HUD in het canvas: compact en consequent Orbitron, geen browser-emoji's.
-  rc.rect(18, 18, 684, 78, 'rgba(7,2,20,.82)');
+  rc.rect(18, 18, 684, 78, 'rgba(7,2,20,.32)');
   rc.rect(18, 18, 684, 3, '#00eaff');
   rc.text(`ACHTERVOLGING  ${'★'.repeat(s.stars)}${'☆'.repeat(6 - s.stars)}`, 34, 47, 19);
   txt(`VOORSPRONG  ${Math.max(0, Math.round(s.gapM))} m`, 34, 79);
@@ -96,8 +96,6 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   txt(`ENERGIE ${Math.round(s.energy)}%`, 490, 79);
 
   if (s.messageRemaining > 0 || s.fase === 'gepakt') {
-    rc.rect(18, 102, 684, 90, 'rgba(7,2,20,.88)');
-    rc.rect(18, 102, 5, 90, '#ff2e97');
     const words = s.message.split(/\s+/);
     const regels: string[] = [];
     let regel = '';
@@ -107,6 +105,10 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
       else regel = kandidaat;
     }
     if (regel) regels.push(regel);
+    const zichtbaar = Math.min(3, regels.length);
+    const hoogte = 12 + zichtbaar * 27;
+    rc.rect(18, 102, 684, hoogte, 'rgba(7,2,20,.30)');
+    rc.rect(18, 102, 3, hoogte, '#ff2e97');
     regels.slice(0, 3).forEach((line, i) => txt(line, 34, 127 + i * 27));
   }
   if (s.fase === 'gepakt' || s.fase === 'ontsnapt') {

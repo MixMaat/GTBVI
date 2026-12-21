@@ -16,14 +16,26 @@ const urls = [
   new URL('../assets/scenery/crowd-03.webp', import.meta.url).href,
 ];
 let images: HTMLImageElement[] | undefined;
+export function preloadScenery(): void {
+  if (typeof Image === 'undefined' || images) return;
+  images = urls.map(url => {
+    const im = new Image();
+    im.onerror = () => console.warn('[GTBVI] Scenery asset failed:', url);
+    im.src = url;
+    return im;
+  });
+}
 export function drawScenery(g: CanvasRenderingContext2D, w: number, h: number, roadTop: number, roadBottom: number, offset: number, crowd = false): boolean {
   if (typeof Image === 'undefined') return false;
-  images ??= urls.map(url => { const im = new Image(); im.src = url; return im; });
-  const ims = images;
-  if (!ims.every(im => im.complete && im.naturalWidth && im.naturalHeight)) return false;
+  preloadScenery();
+  const ims = images!;
+  const ready = (id: number) => Boolean(ims[id]?.complete && ims[id]?.naturalWidth && ims[id]?.naturalHeight);
+  if (!ims.some((_, id) => ready(id))) return false;
   const d = Number.isFinite(offset) ? offset : 0;
   // Repeating strips use their native aspect ratio and a common bottom anchor.
   const strip = (ids: number[], bottom: number, height: number, speed: number) => {
+    ids = ids.filter(ready);
+    if (!ids.length || height <= 0) return;
     const widths = ids.map(id => height * ims[id]!.naturalWidth / ims[id]!.naturalHeight);
     const total = widths.reduce((a,b) => a+b,0);
     let x = ((d * speed % total) + total) % total - total;
@@ -33,7 +45,9 @@ export function drawScenery(g: CanvasRenderingContext2D, w: number, h: number, r
   };
   g.save();
   g.beginPath(); g.rect(0,0,w,h); g.clip();
-  g.drawImage(ims[0]!,0,0,w,roadTop);
+  g.fillStyle = '#241034'; g.fillRect(0,0,w,h);
+  if (ready(0)) g.drawImage(ims[0]!,0,0,w,roadTop);
+  g.fillStyle = '#21182e'; g.fillRect(0,roadTop,w,roadBottom-roadTop);
   strip([1],roadTop,roadTop*.72,.12);
   strip([2,3],roadTop,roadTop*.83,.32);
   strip([6,9,7,10,8],roadTop,roadTop*.68,.55);
@@ -44,3 +58,5 @@ export function drawScenery(g: CanvasRenderingContext2D, w: number, h: number, r
   g.restore();
   return true;
 }
+
+preloadScenery();
