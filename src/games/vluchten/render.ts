@@ -45,7 +45,8 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
       rc.polygon?.([[480, 170], [px - 28, 290], [px + 28, 290]], 'rgba(255,240,180,.20)');
       icon(units[i]!, 480, 160, 62);
     } else if (x < W + 30) {
-      icon(units[i]!, x, gy, 60);
+      const id = i === 0 ? 'police' : i === 4 ? null : 'car';
+      if (!id || !rc.sprite?.(id, x, gy + 30, id === 'car' ? 42 : 76, true)) icon(units[i]!, x, gy, 60);
       if (Math.floor(s.elapsed * 6) % 2) icon('🚨', x, gy - 48, 24);
     }
   }
@@ -66,7 +67,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
     rc.line?.(195,275,225,250,'#fff5a0',5); rc.line?.(225,250,211,284,'#fff5a0',5); rc.line?.(211,284,245,268,'#fff5a0',5);
   }
   // De vluchter staat op de voorgrond, groot genoeg om ook op mobiel direct zichtbaar te zijn.
-  icon('🚴', px, gy, 76);
+  if (!rc.sprite?.('fugitive', px, gy + 30, 82, true)) icon('🚴', px, gy, 76);
 
   const druk = achtervolgingsIntensiteit(s);
   if (druk > 0) {

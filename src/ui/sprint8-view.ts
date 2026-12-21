@@ -4,6 +4,7 @@
 import { S8_WELKOM, S8_NAMEN } from '../games/sprint8/data';
 import { schaalVoor, S8_TOT, type Diff } from '../games/sprint8/model';
 import { dollars } from '../games/sprint8/geld';
+import { drawSprite, type SpriteId } from './sprites';
 import './routes.css';
 import './ritscherm.css';
 
@@ -216,12 +217,13 @@ export function createSprint8View(opts: {
     if (fase === 'sprint' && f('_sprintT') >= 25) lijn(30-f('_sprintT'));
     if ((fase === 'rest' || fase === 'cool') && f('_pt') < 1) lijn(-f('_pt')*5);
     // renners
-    const rider = (x: number, face: string, col: string) => {
+    const rider = (x: number, face: string, col: string, id: SpriteId) => {
+      if (drawSprite(g, id, x, yw + 6 * s, Math.max(100, 100 * s), true)) return;
       g.font = `${Math.round(Math.max(100, 100 * s))}px serif`; g.textAlign = 'center'; g.textBaseline = 'bottom';
       g.shadowColor = col; g.shadowBlur = 20; g.fillText(face, x, yw + 6 * s); g.shadowBlur = 0;
     };
-    if (oppOn) rider(ox, S8RID[(sprint + 3) % S8RID.length]!, S8OC[(sprint + 2) % S8OC.length]!);
-    if (sx < w + 120 * s) rider(sx, S8RID[0]!, '#ff2e97');
+    if (oppOn) rider(ox, S8RID[(sprint + 3) % S8RID.length]!, S8OC[(sprint + 2) % S8OC.length]!, 'opponent');
+    if (sx < w + 120 * s) rider(sx, S8RID[0]!, '#ff2e97', 'player');
     // sirenes (alarm) en sprintflits
     if (alarm > 0.02) {
       for (let k = 0; k < 2; k++) {

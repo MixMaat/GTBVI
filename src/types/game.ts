@@ -70,6 +70,7 @@ export interface GameResult {
 
 /** Tekenprimitieven. Basis (text/circle/rect) gebruiken alle spellen; de rest is optioneel uitgebreid. */
 export interface RenderContext {
+  sprite?(id: import('../ui/sprites').SpriteId, x: number, bottom: number, height: number, left?: boolean): boolean;
   text(value: string, x: number, y: number, size?: number): void;
   circle(x: number, y: number, r: number, color: string): void;
   rect(x: number, y: number, w: number, h: number, color: string): void;
