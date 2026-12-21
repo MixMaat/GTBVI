@@ -10,6 +10,7 @@
 // Een tijdelijke Bluetooth-onderbreking of het verbergen van de pagina wist nooit de ritgegevens.
 import './ui/v1-stijl.css';
 import './ui/premium.css';
+import { drawScenery } from './ui/scenery';
 import { drawSprite, preloadSprites } from './ui/sprites';
 preloadSprites();
 import { lobbyScreen } from './ui/lobby-screen';
@@ -1310,6 +1311,7 @@ export function createApp(opts: AppOptions): App {
         if (!ctx) return; ctx.strokeStyle = color; ctx.lineWidth = width;
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
       },
+      scenery: (w,h,top,bottom,offset,crowd) => ctx ? drawScenery(ctx,w,h,top,bottom,offset,crowd) : false,
       sprite: (id, x, y, height, left) => ctx ? drawSprite(ctx, id, x, y, height, left) : false,
       emoji: (v, x, y, size) => { if (!ctx) return; ctx.font = `${Math.round(size)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(v, x, y); },
     };

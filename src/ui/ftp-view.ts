@@ -45,7 +45,11 @@ export function createFtpView(opts: { ftp: number; onStart: () => void }): FtpVi
   const verstreken = el('b', undefined, '0:00');
   const verstrekenRij = el('div', 'ftp-kv');
   verstrekenRij.append(el('span', undefined, 'VERSTREKEN'), verstreken);
-  duurKaart.append(timer, balkBuiten, verstrekenRij);
+  const rider = el('img');
+  rider.src = new URL('../assets/sprites/cyclist-player.webp', import.meta.url).href;
+  rider.alt = ''; rider.style.cssText = 'display:block;height:48px;max-width:100%;object-fit:contain;margin:4px auto';
+  rider.addEventListener('error', () => { rider.hidden = true; rider.style.display = 'none'; });
+  duurKaart.append(timer, balkBuiten, verstrekenRij, rider);
 
   // NU-kaart
   const nuKaart = el('div', 'ftp-card');

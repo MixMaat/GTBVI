@@ -5,6 +5,7 @@
 import type { RouteDef } from '../services/routes/types';
 import { segmentenVan, type Segment } from '../services/routes/segmenten';
 import { formatTijd, resttijdSec } from '../services/routes/eind';
+import { drawSprite } from './sprites';
 import './routes.css';
 import './ritscherm.css';
 
@@ -196,8 +197,11 @@ export function createRouteRideView(route: RouteDef): RouteRideView {
     const hx = X(xPos), hy = Y(profHoogte(xPos));
     const x2 = X(Math.min(tot, xPos + 30)), y2 = Y(profHoogte(Math.min(tot, xPos + 30)));
     const ang = Math.atan2(y2 - hy, x2 - hx);
-    g.save(); g.translate(hx, hy - 6); g.rotate(ang); g.scale(-1, 1);
-    g.font = '22px serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText('🚴', 0, 0); g.restore();
+    g.save(); g.translate(hx, hy - 6); g.rotate(ang);
+    if (!drawSprite(g, 'player', 0, 0, 26)) {
+      g.scale(-1, 1); g.font = '22px serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText('🚴', 0, 0);
+    }
+    g.restore();
     g.font = '10px sans-serif'; g.fillStyle = '#ddd';
     g.textAlign = 'left'; g.fillText('0 km', L, B - 4);
     g.textAlign = 'right'; g.fillText(fmtKm(tot), W - R, B - 4);

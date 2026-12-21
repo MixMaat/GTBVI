@@ -13,6 +13,8 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   const txt = (v: string, x: number, y: number): void => {
     rc.text(v, x, y, 22);
   };
+  const enhanced = rc.scenery?.(W,H,248,368,s.distanceM*5) ?? false;
+  if (!enhanced) {
   rc.gradientRect?.(0, 0, W, horizon, [[0, '#090018'], [.48, '#401052'], [.78, '#d52a86'], [1, '#ff8a3d']]);
   rc.rect(0, horizon, W, H - horizon, '#090516');
   rc.circle(560, 145, 62, '#ff9c49');
@@ -27,12 +29,14 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
     rc.rect(x + 5, horizon - b.h + 49, 4, 7, '#ffcf65');
   }
   // Zijaanzicht: alle wegmarkeringen schuiven horizontaal, zoals de iconen.
-  const gy = 320, px = 216;
+
   rc.rect(0, 248, W, 120, '#171126');
   rc.line?.(0, 248, W, 248, '#ff2e97', 3);
   rc.line?.(0, 368, W, 368, '#00eaff', 3);
   const offset = (s.distanceM * 5) % 100;
   for (let x = -100 + offset; x < W; x += 100) rc.rect(x, 308, 48, 3, '#ffe6ad');
+  }
+  const gy = 320, px = 216;
   const icon = (value: string, x: number, y: number, size: number): void => {
     if (rc.emoji) rc.emoji(value, x, y, size); else rc.text(value, x, y);
   };
