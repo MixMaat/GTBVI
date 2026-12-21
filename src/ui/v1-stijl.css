@@ -1138,3 +1138,11 @@ button { -webkit-tap-highlight-color: transparent; }
  .screen.game[data-spel="vluchten"] canvas { width:98%; max-height:none; flex:0 0 auto; }
  .screen.game[data-spel="vluchten"] { overflow-y:auto; }
 }
+
+/* GTB dialogs: readable text, responsive width and scroll fallback. */
+.modal { width: min(94vw, 460px); max-height: 90dvh; gap: 12px; padding: clamp(12px, 3vw, 22px); }
+.modal > * { max-width: 100%; }
+.modal h2 { font-size: clamp(15px, 3.8vw, 20px); letter-spacing: 1px; flex-shrink: 0; }
+.modal p { font-family: 'Orbitron', system-ui, sans-serif; font-size: clamp(13px, 3.3vw, 16px); line-height: 1.55; flex-shrink: 0; white-space: pre-wrap; }
+.modal button { font-size: clamp(12px, 3.3vw, 15px); flex-shrink: 0; overflow-wrap: anywhere; }
+.toast { box-sizing: border-box; overflow-wrap: anywhere; font-size: clamp(12px, 3.2vw, 15px); }

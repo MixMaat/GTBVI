@@ -81,7 +81,7 @@ describe('Free Ride in de app (met opslag)', () => {
     for (let i = 0; i < 20; i++) { sim.emit({ power: 200, cadence: 90 }); clock.advance(1000); app.loopTick(); }
     expect(document.querySelectorAll('.hud .tile').length).toBeGreaterThanOrEqual(7);
     // Stop: de tweede knop op het spelscherm (na Terug)
-    const stop = [...document.querySelectorAll('.screen.game button')][1] as HTMLButtonElement;
+    const stop = document.querySelector('.screen.game .stop') as HTMLButtonElement;
     stop.click(); await flush();
     btn('JA, STOPPEN')!.click(); await flush();
     app.loopTick(); await wait(60);
@@ -101,7 +101,7 @@ describe('Free Ride in de app (met opslag)', () => {
     btn('▶ Start')!.click(); await waitUntil(() => app.session.state === 'countdown');
     clock.advance(6000); app.loopTick();
     sim.emit({ power: 200, cadence: 90 }); clock.advance(2000); app.loopTick();
-    const stop = [...document.querySelectorAll('.screen.game button')][1] as HTMLButtonElement;
+    const stop = document.querySelector('.screen.game .stop') as HTMLButtonElement;
     stop.click(); await flush(); btn('JA, STOPPEN')!.click(); await flush();
     app.loopTick(); await wait(60);
     expect(document.querySelector('.screen.summary .saved')?.textContent).toBe('Niet opgeslagen: te kort');
@@ -145,7 +145,7 @@ describe('Free Ride in de app (met opslag)', () => {
       clock.advance(6000); app.loopTick();
       expect(app.session.state).toBe('running');
       clock.advance(1000); sim.emit({ power: 200, cadence: 90 }); app.loopTick();
-      const stop = [...document.querySelectorAll('.screen.game button')][1] as HTMLButtonElement;
+      const stop = document.querySelector('.screen.game .stop') as HTMLButtonElement;
       stop.click(); await flush(); btn('JA, STOPPEN')!.click(); await flush();
       app.loopTick(); await wait(60);
       expect(app.session.state).toBe('closed');

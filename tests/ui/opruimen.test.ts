@@ -55,11 +55,15 @@ async function startEnVerlaat(clock: ManualClock, sim: SimulatorAdapter, audio: 
   await waitUntil(() => app!.session.state === 'running');
   for (let i = 0; i < 3; i++) { sim.emit({ power: 180, cadence: 85 }); clock.advance(1000); app!.loopTick(); }
   expect(audio.isMusicPlaying).toBe(true);
-  // verlaat via Terug: bevestigen met JA, STOPPEN
-  [...document.querySelectorAll('button')].find((b) => b.textContent === '← Terug')!.click();
-  await waitUntil(() => !!btn('JA, STOPPEN'));
-  btn('JA, STOPPEN')!.click();
-  await waitUntil(() => !!btn('ROUTE RIJDEN') || !!btn('FREE RIDE'));
+  // Afbreken via de zichtbare spelknop.
+  btn('✖ Afbreken')!.click();
+  await waitUntil(() => !!btn('JA, AFBREKEN'));
+  btn('JA, AFBREKEN')!.click();
+  await waitUntil(() => !app!.session.isActive);
+  app!.loopTick();
+  await waitUntil(() => !document.querySelector('.screen.game'));
+  await new Promise((r) => setTimeout(r, 80));
+  btn('NAAR HOOFDMENU')?.click();
   await new Promise((r) => setTimeout(r, 30));
 }
 

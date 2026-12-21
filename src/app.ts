@@ -548,9 +548,9 @@ export function createApp(opts: AppOptions): App {
       const removeProfile = el('button', undefined, 'PROFIEL VERWIJDEREN');
       removeProfile.hidden = true;
       removeProfile.addEventListener('click', async () => {
-        if (!db || !editing || photoBusy || save.disabled) return;
+        if (!db || !editing || photoBusy || save.disabled || overlays.modalOpen) return;
         const target = editing;
-        if (!window.confirm(`Profiel ${target.name} definitief verwijderen, inclusief alle bijbehorende ritten en een eventuele concept-rit?`)) return;
+        if (!await overlays.modal({ title: "Profiel verwijderen?", text: `Profiel ${target.name} definitief verwijderen, inclusief alle bijbehorende ritten en een eventuele concept-rit?`, yesLabel: "VERWIJDEREN", noLabel: "ANNULEREN" })) return;
         photoBusy = true; save.disabled = true; removeProfile.disabled = true;
         try {
           await deleteProfile(db, target.id);
@@ -612,14 +612,13 @@ export function createApp(opts: AppOptions): App {
     mount() {
       const s = el('section', module.meta.id === 'vluchten' ? 'screen game vlucht-game' : 'screen game');
       s.dataset.spel = module.meta.id;
-      const back = el('button', undefined, '← Terug');
-      back.addEventListener('click', () => void router.pop());
       const stop = el('button', 'stop', '⏹ Stop');
       stop.addEventListener('click', () => void (beleidVoor(module.meta.id) ? askAbort() : askStop()));
       const pauseBtn = el('button', 'pause-toggle', '⏸ Pauze');
       pauseBtn.addEventListener('click', () => (session.state === 'paused' ? void resumeRide() : pauseRide('gebruiker')));
       if (beleidVoor(module.meta.id)?.pauze === false) pauseBtn.hidden = true;   // FTP-test en Sprint 8: geen pauze
       const abort = el('button', 'abort', '✖ Afbreken');
+      if (!session.isActive && (module.meta.id === 'sprint8' || module.meta.id === 'ftp-test')) abort.textContent = '← Terug';
       abort.addEventListener('click', () => void askAbort());
       gameCanvas = el('canvas');
       // Vluchten tekent in een vaste 720x440-scène. De oude 360x240-buffer sneed
@@ -686,7 +685,7 @@ export function createApp(opts: AppOptions): App {
         // Stop is weggehaald: Afbreken doet hetzelfde (rit beëindigen, opslaan als afgebroken)
         routeView.plaatsKnoppen(['sprint8', 'ftp-test'].includes(module.meta.id) ? [abort] : [], ['sprint8', 'ftp-test'].includes(module.meta.id) ? [mute, next, radioEl] : [mute, next]);
         const navRij = el('div', 'rv-navknoppen');
-        navRij.append(back, pauseBtn);
+        navRij.append(pauseBtn);
         if (!['sprint8', 'ftp-test'].includes(module.meta.id)) navRij.append(abort);
         routeView.plaatsBedieningsrij(controls);
         if (module.meta.id === 'route-ride') routeView.el.querySelector('.rv-profile-wrap')?.append(radioEl);
@@ -695,12 +694,12 @@ export function createApp(opts: AppOptions): App {
         const header = el('div', 'vlucht-header');
         const left = el('div', 'vlucht-left');
         const nav = el('div', 'vlucht-nav');
-        nav.append(back, pauseBtn, abort, mute, next);
+        nav.append(pauseBtn, abort, mute, next);
         left.append(el('h2', 'vlucht-title', 'VLUCHTEN'), nav, radioEl, el('div', 'vlucht-chat'));
         header.append(left, hudEl);
         s.append(header, gameCanvas, controls, pauseEl);
       } else {
-        s.append(back, stop, pauseBtn, abort, mute, next, radioEl, gameCanvas, controls, pauseEl, hudEl);
+        s.append(...(beleidVoor(module.meta.id) ? [] : [stop]), pauseBtn, abort, mute, next, radioEl, gameCanvas, controls, pauseEl, hudEl);
       }
       return s;
     },
@@ -958,6 +957,7 @@ export function createApp(opts: AppOptions): App {
     if (router.currentId !== `game:${module.meta.id}`) await router.push(gameScreen(module), undefined);
     countdownAt = clock.now() + 6000;
     session.beginCountdown(countdownAt);
+    renderPause();
     countdownEl?.remove();
     countdownEl = el('div', 'gtb-start-countdown');
     opts.root.append(countdownEl);
@@ -1124,6 +1124,8 @@ export function createApp(opts: AppOptions): App {
         pauseEl.append(resume);
       }
     }
+    const exit = document.querySelector('.screen.game .abort');
+    if (exit) { const label = session.isActive ? '✖ Afbreken' : '← Terug'; if (exit.textContent !== label) exit.textContent = label; }
     const pb = document.querySelector('.screen.game .pause-toggle');
     if (pb) pb.textContent = paused ? '▶ Hervat' : '⏸ Pauze';
   }

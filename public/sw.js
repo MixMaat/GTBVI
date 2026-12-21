@@ -20,7 +20,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   // Stream radio directly; partial MP3 responses must not enter the app cache.
-  if (req.headers.has('range') || req.url === new URL('./radio/sundisco.mp3', self.registration.scope).href) return;
+  if (req.headers.has('range') || req.url.startsWith(new URL('./radio/', self.registration.scope).href)) return;
   if (new URL(req.url).origin !== self.location.origin) return;
   if (!req.url.startsWith(self.registration.scope)) return;
   event.respondWith(

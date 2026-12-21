@@ -88,7 +88,7 @@ describe('verwijderen van een route: bevestiging', () => {
 });
 
 describe('actief ritscherm: navigatie onderaan, geen Logboek', () => {
-  it('Logboek is verborgen en Terug/Pauze/Afbreken staan in de navigatierij onder het beeld', async () => {
+  it('Logboek is verborgen en Pauze/Afbreken staan in de navigatierij onder het beeld', async () => {
     const { clock, sim } = await setup();
     btn('FREE RIDE')!.click();
     await waitUntil(() => !!btn('▶ Start'));
@@ -103,7 +103,7 @@ describe('actief ritscherm: navigatie onderaan, geen Logboek', () => {
 });
 
 describe('bevestigingsdialoog Rit beëindigen', () => {
-  it('toont NEE en JA, STOPPEN bij Terug tijdens een rit (Free Ride)', async () => {
+  it('toont NEE en JA, AFBREKEN bij Afbreken tijdens een rit (Free Ride)', async () => {
     const { clock, sim } = await setup();
     btn('FREE RIDE')!.click();
     await waitUntil(() => !!btn('▶ Start'));
@@ -112,10 +112,10 @@ describe('bevestigingsdialoog Rit beëindigen', () => {
     clock.advance(6000); app!.loopTick();
     await waitUntil(() => app!.session.state === 'running');
     sim.emit({ power: 150, cadence: 85 });
-    btn('← Terug')!.click();
-    await waitUntil(() => !!btn('JA, STOPPEN'));
+    btn('✖ Afbreken')!.click();
+    await waitUntil(() => !!btn('JA, AFBREKEN'));
     expect(btn('NEE')).toBeDefined();
-    expect(document.querySelector('.modal h2')?.textContent).toBe('Rit beëindigen?');
+    expect(document.querySelector('.modal h2')?.textContent).toBe('RIT AFBREKEN?');
     btn('NEE')!.click();
     await waitUntil(() => !btn('NEE'));
     expect(app!.session.state).toBe('running');     // NEE laat de rit ongemoeid

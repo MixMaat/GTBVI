@@ -64,14 +64,14 @@ describe('muziek en radio (v1-inventaris)', () => {
     expect(t.active.size).toBe(0);
   });
 
-  it('⏭ wisselt naar het volgende nummer en geeft de radionaam, en cirkelt door alle 18', () => {
+  it('⏭ wisselt naar het volgende nummer en geeft de radionaam, en cirkelt door alle 21', () => {
     const { eng } = engineWith();
     eng.init();
     eng.startMusic();
     const first = eng.currentTrack;
     const names = new Set<string>();
-    for (let i = 0; i < 18; i++) names.add(eng.nextTrack());
-    expect(names.size).toBe(18);                      // alle radionamen komen voorbij
+    for (let i = 0; i < 21; i++) names.add(eng.nextTrack());
+    expect(names.size).toBe(21);                      // alle radionamen komen voorbij
     expect(eng.currentTrack).toBe(first);             // na 18 stappen weer dezelfde track
   });
 
@@ -202,3 +202,10 @@ describe('regressie: geen niet-eindige waarden naar de audio-parameters', () => 
    expect(eng.nextTrack()).toBe('Turbo 98.4'); expect(pauses).toBe(1);
    eng.dispose();
  });
+
+it('MP3 stations occupy positions 2, 4, 6 and 8', () => {
+  const { eng } = engineWith(); eng.init(); eng.startMusic();
+  const names = [eng.radioName, ...Array.from({ length: 7 }, () => eng.nextTrack())];
+  expect([names[1], names[3], names[5], names[7]]).toEqual(['SunDisco Radio', 'Little Palm Radio', 'MJ Tribute FM', 'MixMaatFM']);
+  eng.dispose();
+});
