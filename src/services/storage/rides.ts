@@ -140,3 +140,36 @@ export function draftToResult(d: RideDraft): GameResult {
     samples: [],          // tussentijds geen tijdreeks; alleen de totalen worden bewaard
   };
 }
+
+/** Delete a profile and its own rides/draft atomically; shared routes stay intact. */
+export function deleteProfile(db: IDBDatabase, id: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(['profiles', 'rideHistory', 'settings'], 'readwrite');
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error ?? new Error('Profiel verwijderen mislukt.'));
+    const profiles = tx.objectStore('profiles');
+    const settings = tx.objectStore('settings');
+    profiles.delete(id);
+    const cursor = tx.objectStore('rideHistory').openCursor();
+    cursor.onsuccess = () => {
+      const c = cursor.result;
+      if (!c) return;
+      if ((c.value as RideRecord).profileId === id) c.delete();
+      c.continue();
+    };
+    const draft = settings.get(DRAFT_KEY);
+    draft.onsuccess = () => {
+      if (draft.result?.value?.profileId === id) settings.delete(DRAFT_KEY);
+    };
+    const active = settings.get('activeProfile');
+    active.onsuccess = () => {
+      if (active.result?.value !== id) return;
+      const remaining = profiles.getAll();
+      remaining.onsuccess = () => {
+        const next = (remaining.result as Profile[]).sort((a, b) => a.createdAt - b.createdAt)[0];
+        if (next) settings.put({ key: 'activeProfile', value: next.id });
+        else settings.delete('activeProfile');
+      };
+    };
+  });
+}

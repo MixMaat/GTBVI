@@ -24,7 +24,7 @@ import type { TrainerAdapter } from './services/device/adapters/adapter';
 import type { GameModule, GameResult, HudModel, RenderContext } from './types/game';
 import { Repo } from './services/storage/db';
 import {
-  saveRide, listProfiles, createProfile, setActiveProfile, getActiveProfileId,
+  saveRide, listProfiles, createProfile, deleteProfile, setActiveProfile, getActiveProfileId,
   saveDraft, loadDraft, clearDraft, draftToResult,
   type Profile, type RideRecord, type RideDraft,
 } from './services/storage/rides';
@@ -519,7 +519,7 @@ export function createApp(opts: AppOptions): App {
           const row = el('div', 'gtb-profile-row');
           if (profile.photo) { const avatar = el('img', 'gtb-avatar'); avatar.src = profile.photo; avatar.alt = ''; row.append(avatar); }
           const edit = el('button', undefined, 'BEWERKEN');
-          edit.addEventListener('click', () => { if (photoBusy) return; editing = profile; name.value = profile.name; kg.value = String(profile.kg); ftp.value = String(profile.ftp); maxHr.value = String(profile.maxHr ?? ''); restHr.value = String(profile.restHr ?? ''); photo = profile.photo; preview.hidden = !photo; preview.src = photo ?? ''; heading.textContent = 'PROFIEL BEWERKEN'; });
+          edit.addEventListener('click', () => { if (photoBusy) return; editing = profile; name.value = profile.name; kg.value = String(profile.kg); ftp.value = String(profile.ftp); maxHr.value = String(profile.maxHr ?? ''); restHr.value = String(profile.restHr ?? ''); photo = profile.photo; preview.hidden = !photo; preview.src = photo ?? ''; heading.textContent = 'PROFIEL BEWERKEN'; removeProfile.hidden = false; });
           row.append(button, edit); existing.append(row);
         }
       }).catch((e) => overlays.toast(String(e), 3500));
@@ -534,7 +534,7 @@ export function createApp(opts: AppOptions): App {
       const removePhoto = el('button', undefined, 'FOTO VERWIJDEREN');
       removePhoto.addEventListener('click', () => { if (photoBusy) return; photo = undefined; preview.hidden = true; preview.removeAttribute('src'); upload.value = ''; });
       const fresh = el('button', undefined, 'NIEUW PROFIEL');
-      fresh.addEventListener('click', () => { if (photoBusy) return; editing = undefined; photo = undefined; name.value = ''; kg.value = '75'; ftp.value = '200'; maxHr.value = ''; restHr.value = ''; upload.value = ''; preview.hidden = true; preview.removeAttribute('src'); heading.textContent = 'NIEUW PROFIEL'; });
+      fresh.addEventListener('click', () => { if (photoBusy) return; editing = undefined; photo = undefined; name.value = ''; kg.value = '75'; ftp.value = '200'; maxHr.value = ''; restHr.value = ''; upload.value = ''; preview.hidden = true; preview.removeAttribute('src'); heading.textContent = 'NIEUW PROFIEL'; removeProfile.hidden = true; });
       upload.addEventListener('change', async () => {
         const file = upload.files?.[0]; if (!file || photoBusy) return;
         photoBusy = true; save.disabled = true;
@@ -545,6 +545,20 @@ export function createApp(opts: AppOptions): App {
         } catch (e) { overlays.toast(String(e), 3500); } finally { photoBusy = false; save.disabled = false; }
       });
       const save = el('button', 'p', 'OPSLAAN');
+      const removeProfile = el('button', undefined, 'PROFIEL VERWIJDEREN');
+      removeProfile.hidden = true;
+      removeProfile.addEventListener('click', async () => {
+        if (!db || !editing || photoBusy || save.disabled) return;
+        const target = editing;
+        if (!window.confirm(`Profiel ${target.name} definitief verwijderen, inclusief alle bijbehorende ritten en een eventuele concept-rit?`)) return;
+        photoBusy = true; save.disabled = true; removeProfile.disabled = true;
+        try {
+          await deleteProfile(db, target.id);
+          await refreshProfile();
+          await router.setRoot(homeScreen, undefined);
+        } catch (e) { overlays.toast(String(e), 3500); }
+        finally { photoBusy = false; save.disabled = false; removeProfile.disabled = false; }
+      });
       const back = el('button', undefined, '← Terug');
       save.addEventListener('click', async () => {
         if (!opts.db) return;
@@ -556,7 +570,7 @@ export function createApp(opts: AppOptions): App {
         } catch (e) { overlays.toast(e instanceof Error ? e.message : String(e), 3500); }
       });
       back.addEventListener('click', () => void router.pop());
-      s.append(fresh, name, kg, ftp, maxHr, restHr, preview, upload, removePhoto, save, back);
+      s.append(fresh, name, kg, ftp, maxHr, restHr, preview, upload, removePhoto, save, removeProfile, back);
       return s;
     },
   };

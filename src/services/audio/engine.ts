@@ -31,7 +31,17 @@ export interface AudioLike {
   createBuffer(ch: number, len: number, rate: number): { getChannelData(c: number): Float32Array };
 }
 
+export interface RadioMedia {
+  loop: boolean;
+  currentTime: number;
+  volume: number;
+  muted: boolean;
+  play(): Promise<void>;
+  pause(): void;
+}
+
 export interface EngineOptions {
+  readonly createRadioMedia?: () => RadioMedia;
   readonly createContext?: (() => AudioLike | null) | undefined;
   readonly rng?: () => number;
   readonly setIntervalFn?: (fn: () => void, ms: number) => unknown;
@@ -52,6 +62,7 @@ export class AudioEngine {
   private nextT = 0;
   private step = 0;
   private trackIdx = 0;
+  private radioMedia: RadioMedia | null = null;
   private set: readonly number[] = [];
   private intensity = 0;            // v1: MI
   private muted = false;
@@ -70,8 +81,8 @@ export class AudioEngine {
 
   /** Is er een audio-context (en dus geluid)? Zonder context draait alles stil, zonder fout. */
   get available(): boolean { return this.ac !== null; }
-  get currentTrack(): Track { return TRACKS[this.trackIdx]!; }
-  get radioName(): string { return RADIO_NAMES[this.trackIdx] ?? ''; }
+  get currentTrack(): Track { return TRACKS[Math.max(0, this.trackIdx)]!; }
+  get radioName(): string { return this.trackIdx === -1 ? 'SunDisco Radio' : RADIO_NAMES[this.trackIdx] ?? ''; }
   get sirenLevelNow(): number { return this.sirenLevel; }
   get isMusicPlaying(): boolean { return this.timer !== null; }
 
@@ -106,8 +117,9 @@ export class AudioEngine {
   /** Start de muziek voor Free Ride: alle tracks, één willekeurig gekozen (v1: musicStart + pickTrack). */
   startMusic(): void {
     if (!this.ac || this.timer !== null) return;
-    this.set = TRACKS.map((_, i) => i);                  // Free Ride gebruikt alle tracks (v1: GAME_TRACKS.fr)
-    this.trackIdx = this.set[Math.floor(this.rng() * this.set.length)]!;
+    this.set = [0, -1, ...TRACKS.slice(1).map((_, i) => i + 1)];
+    this.trackIdx = 0;
+    if (this.music) this.music.gain.value = 1;
     this.nextT = this.ac.currentTime + 0.1;
     this.step = 0;
     this.timer = this.setI(() => this.tick(), 25);       // v1: musicTick elke 25 ms
@@ -116,6 +128,8 @@ export class AudioEngine {
   stopMusic(): void {
     if (this.timer !== null) this.clearI(this.timer);
     this.timer = null;
+    this.stopRadioMedia();
+    if (this.music) this.music.gain.value = 0;
   }
 
   /** v1 SFX.escape: drie korte triangle-tonen (880, 1100, 1320 Hz), elk 70 ms verschoven. Stil zonder context. */
@@ -153,6 +167,17 @@ export class AudioEngine {
     if (this.set.length === 0) return '';
     const i = (this.set.indexOf(this.trackIdx) + 1) % this.set.length;
     this.trackIdx = this.set[i]!;
+    if (this.timer !== null && this.ac) {
+      if (this.trackIdx === -1) {
+        if (this.music) this.music.gain.value = 0;
+        this.startRadioMedia();
+      } else {
+        this.stopRadioMedia();
+        if (this.music) this.music.gain.value = 1;
+        this.nextT = this.ac.currentTime + 0.1;
+        this.step = 0;
+      }
+    }
     return this.radioName;
   }
 
@@ -211,12 +236,33 @@ export class AudioEngine {
     try { void this.ac?.close?.()?.catch(() => {}); } catch { /* al gesloten */ }
     this.ac = null; this.master = null; this.music = null; this.siren = null; this.sirenGain = null;
     this.noiseBuf = null;
+    this.radioMedia = null;
     this.sirenLevel = 0;
   }
 
   // ---------- intern ----------
 
+  private startRadioMedia(): void {
+    try {
+      const media = this.radioMedia ?? (this.opts.createRadioMedia ? this.opts.createRadioMedia() : this.opts.createContext ? null : new Audio(`${import.meta.env.BASE_URL}radio/sundisco.mp3`));
+      if (!media) return;
+      this.radioMedia = media;
+      media.loop = true;
+      media.volume = 0.4;
+      media.muted = this.muted || this.paused;
+      media.currentTime = 0;
+      void media.play().catch(() => {});
+    } catch { /* Audio unavailable: the game continues. */ }
+  }
+
+  private stopRadioMedia(): void {
+    if (!this.radioMedia) return;
+    this.radioMedia.pause();
+    try { this.radioMedia.currentTime = 0; } catch { /* metadata not loaded */ }
+  }
+
   private applyMaster(): void {
+    if (this.radioMedia) this.radioMedia.muted = this.muted || this.paused;
     if (!this.master || !this.ac) return;
     const target = this.muted || this.paused ? 0 : 0.4;
     this.master.gain.setTargetAtTime(target, this.ac.currentTime, 0.05);
@@ -242,6 +288,7 @@ export class AudioEngine {
   private tick(): void {
     if (!this.ac) return;
     if (this.ac.state === 'suspended') void this.ac.resume().catch(() => {});
+    if (this.trackIdx === -1) return;
     const bpm = () => this.currentTrack.base + this.currentTrack.range * this.intensity;
     while (this.nextT < this.ac.currentTime + 0.12) {
       this.schedStep(this.step, this.nextT);

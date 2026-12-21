@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { openDb, Repo } from '../../src/services/storage/db';
-import { saveRide, listRides, MIN_SAVED_S, type RideRecord, createProfile, listProfiles, setActiveProfile, getActiveProfileId } from '../../src/services/storage/rides';
+import { saveRide, listRides, MIN_SAVED_S, type RideRecord, createProfile, deleteProfile, listProfiles, setActiveProfile, getActiveProfileId } from '../../src/services/storage/rides';
 import { buildTcx } from '../../src/services/share/tcx';
 import type { GameResult } from '../../src/types/game';
 
@@ -113,3 +113,18 @@ it('editing a profile preserves its identity and existing rides', async () => {
   expect(await listRides(rides,edited.id)).toHaveLength(1);
   expect((await listProfiles(db))[0]?.photo).toBe(edited.photo);
 });
+
+ it('deleting active profile removes only its rides and selects remaining profile', async () => {
+   const db = await fresh();
+   const a = await createProfile(db, { name: 'A', kg: 75, ftp: 200 });
+   const b = await createProfile(db, { name: 'B', kg: 75, ftp: 200 });
+   const rides = new Repo<RideRecord, string>(db, 'rideHistory');
+   for (const p of [a,b]) await saveRide(rides, { sessionId: p.id, profileId: p.id, title: 'Ride', result: result(60), completed: true, settings: {} });
+   await setActiveProfile(db, a.id); await deleteProfile(db, a.id);
+   expect((await listProfiles(db)).map(p => p.id)).toEqual([b.id]);
+   expect(await getActiveProfileId(db)).toBe(b.id);
+   expect(await listRides(rides, a.id)).toHaveLength(0);
+   expect(await listRides(rides, b.id)).toHaveLength(1);
+   await deleteProfile(db, b.id); expect(await getActiveProfileId(db)).toBeNull();
+   db.close();
+ });

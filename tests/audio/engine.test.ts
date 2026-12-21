@@ -46,13 +46,13 @@ describe('muziek en radio (v1-inventaris)', () => {
     expect(new Set(TRACKS.map((t) => t.s))).toEqual(new Set(['house', 'lofi', 'half', 'trop', 'amb', 'rock', 'pop']));
   });
 
-  it('startMusic kiest een track uit alle 17 en start de scheduler', () => {
+  it('startMusic begint bij de eerste zender en start de scheduler', () => {
     const { eng, t } = engineWith();
     eng.init();
     eng.startMusic();
     expect(eng.isMusicPlaying).toBe(true);
     expect(t.active.size).toBe(1);
-    expect(RADIO_NAMES).toContain(eng.radioName);
+    expect(eng.radioName).toBe(RADIO_NAMES[0]);
   });
 
   it('stopMusic stopt de scheduler en laat geen timer achter', () => {
@@ -64,15 +64,15 @@ describe('muziek en radio (v1-inventaris)', () => {
     expect(t.active.size).toBe(0);
   });
 
-  it('⏭ wisselt naar het volgende nummer en geeft de radionaam, en cirkelt door alle 17', () => {
+  it('⏭ wisselt naar het volgende nummer en geeft de radionaam, en cirkelt door alle 18', () => {
     const { eng } = engineWith();
     eng.init();
     eng.startMusic();
     const first = eng.currentTrack;
     const names = new Set<string>();
-    for (let i = 0; i < 17; i++) names.add(eng.nextTrack());
-    expect(names.size).toBe(17);                      // alle radionamen komen voorbij
-    expect(eng.currentTrack).toBe(first);             // na 17 stappen weer dezelfde track
+    for (let i = 0; i < 18; i++) names.add(eng.nextTrack());
+    expect(names.size).toBe(18);                      // alle radionamen komen voorbij
+    expect(eng.currentTrack).toBe(first);             // na 18 stappen weer dezelfde track
   });
 
   it('het tempo volgt de intensiteit: meer intensiteit = hogere BPM (base + range*MI)', () => {
@@ -186,3 +186,19 @@ describe('regressie: geen niet-eindige waarden naar de audio-parameters', () => 
     expect(Number.isFinite(ctx.created.osc)).toBe(true);
   });
 });
+
+ it('SunDisco is station 2, loops, follows mute and stops on next station', () => {
+   const ctx = fakeAudio(); const t = timers();
+   let plays = 0, pauses = 0;
+   const media = { loop: false, currentTime: 0, volume: 1, muted: false, play: async () => { plays++; }, pause: () => { pauses++; } };
+   const eng = new AudioEngine({ createContext: () => ctx, createRadioMedia: () => media, setIntervalFn: t.setIntervalFn, clearIntervalFn: t.clearIntervalFn });
+   eng.init(); eng.startMusic();
+   expect(eng.nextTrack()).toBe('SunDisco Radio');
+   expect(media.loop).toBe(true); expect(plays).toBe(1);
+   const before = ctx.started; ctx.time = 10; t.tick(); expect(ctx.started).toBe(before);
+   eng.setMuted(true); expect(media.muted).toBe(true);
+   eng.setMuted(false); eng.setPaused(true); expect(media.muted).toBe(true);
+   eng.setPaused(false); expect(media.muted).toBe(false);
+   expect(eng.nextTrack()).toBe('Turbo 98.4'); expect(pauses).toBe(1);
+   eng.dispose();
+ });
