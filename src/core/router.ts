@@ -51,12 +51,15 @@ export class Router {
   async pop(): Promise<boolean> {
     if (this.busy || this.stack.length <= 1) return false;
     const top = this.stack.at(-1)!;
-    const allowed = (await top.screen.canLeave?.()) ?? true;
-    if (!allowed) return false;
-    this.removeTop();
-    const below = this.stack.at(-1);
-    if (below) { below.el.hidden = false; below.screen.onResume?.(); }
-    return true;
+    this.busy = true;
+    try {
+      const allowed = (await top.screen.canLeave?.()) ?? true;
+      if (!allowed || this.stack.at(-1) !== top) return false;
+      this.removeTop();
+      const below = this.stack.at(-1);
+      if (below) { below.el.hidden = false; below.screen.onResume?.(); }
+      return true;
+    } finally { this.busy = false; }
   }
 
   /** Vervangt het bovenste scherm (zonder dat het vorige scherm weer zichtbaar wordt). */

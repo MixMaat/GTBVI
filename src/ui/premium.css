@@ -66,3 +66,49 @@
 .gtb-lobby input { min-height: 56px; max-width: 100%; font-size: 18px; text-transform: uppercase; }
 .gtb-lobby [data-countdown] { font-size: 2rem; color: #ffe35a; text-align: center; }
 .gtb-lobby p { overflow-wrap: anywhere; }
+
+/* Patch 4.4-4.9: gameplay layout; normal flow prevents HUD collisions. */
+.screen.game[data-spel="vluchten"] .controls { display:grid; grid-template-columns:minmax(0, 3fr) repeat(2,minmax(0,1.6fr)); gap:5px; width:100%; align-items:stretch; }
+.screen.game[data-spel="vluchten"] .controls .vlucht-gear { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px; max-width:none; min-width:0; width:100%; }
+.screen.game[data-spel="vluchten"] .controls .vlucht-gear[hidden] { display:none!important; }
+.screen.game[data-spel="vluchten"] .controls:has(.vlucht-gear[hidden]) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.screen.game[data-spel="vluchten"] .controls button { min-width:0; width:100%; min-height:48px; margin:0; padding:4px 2px; transform:none; white-space:normal; overflow-wrap:anywhere; font-size:clamp(9px,2.4vw,15px); }
+.screen.game[data-spel="vluchten"] .controls .vlucht-gear button,.screen.game[data-spel="vluchten"] .controls .vlucht-gear .rv-gbox { font-size:clamp(10px,2.6vw,16px); padding:3px 1px; min-width:0; display:grid; place-items:center; }
+.screen.game[data-spel="vluchten"] .controls > button:not(:disabled) { color:#ffe066; border-color:#ffe066; box-shadow:0 0 12px #ffe06666; }
+.screen.game[data-spel="sprint8"]:has(.s8-race:not([hidden])) { overflow-y:auto!important; overflow-x:hidden!important; padding: max(6px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))!important; justify-content:flex-start; }
+.screen.game[data-spel="sprint8"]:has(.s8-race:not([hidden])) .sprint8-view { height:auto; flex:1 0 auto; }
+.screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) { position:relative; inset:auto; height:auto; display:grid; grid-template-columns:minmax(0,1fr); gap:6px; overflow:visible; }
+.screen.game[data-spel="sprint8"] .s8-race > :is(.s8-links,.s8-tegels,.s8-radio,.s8-verhaal,.s8-msg,.s8-subregel,.s8-bed,.s8-tijdlijn,.s8-scene) { position:relative; inset:auto; width:100%; min-width:0; box-sizing:border-box; }
+.screen.game[data-spel="sprint8"] .s8-links { order:1; }
+.screen.game[data-spel="sprint8"] .s8-fase-groot { font-size:clamp(18px,5vw,30px); overflow-wrap:anywhere; }
+.screen.game[data-spel="sprint8"] .s8-tegels { order:2; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
+.screen.game[data-spel="sprint8"] .s8-tegels > :first-child,.screen.game[data-spel="sprint8"] .s8-uitbetaling { grid-column:1/-1; }
+.screen.game[data-spel="sprint8"] .s8-tegels > .s8-tegel { transform:none; min-width:0; padding:4px 6px; overflow-wrap:anywhere; }
+.screen.game[data-spel="sprint8"] .s8-radio { order:3; display:flex; flex-wrap:wrap; }
+.screen.game[data-spel="sprint8"] .s8-verhaal { order:4; display:block; font-size:12px; }
+.screen.game[data-spel="sprint8"] .s8-msg { order:5; font-size:clamp(16px,4vw,26px); }
+.screen.game[data-spel="sprint8"] .s8-subregel { order:6; font-size:10px; }
+.screen.game[data-spel="sprint8"] .s8-scene { order:7; height:auto; aspect-ratio:16/9; max-height:30dvh; object-fit:fill; }
+.screen.game[data-spel="sprint8"] .s8-bed { order:8; display:flex; flex-wrap:wrap; gap:5px; }
+.screen.game[data-spel="sprint8"] .s8-bed :is(.s8-niveau-rij,.s8-gear-rij) { display:flex; align-items:center; justify-content:center; gap:5px; flex-wrap:wrap; }
+.screen.game[data-spel="sprint8"] .s8-niveau { position:static; font-size:11px; }
+.screen.game[data-spel="sprint8"] .s8-tijdlijn { order:9; height:10px; }
+.screen.game[data-spel="sprint8"] :is(.s8-bed,.s8-radio) button,.screen.game .rv-navknoppen button,.ftp-radio button { min-height:44px; min-width:0; touch-action:manipulation; }
+.screen.game:has(.route-ride-view),.screen.game[data-spel="ftp-test"] { overflow-y:auto!important; overflow-x:hidden!important; justify-content:flex-start; }
+.screen.game:has(.route-ride-view) > .route-ride-view { flex:0 0 auto; overflow:visible; }
+.screen.game:has(.route-ride-view) .rr-stat :is(span,b),.screen.game:has(.route-ride-view) .rr-eind b { white-space:normal; overflow:visible; overflow-wrap:anywhere; }
+.screen.game:has(.route-ride-view) :is(.rr-lcol,.rr-rcol,.rr-stat,.rr-seg,.rr-balk > *) { min-width:0; }
+.screen.game:has(.route-ride-view) .rr-balk > * { font-size:clamp(10px,2.5vw,15px); padding-inline:4px; }
+.screen.game .rv-navknoppen { flex-shrink:0; }
+.screen.game[data-spel="ftp-test"] .ftp-radio { display:flex; flex-wrap:wrap; gap:6px; width:100%; justify-content:center; }
+.screen.game[data-spel="ftp-test"] .ftp-radio button { color:#00f0ff; border:1px solid #00f0ff; background:#080014; padding:8px 16px; }
+.screen.game[data-spel="ftp-test"] .ftp-radio .radio { width:100%; color:#ffe066; }
+.screen.game [hidden],.screen.gtb-home [hidden] { display:none!important; }
+@media (orientation:landscape) and (max-height:550px) {
+ .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+ .screen.game[data-spel="sprint8"] .s8-race > :is(.s8-bed,.s8-tijdlijn,.s8-scene) { grid-column:1/-1; }
+}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-scene { max-height:30dvh; }
+.screen.game[data-spel="sprint8"] .s8-race > .s8-msg:empty,.screen.game[data-spel="sprint8"] .s8-race > .s8-subregel:empty,.screen.game[data-spel="sprint8"] .s8-race > .s8-verhaal:empty { display:none; }
+.screen.game[data-spel="ftp-test"] .ftp-view { flex-shrink:0; }
+.screen.game[data-spel="ftp-test"] .ftp-radio button.abort { color:#ff2e97; border-color:#ff2e97; }

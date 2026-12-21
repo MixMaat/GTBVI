@@ -181,8 +181,8 @@ export function createSprint8View(opts: {
     const sprint = Number(laatsteVelden.get('ronde') ?? 0);
     const s = schaal;
     const sec = (performance.now() - t0) / 1000;
-    const ty = h * 0.6, th = h * 0.13, yw = ty + th * 0.82;
-    const fs = Math.max(20, Math.min(w / 18, 34 * s));
+    const ty = h * 0.43, th = h * 0.34, yw = ty + th * 0.82;
+    const fs = Math.max(54, Math.min(w / 13, 70 * s));
     const bounce = fase === 'sprint' ? fs * 0.25 : fs * 0.05;
     g.clearRect(0, 0, w, h);
     const bg = g.createLinearGradient(0, 0, 0, h);
@@ -217,7 +217,7 @@ export function createSprint8View(opts: {
     if ((fase === 'rest' || fase === 'cool') && f('_pt') < 1) lijn(-f('_pt')*5);
     // renners
     const rider = (x: number, face: string, col: string) => {
-      g.font = `${Math.round(64 * s)}px serif`; g.textAlign = 'center'; g.textBaseline = 'bottom';
+      g.font = `${Math.round(Math.max(100, 100 * s))}px serif`; g.textAlign = 'center'; g.textBaseline = 'bottom';
       g.shadowColor = col; g.shadowBlur = 20; g.fillText(face, x, yw + 6 * s); g.shadowBlur = 0;
     };
     if (oppOn) rider(ox, S8RID[(sprint + 3) % S8RID.length]!, S8OC[(sprint + 2) % S8OC.length]!);

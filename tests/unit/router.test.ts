@@ -73,6 +73,20 @@ describe('Router – schermstapel', () => {
     expect(router.currentId).toBe('home');
   });
 
+  it('negeert een tweede pop tijdens een open bevestiging', async () => {
+    await router.setRoot(makeScreen('home'), undefined);
+    router.push(makeScreen('menu'), undefined);
+    let answer!: (value: boolean) => void;
+    const onLeave = vi.fn();
+    router.push(makeScreen('spel', { onLeave, canLeave: () => new Promise<boolean>(resolve => { answer = resolve; }) }), undefined);
+    const first = router.pop();
+    expect(await router.pop()).toBe(false);
+    answer(true);
+    expect(await first).toBe(true);
+    expect(router.currentId).toBe('menu');
+    expect(onLeave).toHaveBeenCalledOnce();
+  });
+
   it('replace vervangt het bovenste scherm zonder het vorige te tonen', async () => {
     const onLeave = vi.fn();
     await router.setRoot(makeScreen('home'), undefined);

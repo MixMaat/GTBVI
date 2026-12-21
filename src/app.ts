@@ -142,6 +142,15 @@ export function createApp(opts: AppOptions): App {
   let activeView: RouteRideView | null = null;
   let activeRouteId: string | null = null;
   const rides = opts.db ? new Repo<RideRecord, string>(opts.db, 'rideHistory') : null;
+  let installPrompt: (Event & { prompt(): Promise<unknown> }) | null = null;
+  const onInstallPrompt = (event: Event) => {
+    event.preventDefault();
+    installPrompt = event as Event & { prompt(): Promise<unknown> };
+    for (const button of opts.root.querySelectorAll<HTMLButtonElement>('button.gtb-mode-button')) {
+      if (button.textContent === 'INSTALLEER GTB VI') button.hidden = false;
+    }
+  };
+  window.addEventListener('beforeinstallprompt', onInstallPrompt);
   const wake = new ScreenWakeLock(opts.wakeLockApi ?? browserWakeLockApi());
   const audio = opts.audio ?? new AudioEngine();
   let radioEl: HTMLElement | null = null;
@@ -295,6 +304,15 @@ export function createApp(opts: AppOptions): App {
         location.assign(url.href);
       });
       page.append(modeButton);
+      const install = el('button', 'gtb-mode-button', 'INSTALLEER GTB VI');
+      install.hidden = !installPrompt;
+      install.addEventListener('click', () => {
+        const prompt = installPrompt;
+        if (!prompt) return;
+        installPrompt = null; install.hidden = true;
+        void prompt.prompt().catch(() => overlays.toast('Gebruik het browsermenu om GTB VI te installeren.'));
+      });
+      page.append(install);
       page.append(el('p', 'gtb-footer', '© GRAND THEFT BIKE VI'));
       return page;
     },
@@ -591,8 +609,6 @@ export function createApp(opts: AppOptions): App {
       next.addEventListener('click', () => showRadio(audio.nextTrack()));
       radioEl = el('div', 'radio');
       radioEl.hidden = true;
-      const logb = el('button', 'logboek', '📋 Logboek');
-      logb.addEventListener('click', () => void copyLog());
       // Een custom view hoort bij het spel en moet ook bij directe navigatie/herladen
       // beschikbaar zijn. Maak Sprint 8 hier zo nodig opnieuw aan; anders toont de shell
       // alleen het lege generieke canvas.
@@ -617,15 +633,14 @@ export function createApp(opts: AppOptions): App {
         gameCanvas.hidden = true; if (hudEl) hudEl.hidden = true;
         // stop links bij het segment; geluid en volgend nummer rechts onder de tegels; Terug, Pauze, Afbreken en Logboek bovenaan
         // Stop is weggehaald: Afbreken doet hetzelfde (rit beëindigen, opslaan als afgebroken)
-        routeView.plaatsKnoppen(module.meta.id === 'sprint8' ? [abort] : [], module.meta.id === 'sprint8' ? [mute, next, radioEl] : [mute, next]);
+        routeView.plaatsKnoppen(['sprint8', 'ftp-test'].includes(module.meta.id) ? [abort] : [], ['sprint8', 'ftp-test'].includes(module.meta.id) ? [mute, next, radioEl] : [mute, next]);
         const navRij = el('div', 'rv-navknoppen');
         navRij.append(back, pauseBtn);
-        if (module.meta.id !== 'sprint8') navRij.append(abort);
-        logb.hidden = true;   // Logboek hoort niet op het actieve ritscherm; de functie blijft elders beschikbaar
+        if (!['sprint8', 'ftp-test'].includes(module.meta.id)) navRij.append(abort);
         routeView.plaatsBedieningsrij(controls);
-        s.append(routeView.el, navRij, ...(module.meta.id === 'sprint8' ? [] : [radioEl]), pauseEl, gameCanvas, hudEl);   // beeld, dan navigatie onderaan
+        s.append(routeView.el, navRij, ...(['sprint8', 'ftp-test'].includes(module.meta.id) ? [] : [radioEl]), pauseEl, gameCanvas, hudEl);   // beeld, dan navigatie onderaan
       } else {
-        s.append(back, stop, pauseBtn, abort, mute, next, logb, radioEl, gameCanvas, controls, pauseEl, hudEl);
+        s.append(back, stop, pauseBtn, abort, mute, next, radioEl, gameCanvas, controls, pauseEl, hudEl);
       }
       return s;
     },
@@ -633,6 +648,7 @@ export function createApp(opts: AppOptions): App {
     async canLeave() {
       // Terug tijdens een rit vraagt eerst om bevestiging; bij "nee" blijft het scherm staan
       if (!session.isActive) return true;
+      if (overlays.modalOpen) return false;
       const beleid = beleidVoor(activeGame?.meta.id);
       if (beleid) {
         const ja = await overlays.modal({ title: 'Sessie afbreken?', text: 'De sessie wordt afgebroken en niet opgeslagen.', yesLabel: 'JA, AFBREKEN', noLabel: 'NEE' });
@@ -789,6 +805,8 @@ export function createApp(opts: AppOptions): App {
 
   // ---------- spelverloop ----------
   async function openGame(module: GameModule): Promise<void> {
+    if (session.isActive || closingGame) return;
+    if (session.state === 'closed') session = makeSession();
     clearCelebrations();
     countdownEl?.remove(); countdownEl = null;
     activeView?.dispose(); activeView = null; activeRouteId = null;
@@ -829,6 +847,7 @@ export function createApp(opts: AppOptions): App {
     clearCelebrations();
     countdownEl?.remove(); countdownEl = null;
     activeView?.dispose(); activeView = null; activeRouteId = null;
+    overlays.closeAll();
     audio.stopMusic();
     audio.frame({ intensity: 0, ambient: false, police: 0, now: clock.now() / 1000 });
     if (radioTimer !== null) { clearTimeout(radioTimer); radioTimer = null; }
@@ -866,6 +885,7 @@ export function createApp(opts: AppOptions): App {
       overlays.toast(`Geen fietstrainer verbonden. Verbind eerst je trainer om ${module.meta.title} te starten.`, 5000);
       return;
     }
+    if (session.isActive || closingGame) return;
     session = makeSession();
     lastVluchtEffect = 0;
     rideStartedAt = clock.now();
@@ -883,7 +903,7 @@ export function createApp(opts: AppOptions): App {
     opts.root.append(countdownEl);
     renderStartCountdown();
     audio.startMusic();
-    if (['sprint8','vluchten'].includes(module.meta.id) && radioEl) { radioEl.textContent = `📻 ${audio.radioName}`; radioEl.hidden = false; }                                   // v1: muziek start bij de Start-knop
+    if (radioEl) { radioEl.textContent = `📻 ${audio.radioName}`; radioEl.hidden = false; }                                   // v1: muziek start bij de Start-knop
     if (wake.takeUnsupportedNotice()) overlays.toast('Het scherm kan niet automatisch aanblijven. Zet de schermtime-out van je telefoon hoger.', 6000);
   }
 
@@ -918,11 +938,14 @@ export function createApp(opts: AppOptions): App {
   }
 
   async function askStop(): Promise<void> {
+    if (overlays.modalOpen || !session.isActive) return;
     const yes = await overlays.modal({ title: 'SPEL STOPPEN?', text: 'De rit wordt beëindigd en opgeslagen.', yesLabel: 'JA, STOPPEN', noLabel: 'NEE' });
     if (yes) finishRide('finished', true);
   }
 
   async function askAbort(): Promise<void> {
+    if (overlays.modalOpen) return;
+    if (!session.isActive) { await router.pop(); return; }
     const beleid = beleidVoor(activeGame?.meta.id);
     const yes = await overlays.modal(beleid
       ? { title: 'SESSIE AFBREKEN?', text: 'De sessie wordt afgebroken en niet opgeslagen.', yesLabel: 'JA, AFBREKEN', noLabel: 'NEE' }
@@ -940,6 +963,7 @@ export function createApp(opts: AppOptions): App {
     if (!session.isActive) return;
     clearCelebrations();
     sessieAfgebroken = true;
+    overlays.closeAll();
     session.finish(reason);
     audio.stopMusic();
     audio.frame({ intensity: 0, ambient: false, police: 0, now: clock.now() / 1000 });
@@ -953,6 +977,8 @@ export function createApp(opts: AppOptions): App {
    * Zelf beëindigen = afgemaakt; afbreken = afgebroken; fout/verlies = afgebroken (zie loopTick).
    */
   function finishRide(reason: 'user' | 'finished' | 'error' | 'disconnect', completed: boolean): void {
+    if (!session.isActive) return;
+    overlays.closeAll();
     const title = activeGame?.meta.title ?? 'Spel';
     const result = session.finish(reason);
     audio.stopMusic();
@@ -1078,6 +1104,7 @@ export function createApp(opts: AppOptions): App {
     countdownEl.replaceChildren(...Array.from(text, (c) => el('span', text === 'START!' ? 'cstart' : 'GTB'.includes(c) ? 'cgtb' : 'civ', c)));
   }
 
+  let closingGame = false;
   let lastVluchtEffect = 0;
   function loopTick(): void {
     if (shuttingDown) return;
@@ -1135,13 +1162,14 @@ export function createApp(opts: AppOptions): App {
     renderPause();
 
     // Sessie gestopt door een fout: spelscherm sluiten en de rit bewaren als afgebroken
-    if (session.state === 'closed' && router.currentId?.startsWith('game:')) {
+    if (session.state === 'closed' && router.currentId?.startsWith('game:') && !closingGame) {
       if (!pendingSummary && session.result && activeGame && !sessieAfgebroken) {
         pendingSummary = { title: activeGame.meta.title, result: session.result, completed: false };
         pendingSave = persist(pendingSummary).then(() => clearCurrentDraft());
       }
       void wake.release();
-      void router.pop().then(() => showPendingSummary());
+      closingGame = true;
+      void router.pop().then((left) => { if (left) showPendingSummary(); }).finally(() => { closingGame = false; });
     }
   }
 
@@ -1294,6 +1322,7 @@ export function createApp(opts: AppOptions): App {
     get session() { return session; },
     loopTick,
     shutdown() {
+      window.removeEventListener('beforeinstallprompt', onInstallPrompt);
       if (shuttingDown) return;
       shuttingDown = true;
       pendingSummary = null;

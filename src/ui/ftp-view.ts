@@ -30,7 +30,8 @@ export function createFtpView(opts: { ftp: number; onStart: () => void }): FtpVi
 
   const head = el('div', 'ftp-head');
   head.append(el('div', 'ftp-sub', 'ERG-ramp: je vermogen stijgt elke minuut met 20 W. Stop als je het niet meer haalt.'));
-  wrap.append(head);
+  const radio = el('div', 'ftp-radio');
+  wrap.append(head, radio);
 
   const grid = el('div', 'ftp-grid');
 
@@ -123,7 +124,7 @@ export function createFtpView(opts: { ftp: number; onStart: () => void }): FtpVi
 
   return {
     el: root,
-    plaatsKnoppen() {},                 // geen muziekknoppen op het FTP-scherm (v1)
+    plaatsKnoppen(knoppen, muziek = []) { radio.replaceChildren(...knoppen, ...muziek); },
     plaatsBedieningsrij() {},           // geen schakelbediening bij de FTP-test
     update(fields) {
       const get = (k: string) => fields.find((f) => f.key === k)?.value;
