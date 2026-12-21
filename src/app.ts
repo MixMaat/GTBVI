@@ -11,7 +11,7 @@
 import './ui/v1-stijl.css';
 import './ui/premium.css';
 import { drawScenery } from './ui/scenery';
-import { drawSprite, preloadSprites, setPlayerCadence } from './ui/sprites';
+import { drawSprite, preloadSprites, setPlayerCadence, setVehicleSpeed, spriteLoop } from './ui/sprites';
 preloadSprites();
 import { lobbyScreen } from './ui/lobby-screen';
 import { historyDashboard } from './ui/history-dashboard';
@@ -920,7 +920,8 @@ export function createApp(opts: AppOptions): App {
     countdownEl?.remove();
     countdownEl = el('div', 'gtb-start-countdown');
     opts.root.append(countdownEl);
-    setPlayerCadence(0, false);
+    setPlayerCadence(0, false); setVehicleSpeed(0,false);
+    setVehicleSpeed(Number(session.hud()?.fields.find(f => f.key === 'speed')?.value ?? 0), session.state === 'running');
     renderStartCountdown();
     audio.startMusic();
     if (radioEl) { radioEl.textContent = `📻 ${audio.radioName}`; radioEl.hidden = false; }                                   // v1: muziek start bij de Start-knop
@@ -1132,7 +1133,8 @@ export function createApp(opts: AppOptions): App {
     if (opts.adapter.kind === 'simulator' && clock.now() - simLastEmit >= 500) emitSim();
 
     if (session.state === 'countdown' || session.state === 'running' || session.state === 'paused') session.tick();
-    setPlayerCadence(session.state === 'running' ? Number(session.hud()?.fields.find(f => f.key === 'cadence')?.value ?? 0) : 0, session.state === 'running' || session.state === 'paused');
+    setPlayerCadence(session.state === 'running' ? Number(session.hud()?.fields.find(f => f.key === 'cadence')?.value ?? 0) : 0, session.state === 'running' || session.state === 'paused', session.state === 'running');
+    setVehicleSpeed(Number(session.hud()?.fields.find(f => f.key === 'speed')?.value ?? 0), session.state === 'running');
     renderStartCountdown();
     if (session.state === 'running' || session.state === 'paused') {
       const ctx = gameCanvas?.getContext?.('2d') ?? null;
@@ -1340,6 +1342,15 @@ export function createApp(opts: AppOptions): App {
   let timer: ReturnType<typeof setInterval> | null = null;
   if (opts.loopMs !== null) timer = setInterval(loopTick, opts.loopMs ?? 100);
 
+  const stopVehicleAnimation = opts.loopMs !== null ? spriteLoop(() => {
+    if (shuttingDown || activeGame?.meta.id !== 'vluchten' || session.state !== 'running' || !gameCanvas) return;
+    const ctx = gameCanvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(gameCanvas.width / 720, 0, 0, gameCanvas.height / 440, 0, 0);
+    session.render(rc(ctx));
+    ctx.setTransform(1,0,0,1,0,0);
+  }) : () => {};
+
   // Start: profiel en concept-rit laden, dan het startscherm
   void (async () => { await refreshProfile(); await router.setRoot(homeScreen, undefined); const q = new URLSearchParams(location.search); const room = q.get('room'); const game = q.get('game'); if (room && game) openLobby(game, room); })();
 
@@ -1355,6 +1366,7 @@ export function createApp(opts: AppOptions): App {
       clearCelebrations();
       countdownEl?.remove(); countdownEl = null;
       if (timer !== null) clearInterval(timer);
+      stopVehicleAnimation();
       document.removeEventListener('visibilitychange', onHidden);
       offLoss();
       overlays.closeAll();

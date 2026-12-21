@@ -9,6 +9,10 @@ import { drawSprite, spriteLoop, type SpriteId } from './sprites';
 import './routes.css';
 import './ritscherm.css';
 
+export const SPRINT_RIDERS = ['maya','axel','luna','victor','kai','sofia','dante','dante'] as const;
+export function sprintOpponent(round: number): typeof SPRINT_RIDERS[number] {
+  return SPRINT_RIDERS[Math.max(0,Math.min(7,Math.floor(round || 1)-1))]!;
+}
 export interface Sprint8View {
   readonly el: HTMLElement;
   plaatsKnoppen(knoppen: readonly HTMLElement[], muziek?: readonly HTMLElement[]): void;
@@ -225,7 +229,7 @@ export function createSprint8View(opts: {
       g.font = `${Math.round(Math.max(100, 100 * s))}px serif`; g.textAlign = 'center'; g.textBaseline = 'bottom';
       g.shadowColor = col; g.shadowBlur = 20; g.fillText(face, x, yw + 6 * s); g.shadowBlur = 0;
     };
-    if (oppOn) rider(ox, S8RID[(sprint + 3) % S8RID.length]!, S8OC[(sprint + 2) % S8OC.length]!, 'opponent');
+    if (oppOn) rider(ox, S8RID[(sprint + 3) % S8RID.length]!, S8OC[(sprint + 2) % S8OC.length]!, sprintOpponent(sprint));
     if (sx < w + 120 * s) rider(sx, S8RID[0]!, '#ff2e97', 'player');
     // sirenes (alarm) en sprintflits
     if (alarm > 0.02) {
@@ -303,7 +307,7 @@ export function createSprint8View(opts: {
       // links: fase (v1 #stars en #wlabel)
       const sprintNr = Number(get('ronde') ?? 0);
       ronde.textContent = fase === 'warm' ? 'WARMING-UP' : fase === 'cool' ? 'COOLING-DOWN' : `RONDE ${sprintNr}/8`;
-      faseKlein.textContent = String(get('_faseLabel') ?? '');
+      faseKlein.textContent = String(get('_faseLabel') ?? '') + (fase === 'warm' ? ' · ' + S8_NAMEN[SPRINT_RIDERS[Math.min(6, Math.floor(Number(get('_el') ?? 0) / 20))]!]  : fase === 'cool' ? '' : ' · ' + S8_NAMEN[sprintOpponent(sprintNr)]);
       // v1 #sub: piek en gemiddelde van de lopende sprint
       subRegel.textContent = fase === 'sprint' ? `PIEK ${get('_sprintPiek') ?? 0} w · GEM ${get('_sprintGem') ?? 0} w` : '';
       // tegels
