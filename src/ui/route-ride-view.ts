@@ -113,8 +113,10 @@ export function createRouteRideView(route: RouteDef): RouteRideView {
 
   // Rij 5: hoogteprofiel
   const profC = el("canvas", "rv-profiel"); profC.width = 360; profC.height = 190;
-  if (route.profile) root.append(profC);
-  else root.append(el('p', 'rv-geen', 'Geen hoogteprofiel: deze route heeft geen hoogtegegevens. De trainer rijdt vlak (0 %).'));
+  const profielWrap = el('div', 'rv-profile-wrap');
+  if (route.profile) profielWrap.append(profC);
+  else profielWrap.append(el('p', 'rv-geen', 'Geen hoogteprofiel: deze route heeft geen hoogtegegevens. De trainer rijdt vlak (0 %).'));
+  root.append(profielWrap);
 
   // Rij 6: schakelbediening (de knoppen komen via plaatsBedieningsrij)
   const balk = el('div', 'rv-balk');

@@ -112,3 +112,24 @@
 .screen.game[data-spel="sprint8"] .s8-race > .s8-msg:empty,.screen.game[data-spel="sprint8"] .s8-race > .s8-subregel:empty,.screen.game[data-spel="sprint8"] .s8-race > .s8-verhaal:empty { display:none; }
 .screen.game[data-spel="ftp-test"] .ftp-view { flex-shrink:0; }
 .screen.game[data-spel="ftp-test"] .ftp-radio button.abort { color:#ff2e97; border-color:#ff2e97; }
+
+/* Patch 4.10: final layout corrections before the artwork upgrade. */
+.screen.game[data-spel="sprint8"] .s8-race > :is(.s8-links,.s8-tegels,.s8-verhaal,.s8-msg,.s8-subregel,.s8-bed,.s8-radio,.s8-tijdlijn,.s8-scene) { inset:auto!important; width:100%!important; margin:0; }
+.screen.game[data-spel="sprint8"] .s8-race > .s8-scene { height:auto; aspect-ratio:16/9; max-height:none; object-fit:contain; }
+.screen.game[data-spel="sprint8"] .s8-race > .s8-bed { flex-direction:row; justify-content:center; }
+.screen.game[data-spel="sprint8"] .s8-fase-groot { line-height:1.25; }
+.screen.game[data-spel="sprint8"] .s8-radio button { transform:none; margin:0; }
+.screen.game[data-spel="sprint8"] .s8-bed button { transform:none; }
+.screen.game[data-spel="sprint8"] .s8-tegels { align-self:start; }
+.screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
+.screen.game[data-spel="sprint8"] .s8-links { grid-column:1; grid-row:1; }
+.screen.game[data-spel="sprint8"] .s8-tegels { grid-column:2; grid-row:1/4; }
+.screen.game[data-spel="sprint8"] .s8-radio { grid-column:1; grid-row:2; }
+.screen.game[data-spel="sprint8"] .s8-verhaal { grid-column:1; grid-row:3; }
+.screen.game[data-spel="sprint8"] .s8-race > :is(.s8-msg,.s8-subregel,.s8-scene,.s8-bed,.s8-tijdlijn) { grid-column:1/-1; }
+@media(max-width:360px) { .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) { grid-template-columns:minmax(0,1fr); } .screen.game[data-spel="sprint8"] .s8-race > :is(.s8-links,.s8-tegels,.s8-radio,.s8-verhaal) { grid-column:1; grid-row:auto; } }
+.screen.game:has(.route-ride-view) .rv-profile-wrap { position:relative; width:100%; min-width:0; order:6; }
+.screen.game:has(.route-ride-view) .rv-profile-wrap .radio { position:absolute; top:6px; left:50%; transform:translateX(-50%); width:max-content; max-width:90%; padding:3px 6px; background:#080014dd; overflow-wrap:anywhere; pointer-events:none; }
+.screen.game:has(.route-ride-view) .rv-profile-wrap:not(:has(canvas)) .radio { position:static; transform:none; margin:auto; }
+.screen.game:has(.route-ride-view) .rv-balk { order:5; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+.screen.game:has(.route-ride-view) .rv-balk > *, .screen.game:has(.route-ride-view) .rv-navknoppen button { box-sizing:border-box; min-width:0; transform:none; margin:0; }

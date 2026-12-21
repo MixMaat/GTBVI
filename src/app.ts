@@ -638,7 +638,8 @@ export function createApp(opts: AppOptions): App {
         navRij.append(back, pauseBtn);
         if (!['sprint8', 'ftp-test'].includes(module.meta.id)) navRij.append(abort);
         routeView.plaatsBedieningsrij(controls);
-        s.append(routeView.el, navRij, ...(['sprint8', 'ftp-test'].includes(module.meta.id) ? [] : [radioEl]), pauseEl, gameCanvas, hudEl);   // beeld, dan navigatie onderaan
+        if (module.meta.id === 'route-ride') routeView.el.querySelector('.rv-profile-wrap')?.append(radioEl);
+        s.append(routeView.el, navRij, ...(['sprint8', 'ftp-test', 'route-ride'].includes(module.meta.id) ? [] : [radioEl]), pauseEl, gameCanvas, hudEl);   // beeld, dan navigatie onderaan
       } else {
         s.append(back, stop, pauseBtn, abort, mute, next, radioEl, gameCanvas, controls, pauseEl, hudEl);
       }
@@ -862,7 +863,7 @@ export function createApp(opts: AppOptions): App {
     radioEl.textContent = `📻 ${name}`;
     radioEl.hidden = false;
     if (radioTimer !== null) clearTimeout(radioTimer);
-    if (!['sprint8','vluchten'].includes(activeGame?.meta.id ?? '')) radioTimer = setTimeout(() => { if (radioEl) radioEl.hidden = true; radioTimer = null; }, 3000);
+    if (!['sprint8','vluchten','route-ride'].includes(activeGame?.meta.id ?? '')) radioTimer = setTimeout(() => { if (radioEl) radioEl.hidden = true; radioTimer = null; }, 3000);
   }
 
   /** ROUTE RIJDEN: start de rit op een geselecteerde route. Zonder route geen rit. */
