@@ -19,6 +19,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
+  if (new URL(req.url).origin !== self.location.origin) return;
   if (!req.url.startsWith(self.registration.scope)) return;
   event.respondWith(
     fetch(req)

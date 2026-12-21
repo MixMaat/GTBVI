@@ -20,7 +20,7 @@ async function waitUntil(cond: () => boolean, ms = 8000): Promise<void> {
 }
 const btn = (t: string) => [...document.querySelectorAll('button')].find((b) => b.textContent === t) as HTMLButtonElement | undefined;
 
-async function setup() {
+async function setup(power = 500) {
   document.body.innerHTML = '';
   const root = document.createElement('div'); document.body.appendChild(root);
   const clock = new ManualClock(0);
@@ -30,9 +30,9 @@ async function setup() {
   app = createApp({ root, games: [freeRideModule, ftpTest, sprint8], adapter: sim, clock, loopMs: null, db, wakeLockApi: undefined });
   await (app.device as unknown as { connect: () => Promise<void> }).connect();   // de app verbindt zelf (zoals in de echte app)
   await waitUntil(() => !!btn('ROUTE RIJDEN'));
-  // simulator: 400 W, 100 rpm via de schuifregelaars (de app neemt die waarden over)
+  // simulator: instelbaar vermogen, 100 rpm via de schuifregelaars (de app neemt die waarden over)
   const schuiven = document.querySelectorAll<HTMLInputElement>('.sim input[type=range]');
-  schuiven[0]!.value = '400'; schuiven[0]!.dispatchEvent(new Event('input'));
+  schuiven[0]!.value = String(power); schuiven[0]!.dispatchEvent(new Event('input'));
   schuiven[1]!.value = '100'; schuiven[1]!.dispatchEvent(new Event('input'));
   return clock;
 }

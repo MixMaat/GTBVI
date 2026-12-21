@@ -75,20 +75,20 @@ describe('trainer en resultaat', () => {
     for (let i = 0; i < 300; i++) g.update(1, frame(100));
     expect(g.stop('finished')).toBeNull();
   });
-  it('volledige run: resultaat met score, titel en acht sprints', () => {
+  it.each([[1, 4], [1.5, 8]])('volledige run op factor %s: %s gewonnen sprints', (factor, gewonnen) => {
     const { ctx } = ctxMetLease();
     const g = sprint8.create(ctx);
     g.prepare({ kg: 75, ftp: 200, diff: 'normaal', mode: 'erg' });
     g.start(0);
     for (let t = 0; t < 1400 && g.hud().fields.find((f) => f.key === '_done')?.value !== 1; t++) {
       const doel = Number(g.hud().fields.find((f) => f.key === 'doel')?.value ?? 0);
-      g.update(1, frame(100, doel + 1));
+      g.update(1, frame(100, Math.ceil(doel * factor) + 1));
     }
     expect(g.hud().fields.find((f) => f.key === '_done')?.value).toBe(1);
     const r = g.stop('finished');
     expect(r).not.toBeNull();
     expect(r!.gameId).toBe('sprint8');
-    expect(r!.metrics.find((m) => m.name === 'SPRINTS GEHAALD')?.value).toBe(8);
+    expect(r!.metrics.find((m) => m.name === 'SPRINTS GEHAALD')?.value).toBe(gewonnen);
     expect(r!.metrics.find((m) => m.name === 'titel')?.unit).toBeDefined();
   });
   it('dispose geeft de lease één keer vrij en stuurt geen extra commando', () => {

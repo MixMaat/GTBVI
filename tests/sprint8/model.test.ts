@@ -100,6 +100,16 @@ describe('fasen en overgangen (volledige run)', () => {
     expect(s.totalen().gehaald).toBe(4);
   });
 
+  it('voldoende vermogen wint alle acht sprints zonder wijziging van trainingsdoelen', () => {
+    const s = new Sprint8Sim('normaal', 200, true);
+    for (let t = 0; t < 1300 && !s.done; t++) s.stap(1, 100, Math.ceil(s.doel() * 1.5), undefined);
+    expect(s.done).toBe(true);
+    expect(s.res.map(r => r.tg)).toEqual([300, 310, 320, 330, 340, 350, 360, 370]);
+    expect(s.res.every(r => r.winnaar === 'jij')).toBe(true);
+    expect(s.totalen().gehaald).toBe(8);
+    expect(s.totalen().titel).toBe('Vice City Champion');
+  });
+
   it('sprint start op de timer, onafhankelijk van cadans', () => {
     const s = new Sprint8Sim('normaal', 200, true);
     // warming-up tot de voorbereiding (t ≤ 10 s) bij cadans 60
