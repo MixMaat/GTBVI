@@ -1002,7 +1002,10 @@ export function createApp(opts: AppOptions): App {
   async function askStop(): Promise<void> {
     if (overlays.modalOpen || !session.isActive) return;
     const yes = await overlays.modal({ title: 'SPEL STOPPEN?', text: 'De rit wordt beëindigd en opgeslagen.', yesLabel: 'JA, STOPPEN', noLabel: 'NEE' });
-    if (yes) finishRide('finished', true);
+    if (yes) {
+      finishRide('finished', true);
+      closeFinishedGame();
+    }
   }
 
   async function askAbort(): Promise<void> {
@@ -1014,6 +1017,7 @@ export function createApp(opts: AppOptions): App {
       : { title: 'RIT AFBREKEN?', text: 'De rit wordt afgebroken en opgeslagen als afgebroken.', yesLabel: 'JA, AFBREKEN', noLabel: 'NEE' });
     if (!yes) return;
     if (beleid) abortRide('user'); else finishRide('user', false);
+    closeFinishedGame();
   }
 
   /**
@@ -1227,7 +1231,11 @@ export function createApp(opts: AppOptions): App {
     renderHud();
     renderPause();
 
-    // Sessie gestopt door een fout: spelscherm sluiten en de rit bewaren als afgebroken
+    closeFinishedGame();
+  }
+
+  /** Sluit ook direct na een bevestigde gebruikersactie, zonder op de volgende tick te wachten. */
+  function closeFinishedGame(): void {
     if (session.state === 'closed' && router.currentId?.startsWith('game:') && !closingGame) {
       if (!pendingSummary && session.result && activeGame && !sessieAfgebroken) {
         pendingSummary = { title: activeGame.meta.title, result: session.result, completed: false };

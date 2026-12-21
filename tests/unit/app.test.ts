@@ -50,14 +50,14 @@ describe('app-shell', () => {
     expect(adapter.commands.some((c) => c.type === 'erg' && c.value === 150)).toBe(true);
   });
 
-  it('terugknop tijdens een lopend spel vraagt eerst om bevestiging', async () => {
+  it('afbreekknop tijdens een lopend spel vraagt eerst om bevestiging', async () => {
     (document.querySelector('.game-list button') as HTMLButtonElement).click();
     await Promise.resolve(); await Promise.resolve();
     clock.advance(6000); app.loopTick();
-    const back = document.querySelector('.screen.game button') as HTMLButtonElement;
+    const back = document.querySelector('.screen.game .abort') as HTMLButtonElement;
     back.click();
     await Promise.resolve();
-    expect(document.querySelector('.modal h2')?.textContent).toBe('Rit beëindigen?');
+    expect(document.querySelector('.modal h2')?.textContent).toBe('RIT AFBREKEN?');
     expect(app.session.state).toBe('running'); // nog niet gestopt
   });
 
@@ -65,11 +65,11 @@ describe('app-shell', () => {
     (document.querySelector('.game-list button') as HTMLButtonElement).click();
     await Promise.resolve(); await Promise.resolve();
     clock.advance(6000); app.loopTick();
-    (document.querySelector('.screen.game button') as HTMLButtonElement).click();
+    (document.querySelector('.screen.game .abort') as HTMLButtonElement).click();
     await Promise.resolve();
     // de JA-knop is de laatste knop in het modal
-    const btns = [...document.querySelectorAll('.modal button')] as HTMLButtonElement[];
-    btns.at(-1)!.click();
+    const ja = [...document.querySelectorAll('.modal button')].find((b) => b.textContent === 'JA, AFBREKEN') as HTMLButtonElement;
+    ja.click();
     await new Promise((r) => setTimeout(r, 0));
     expect(app.session.state).toBe('closed');
     expect(adapter.commands.at(-1)?.type).toBe('stop');
@@ -80,7 +80,7 @@ describe('app-shell', () => {
     (document.querySelector('.game-list button') as HTMLButtonElement).click();
     await Promise.resolve(); await Promise.resolve();
     clock.advance(6000); app.loopTick();
-    (document.querySelector('.screen.game button') as HTMLButtonElement).click();
+    (document.querySelector('.screen.game .abort') as HTMLButtonElement).click();
     await Promise.resolve();
     const nee = [...document.querySelectorAll('.modal button')].find((b) => b.textContent === 'NEE') as HTMLButtonElement;
     nee.click();

@@ -50,7 +50,7 @@ describe('Free Ride in de app (met opslag)', () => {
     (inputs[1] as HTMLInputElement).value = '65';
     (inputs[2] as HTMLInputElement).value = '210';
     btn('OPSLAAN')!.click();
-    await flush(); await flush();
+    await waitUntil(() => app.router.currentId === 'home' && !!document.querySelector('.profile')?.textContent?.includes('Anna'));
   };
 
   it('het startscherm toont Free Ride', () => {
@@ -58,7 +58,7 @@ describe('Free Ride in de app (met opslag)', () => {
   });
 
   it('zonder profiel gaat Start naar het profielscherm (geen rit zonder gewicht en FTP)', async () => {
-    btn('FREE RIDE')!.click(); await flush();
+    btn('FREE RIDE')!.click(); await waitUntil(() => app.router.currentId === 'instellingen:free-ride');
     expect(document.querySelector('.screen.settings')).not.toBeNull();
     btn('▶ Start')!.click(); await waitUntil(() => !!document.querySelector('.profile-form'));
     expect(document.querySelector('.profile-form')).not.toBeNull();
@@ -73,14 +73,14 @@ describe('Free Ride in de app (met opslag)', () => {
 
   it('een rit: starten, rijden, stoppen, eindscherm met opslag', async () => {
     await create();
-    btn('FREE RIDE')!.click(); await flush();
+    btn('FREE RIDE')!.click(); await waitUntil(() => app.router.currentId === 'instellingen:free-ride');
     btn('▶ Start')!.click(); await waitUntil(() => app.session.state === 'countdown');
     expect(app.session.state).toBe('countdown');
     clock.advance(6000); app.loopTick();
     expect(app.session.state).toBe('running');
     for (let i = 0; i < 20; i++) { sim.emit({ power: 200, cadence: 90 }); clock.advance(1000); app.loopTick(); }
     expect(document.querySelectorAll('.hud .tile').length).toBeGreaterThanOrEqual(7);
-    // Stop: de tweede knop op het spelscherm (na Terug)
+    // Stop: rit als afgemaakt opslaan
     const stop = document.querySelector('.screen.game .stop') as HTMLButtonElement;
     stop.click(); await flush();
     btn('JA, STOPPEN')!.click(); await flush();
@@ -97,7 +97,7 @@ describe('Free Ride in de app (met opslag)', () => {
 
   it('een te korte rit (< 10 s) wordt niet opgeslagen en het eindscherm meldt dat', async () => {
     await create();
-    btn('FREE RIDE')!.click(); await flush();
+    btn('FREE RIDE')!.click(); await waitUntil(() => app.router.currentId === 'instellingen:free-ride');
     btn('▶ Start')!.click(); await waitUntil(() => app.session.state === 'countdown');
     clock.advance(6000); app.loopTick();
     sim.emit({ power: 200, cadence: 90 }); clock.advance(2000); app.loopTick();
@@ -110,7 +110,7 @@ describe('Free Ride in de app (met opslag)', () => {
 
   it('een afgebroken rit (verlies van de trainer) wordt opgeslagen als afgebroken, zonder dubbele opslag', async () => {
     await create();
-    btn('FREE RIDE')!.click(); await flush();
+    btn('FREE RIDE')!.click(); await waitUntil(() => app.router.currentId === 'instellingen:free-ride');
     btn('▶ Start')!.click(); await waitUntil(() => app.session.state === 'countdown');
     clock.advance(6000); app.loopTick();
     // de sessie telt per stap maximaal 0,5 s: 30 stappen van 1 s is 15 s rijden (boven de 10 s-grens)
@@ -126,21 +126,21 @@ describe('Free Ride in de app (met opslag)', () => {
     expect(rides[0]!.status).toBe('afgebroken');
   });
 
-  it('wisselen naar een ander scherm (terug) tijdens een rit vraagt eerst om bevestiging', async () => {
+  it('afbreken tijdens een rit vraagt eerst om bevestiging', async () => {
     await create();
-    btn('FREE RIDE')!.click(); await flush();
+    btn('FREE RIDE')!.click(); await waitUntil(() => app.router.currentId === 'instellingen:free-ride');
     btn('▶ Start')!.click(); await waitUntil(() => app.session.state === 'countdown');
     clock.advance(6000); app.loopTick();
-    const back = document.querySelector('.screen.game button') as HTMLButtonElement;
+    const back = document.querySelector('.screen.game .abort') as HTMLButtonElement;
     back.click(); await flush();
-    expect(document.querySelector('.modal h2')?.textContent).toBe('Rit beëindigen?');
+    expect(document.querySelector('.modal h2')?.textContent).toBe('RIT AFBREKEN?');
     expect(app.session.state).toBe('running');
   });
 
   it('na de rit blijft Free Ride speelbaar: een tweede rit start schoon', async () => {
     await create();
     for (let rep = 0; rep < 2; rep++) {
-      btn('FREE RIDE')!.click(); await flush();
+      btn('FREE RIDE')!.click(); await waitUntil(() => app.router.currentId === 'instellingen:free-ride');
       btn('▶ Start')!.click(); await waitUntil(() => app.session.state === 'countdown');
       clock.advance(6000); app.loopTick();
       expect(app.session.state).toBe('running');
