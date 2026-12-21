@@ -5,7 +5,7 @@ import { S8_WELKOM, S8_NAMEN } from '../games/sprint8/data';
 import { schaalVoor, S8_TOT, type Diff } from '../games/sprint8/model';
 import { dollars } from '../games/sprint8/geld';
 import { drawScenery } from './scenery';
-import { drawSprite, type SpriteId } from './sprites';
+import { drawSprite, spriteLoop, type SpriteId } from './sprites';
 import './routes.css';
 import './ritscherm.css';
 
@@ -259,6 +259,7 @@ export function createSprint8View(opts: {
     }
   }
 
+  let stopAnimation: (() => void) | undefined;
   return {
     el: root,
     plaatsKnoppen(knoppen, muziek = []) { radio.replaceChildren(...knoppen, ...muziek); },
@@ -354,7 +355,8 @@ export function createSprint8View(opts: {
       const gw = Number(get('_gewonnenNr') ?? 0);
       if (gw > gewonnenNr) { gewonnenNr = gw; opts.onGewonnen?.(); }
       tekenScene();
+      stopAnimation ??= spriteLoop(tekenScene);
     },
-    dispose() {},
+    dispose() { stopAnimation?.(); },
   };
 }

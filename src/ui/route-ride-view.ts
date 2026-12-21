@@ -5,7 +5,7 @@
 import type { RouteDef } from '../services/routes/types';
 import { segmentenVan, type Segment } from '../services/routes/segmenten';
 import { formatTijd, resttijdSec } from '../services/routes/eind';
-import { drawSprite } from './sprites';
+import { drawSprite, spriteLoop } from './sprites';
 import './routes.css';
 import './ritscherm.css';
 
@@ -301,6 +301,7 @@ export function createRouteRideView(route: RouteDef): RouteRideView {
   zoomIn.addEventListener('click', () => { zoomDelta = Math.min(4, zoomDelta + 1); teken(); });
   zoomUit.addEventListener('click', () => { zoomDelta = Math.max(-4, zoomDelta - 1); teken(); });
 
+  let stopAnimation: (() => void) | undefined;
   return {
     el: root,
     plaatsKnoppen(knoppen, muziek) { knopRij.replaceChildren(...knoppen); if (muziek) muziekRij.replaceChildren(...muziek); },
@@ -318,7 +319,8 @@ export function createRouteRideView(route: RouteDef): RouteRideView {
       helling = typeof g === 'string' ? parseFloat(g) : null;
       vulTekst(fields);
       teken();
+      stopAnimation ??= spriteLoop(tekenProfiel);
     },
-    dispose() { geldig = false; tegelCache.clear(); },
+    dispose() { stopAnimation?.(); geldig = false; tegelCache.clear(); },
   };
 }

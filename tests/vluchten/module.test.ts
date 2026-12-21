@@ -17,6 +17,8 @@ describe('Vluchten-module', () => {
     game.prepare({ mode: 'sim', moeilijkheid: 'normaal', ftp: 200, kg: 75 });
     game.start(0); game.update(0.1, frame);
     expect(game.hud().fields.some((f) => f.key === '_energy')).toBe(true);
+    expect(game.hud().fields.find(f => f.key === '_bericht')?.value).toEqual(expect.any(String));
+    expect(game.hud().fields.find(f => f.key === '_bericht')?.value).not.toBe('');
     if (!game.handle) throw new Error('Vluchten mist versnellingsbediening');
     game.handle('gear+1'); expect(game.hud().fields.find(f=>f.key==='_gear')?.value).toBe(13);
     game.handle('gear-1'); expect(game.hud().fields.find(f=>f.key==='_gear')?.value).toBe(12);

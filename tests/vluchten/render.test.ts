@@ -14,7 +14,7 @@ describe('Vluchten-weergave', () => {
     s.stars = 6; expect(achtervolgingsIntensiteit(s)).toBeGreaterThan(dichtbij);
     s.fase = 'gepakt'; expect(achtervolgingsIntensiteit(s)).toBe(0);
   });
-  it('tekent de vluchter in de zichtbare voorgrond en toont het verhaalbericht', () => {
+  it('tekent de vluchter in de zichtbare voorgrond zonder verhaaltekst over het decor', () => {
     const icons: Array<[string, number, number, number]> = [];
     const circles: Array<[number, number, number, string]> = [];
     const texts: Array<[string, number, number]> = [];
@@ -37,6 +37,6 @@ describe('Vluchten-weergave', () => {
 
     expect(icons).toContainEqual(['🚴', 216, 320, 76]);
     expect(icons.some(([value, x, y]) => value === '🚓' && x > 216 && y === 320)).toBe(true);
-    expect(texts.map(([value]) => value).join(' ')).toContain('supermarkt overvallen');
+    expect(texts.map(([value]) => value).join(' ')).not.toContain('supermarkt overvallen');
   });
 });

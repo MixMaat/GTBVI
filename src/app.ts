@@ -11,7 +11,7 @@
 import './ui/v1-stijl.css';
 import './ui/premium.css';
 import { drawScenery } from './ui/scenery';
-import { drawSprite, preloadSprites } from './ui/sprites';
+import { drawSprite, preloadSprites, setPlayerCadence } from './ui/sprites';
 preloadSprites();
 import { lobbyScreen } from './ui/lobby-screen';
 import { historyDashboard } from './ui/history-dashboard';
@@ -920,6 +920,7 @@ export function createApp(opts: AppOptions): App {
     countdownEl?.remove();
     countdownEl = el('div', 'gtb-start-countdown');
     opts.root.append(countdownEl);
+    setPlayerCadence(0, false);
     renderStartCountdown();
     audio.startMusic();
     if (radioEl) { radioEl.textContent = `📻 ${audio.radioName}`; radioEl.hidden = false; }                                   // v1: muziek start bij de Start-knop
@@ -1131,6 +1132,7 @@ export function createApp(opts: AppOptions): App {
     if (opts.adapter.kind === 'simulator' && clock.now() - simLastEmit >= 500) emitSim();
 
     if (session.state === 'countdown' || session.state === 'running' || session.state === 'paused') session.tick();
+    setPlayerCadence(session.state === 'running' ? Number(session.hud()?.fields.find(f => f.key === 'cadence')?.value ?? 0) : 0, session.state === 'running' || session.state === 'paused');
     renderStartCountdown();
     if (session.state === 'running' || session.state === 'paused') {
       const ctx = gameCanvas?.getContext?.('2d') ?? null;

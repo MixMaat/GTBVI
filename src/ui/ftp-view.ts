@@ -1,6 +1,7 @@
 // FTP-test in de v1-indeling (GTBVI v1.7.0, FTP-scherm): poster, uitleg, DUUR- en NU-kaart, vermogensgrafiek,
 // Start-knop. Alleen weergave: alle waarden komen uit de HUD van de spelmodule. Geen rekenlogica hier.
 import { DUUR_S } from '../games/ftp-test/model';
+import { drawSprite, spriteLoop } from './sprites';
 import './routes.css';
 import './ritscherm.css';
 
@@ -45,10 +46,16 @@ export function createFtpView(opts: { ftp: number; onStart: () => void }): FtpVi
   const verstreken = el('b', undefined, '0:00');
   const verstrekenRij = el('div', 'ftp-kv');
   verstrekenRij.append(el('span', undefined, 'VERSTREKEN'), verstreken);
-  const rider = el('img');
-  rider.src = new URL('../assets/sprites/cyclist-player.webp', import.meta.url).href;
-  rider.alt = ''; rider.style.cssText = 'display:block;height:48px;max-width:100%;object-fit:contain;margin:4px auto';
-  rider.addEventListener('error', () => { rider.hidden = true; rider.style.display = 'none'; });
+  const rider = el('canvas');
+  rider.width = 120; rider.height = 96;
+  rider.style.cssText = 'display:block;height:48px;max-width:100%;object-fit:contain;margin:4px auto';
+  function drawRider(): void {
+    const g = rider.getContext?.('2d');
+    if (!g) return;
+    g.clearRect(0, 0, 120, 96);
+    drawSprite(g, 'player', 60, 96, 96);
+  }
+  let stopAnimation: (() => void) | undefined;
   duurKaart.append(timer, balkBuiten, verstrekenRij, rider);
 
   // NU-kaart
@@ -126,6 +133,7 @@ export function createFtpView(opts: { ftp: number; onStart: () => void }): FtpVi
     }
   }
 
+  stopAnimation = spriteLoop(drawRider);
   return {
     el: root,
     plaatsKnoppen(knoppen, muziek = []) { radio.replaceChildren(...knoppen, ...muziek); },
@@ -157,6 +165,6 @@ export function createFtpView(opts: { ftp: number; onStart: () => void }): FtpVi
         tekenGrafiek();
       }
     },
-    dispose() {},
+    dispose() { stopAnimation?.(); },
   };
 }
