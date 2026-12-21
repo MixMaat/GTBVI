@@ -9,10 +9,8 @@ import { drawSprite, spriteLoop, type SpriteId } from './sprites';
 import './routes.css';
 import './ritscherm.css';
 
-export const SPRINT_RIDERS = ['maya','axel','luna','victor','kai','sofia','dante','dante'] as const;
-export function sprintOpponent(round: number): typeof SPRINT_RIDERS[number] {
-  return SPRINT_RIDERS[Math.max(0,Math.min(7,Math.floor(round || 1)-1))]!;
-}
+import { SPRINT_RIDERS, sprintOpponent } from '../games/sprint8/rivals';
+export { SPRINT_RIDERS, sprintOpponent } from '../games/sprint8/rivals';
 export interface Sprint8View {
   readonly el: HTMLElement;
   plaatsKnoppen(knoppen: readonly HTMLElement[], muziek?: readonly HTMLElement[]): void;

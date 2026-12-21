@@ -97,7 +97,7 @@ describe('fasen en overgangen (volledige run)', () => {
     expect(s.res.length).toBe(8);
     expect(tijd).toBe(1170);
     
-    expect(s.totalen().gehaald).toBe(0);
+    expect(s.totalen().gehaald).toBe(4);
   });
 
   it('sprint start op de timer, onafhankelijk van cadans', () => {

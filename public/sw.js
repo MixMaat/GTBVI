@@ -11,7 +11,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('gtb-v2-') && k !== CACHE_VERSION).map((k) => caches.delete(k))))
   );
 });
 
@@ -19,13 +19,13 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
-  if (new URL(req.url).origin !== self.location.origin) return;
+  if (!req.url.startsWith(self.registration.scope)) return;
   event.respondWith(
     fetch(req)
       .then((res) => {
         if (res.ok) caches.open(CACHE_VERSION).then((c) => c.put(req, res.clone())).catch(() => {});
         return res;
       })
-      .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
+      .catch(async () => (await caches.match(req)) || (req.mode === 'navigate' ? await caches.match('./index.html') : undefined) || Response.error())
   );
 });

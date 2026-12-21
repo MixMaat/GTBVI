@@ -101,3 +101,15 @@ describe('TCX-export (delen)', () => {
     expect(xml).toContain('Free Ride &lt;test&gt;');   // geëscaped
   });
 });
+
+it('editing a profile preserves its identity and existing rides', async () => {
+  const db = await fresh();
+  const p = await createProfile(db, {name:'A',kg:75,ftp:200});
+  const rides = new Repo<RideRecord,string>(db,'rideHistory');
+  await saveRide(rides,{sessionId:'old',profileId:p.id,title:'Ride',result:result(60),completed:true,settings:{}});
+  const edited = await createProfile(db,{name:'B',kg:76,ftp:210,photo:'data:image/jpeg;base64,abc',maxHr:180},p);
+  expect(edited.id).toBe(p.id); expect(edited.createdAt).toBe(p.createdAt);
+  expect(await listProfiles(db)).toHaveLength(1);
+  expect(await listRides(rides,edited.id)).toHaveLength(1);
+  expect((await listProfiles(db))[0]?.photo).toBe(edited.photo);
+});

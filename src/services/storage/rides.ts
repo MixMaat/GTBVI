@@ -30,6 +30,9 @@ export interface Profile {
   readonly kg: number;
   readonly ftp: number;
   readonly createdAt: number;
+  readonly photo?: string;
+  readonly maxHr?: number;
+  readonly restHr?: number;
 }
 
 export type SaveOutcome = { saved: true; status: RideRecord['status'] } | { saved: false; reason: 'te kort' | 'geen resultaat' };
@@ -65,12 +68,15 @@ export async function listRides(rides: Repo<RideRecord, string>, profileId: stri
 export const profileRepo = (db: IDBDatabase) => new Repo<Profile>(db, 'profiles');
 export const settingsRepo = (db: IDBDatabase) => new Repo<{ key: string; value: unknown }, string>(db, 'settings');
 
-export async function createProfile(db: IDBDatabase, input: { name: string; kg: number; ftp: number }): Promise<Profile> {
+export async function createProfile(db: IDBDatabase, input: { name: string; kg: number; ftp: number; photo?: string; maxHr?: number; restHr?: number }, existing?: Profile): Promise<Profile> {
   const name = input.name.trim();
   if (name.length === 0 || name.length > 30) throw new Error('Naam moet tussen 1 en 30 tekens zijn.');
   if (!(input.kg >= 30 && input.kg <= 200)) throw new Error('Gewicht moet tussen 30 en 200 kg zijn.');
   if (!(input.ftp >= 50 && input.ftp <= 600)) throw new Error('FTP moet tussen 50 en 600 W zijn.');
-  const p: Profile = { id: 'p-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), name, kg: input.kg, ftp: Math.round(input.ftp), createdAt: Date.now() };
+  if (input.maxHr !== undefined && !(input.maxHr >= 80 && input.maxHr <= 240)) throw new Error('Maximale hartslag: 80–240.');
+  if (input.restHr !== undefined && !(input.restHr >= 30 && input.restHr <= 120)) throw new Error('Rusthartslag: 30–120.');
+  if (input.maxHr !== undefined && input.restHr !== undefined && input.restHr >= input.maxHr) throw new Error('Rusthartslag moet lager zijn dan maximale hartslag.');
+  const p: Profile = { ...input, id: existing?.id ?? ('p-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)), name, kg: input.kg, ftp: Math.round(input.ftp), createdAt: existing?.createdAt ?? Date.now() };
   await profileRepo(db).put(p);
   return p;
 }

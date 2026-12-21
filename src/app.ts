@@ -203,6 +203,8 @@ export function createApp(opts: AppOptions): App {
       'ftp-test': new URL('./assets/wantedride/ftp.jpg', import.meta.url).href,
       route: new URL('./assets/wantedride/eigen-route.jpg', import.meta.url).href,
       settings: new URL('./assets/wantedride/instellingen.jpg', import.meta.url).href,
+      profile: new URL('./assets/wantedride/profile.webp', import.meta.url).href,
+      history: new URL('./assets/wantedride/history.webp', import.meta.url).href,
       home: new URL('./assets/wantedride/title.jpg', import.meta.url).href,
     };
     return files[id] ?? null;
@@ -229,6 +231,7 @@ export function createApp(opts: AppOptions): App {
       const profileText = activeProfile
         ? `${activeProfile.name}  ·  ${activeProfile.kg} kg  ·  FTP ${activeProfile.ftp} W`
         : (opts.db ? 'MAAK EERST EEN PROFIEL AAN' : 'SIMULATIEMODUS');
+      if (activeProfile?.photo) { const avatar = el('img', 'gtb-avatar'); avatar.src = activeProfile.photo; avatar.alt = ''; profileBar.append(avatar); }
       profileBar.append(el('span', undefined, profileText));
       if (opts.db) {
         const profileButton = el('button', 'gtb-small-button', activeProfile ? 'PROFIEL WISSELEN' : 'PROFIEL AANMAKEN');
@@ -308,11 +311,11 @@ export function createApp(opts: AppOptions): App {
       });
       page.append(modeButton);
       const install = el('button', 'gtb-mode-button', 'INSTALLEER GTB VI');
-      install.hidden = !installPrompt;
+      install.hidden = window.matchMedia?.('(display-mode: standalone)').matches ?? false;
       install.addEventListener('click', () => {
         const prompt = installPrompt;
-        if (!prompt) return;
-        installPrompt = null; install.hidden = true;
+        if (!prompt) { overlays.toast('Open in Chrome/Edge: menu → App installeren. Op iOS: Safari → Deel → Zet op beginscherm.', 7000); return; }
+        installPrompt = null;
         void prompt.prompt().catch(() => overlays.toast('Gebruik het browsermenu om GTB VI te installeren.'));
       });
       page.append(install);
@@ -497,6 +500,9 @@ export function createApp(opts: AppOptions): App {
       s.classList.add('gtb-siren-menu');
       s.append(el('h2', undefined, 'KIES JE PROFIEL'));
       const existing = el('div', 'gtb-profile-list');
+      let editing: Profile | undefined;
+      let photo: string | undefined;
+      let photoBusy = false;
       s.append(existing);
       const db = opts.db;
       if (db) void listProfiles(db).then((profiles) => {
@@ -510,26 +516,47 @@ export function createApp(opts: AppOptions): App {
               await router.setRoot(homeScreen, undefined);
             } catch (e) { overlays.toast(String(e), 3500); }
           });
-          existing.append(button);
+          const row = el('div', 'gtb-profile-row');
+          if (profile.photo) { const avatar = el('img', 'gtb-avatar'); avatar.src = profile.photo; avatar.alt = ''; row.append(avatar); }
+          const edit = el('button', undefined, 'BEWERKEN');
+          edit.addEventListener('click', () => { if (photoBusy) return; editing = profile; name.value = profile.name; kg.value = String(profile.kg); ftp.value = String(profile.ftp); maxHr.value = String(profile.maxHr ?? ''); restHr.value = String(profile.restHr ?? ''); photo = profile.photo; preview.hidden = !photo; preview.src = photo ?? ''; heading.textContent = 'PROFIEL BEWERKEN'; });
+          row.append(button, edit); existing.append(row);
         }
       }).catch((e) => overlays.toast(String(e), 3500));
-      s.append(el('h2', undefined, 'NIEUW PROFIEL'));
+      const heading = el('h2', undefined, 'NIEUW PROFIEL'); s.append(heading);
       const name = el('input'); name.placeholder = 'Naam'; name.maxLength = 30;
       const kg = el('input'); kg.type = 'number'; kg.placeholder = 'Gewicht (kg)'; kg.value = '75';
       const ftp = el('input'); ftp.type = 'number'; ftp.placeholder = 'FTP (W)'; ftp.value = '200';
+      const maxHr = el('input'); maxHr.type = 'number'; maxHr.placeholder = 'Maximale hartslag (optioneel)';
+      const restHr = el('input'); restHr.type = 'number'; restHr.placeholder = 'Rusthartslag (optioneel)';
+      const upload = el('input'); upload.type = 'file'; upload.accept = 'image/*'; upload.setAttribute('aria-label', 'Profielfoto uploaden');
+      const preview = el('img', 'gtb-avatar'); preview.alt = 'Profielfoto'; preview.hidden = true;
+      const removePhoto = el('button', undefined, 'FOTO VERWIJDEREN');
+      removePhoto.addEventListener('click', () => { if (photoBusy) return; photo = undefined; preview.hidden = true; preview.removeAttribute('src'); upload.value = ''; });
+      const fresh = el('button', undefined, 'NIEUW PROFIEL');
+      fresh.addEventListener('click', () => { if (photoBusy) return; editing = undefined; photo = undefined; name.value = ''; kg.value = '75'; ftp.value = '200'; maxHr.value = ''; restHr.value = ''; upload.value = ''; preview.hidden = true; preview.removeAttribute('src'); heading.textContent = 'NIEUW PROFIEL'; });
+      upload.addEventListener('change', async () => {
+        const file = upload.files?.[0]; if (!file || photoBusy) return;
+        photoBusy = true; save.disabled = true;
+        try {
+          if (file.size > 20 * 1024 * 1024) throw new Error('Kies een afbeelding kleiner dan 20 MB.');
+          const bitmap = await createImageBitmap(file);
+          try { const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256; const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Foto verwerken niet mogelijk.'); const side = Math.min(bitmap.width, bitmap.height); ctx.drawImage(bitmap, (bitmap.width-side)/2, (bitmap.height-side)/2, side, side, 0, 0, 256, 256); photo = canvas.toDataURL('image/jpeg', .85); preview.src = photo; preview.hidden = false; } finally { bitmap.close(); }
+        } catch (e) { overlays.toast(String(e), 3500); } finally { photoBusy = false; save.disabled = false; }
+      });
       const save = el('button', 'p', 'OPSLAAN');
       const back = el('button', undefined, '← Terug');
       save.addEventListener('click', async () => {
         if (!opts.db) return;
         try {
-          const p = await createProfile(opts.db, { name: name.value, kg: Number(kg.value), ftp: Number(ftp.value) });
+          const p = await createProfile(opts.db, { name: name.value, kg: Number(kg.value), ftp: Number(ftp.value), ...(photo ? { photo } : {}), ...(maxHr.value ? { maxHr: Number(maxHr.value) } : {}), ...(restHr.value ? { restHr: Number(restHr.value) } : {}) }, editing);
           await setActiveProfile(opts.db, p.id);
           await refreshProfile();
           await router.setRoot(homeScreen, undefined);
         } catch (e) { overlays.toast(e instanceof Error ? e.message : String(e), 3500); }
       });
       back.addEventListener('click', () => void router.pop());
-      s.append(name, kg, ftp, save, back);
+      s.append(fresh, name, kg, ftp, maxHr, restHr, preview, upload, removePhoto, save, back);
       return s;
     },
   };

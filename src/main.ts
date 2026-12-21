@@ -38,5 +38,5 @@ openDb()
 
 // Offline werken en installeren: service worker met een relatief pad (werkt onder /GTBVI/).
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  navigator.serviceWorker.register(new URL('sw.js', document.baseURI).pathname).catch(() => { /* geen offline, app werkt gewoon */ });
+  navigator.serviceWorker.register(new URL('sw.js', document.baseURI).pathname).catch((error) => console.warn('[pwa] Service worker registratie mislukt:', error));
 }

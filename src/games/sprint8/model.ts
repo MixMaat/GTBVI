@@ -1,6 +1,7 @@
 // Sprint 8 (v1.7.0): pure spelregels en fasen. Geen Bluetooth, geen DOM.
 // Bron: wanted-ride/index.html, regel 865–1027 (s8update2, s8endSprint, s8beginPrep, s8beginSprint, s8tgt2, s8zone).
 // Schaal s en scènebreedte w worden meegegeven (v1: s = clamp(min(w/600, h/700), .45, 1.4), w = venster-breedte).
+import { rivalFactor, rivalLines, sprintOpponent } from './rivals';
 import { prijzen } from './geld';
 import { S8_DL, S8_COOL, S8_WARM, type S8Regel } from './data';
 
@@ -134,22 +135,22 @@ export class Sprint8Sim {
     this.oppOn = true; this.oppExit = false; this.off = 0; this.ox = this.breedte + 160 * this.schaal;
     this.sprintT = 0; this.sum = 0; this.peak = 0; this.prepped = true;
     this.sendT = true;
-    gebeurtenissen.push({ kind: 'regel', regel: { k: 'rico', tekst: `Sprint ${n}. Geef alles, geen excuses.` } });
+    gebeurtenissen.push({ kind: 'regel', regel: { k: sprintOpponent(n), tekst: rivalLines[sprintOpponent(n)][0] } });
   }
 
   private beginSprint(gebeurtenissen: Gebeurtenis[]): void {
     this.fase = "sprint"; this.t = S8_CFG.sprint as number; this.pt = 0; this.sprintT = 0; this.sum = 0; this.peak = 0;
     this.flash = 1; this.off = 0; this.prepped = false;
     this.sendT = true;
-    gebeurtenissen.push({ kind: 'regel', regel: { k: 'jax', tekst: 'Start! Hij is weg, trap door!' } });
+    gebeurtenissen.push({ kind: 'regel', regel: { k: 'jax', tekst: 'Start! Trap door!' } });
     this.dlgT = 6;
   }
 
   private sprintRegel(r: number, gebeurtenissen: Gebeurtenis[], i: number, zl: number, cad: number): void {
-    if (cad < zl) gebeurtenissen.push({ kind: 'regel', regel: { k: 'maya', tekst: 'Cadans omhoog! Zo kom je niet vooruit op dit tempo.' } });
-    else if (r > 1.05) gebeurtenissen.push(i % 2 ? { kind: 'regel', regel: { k: 'maya', tekst: 'Dat is het! Trap door, hij ziet je achter zich!' } } : { kind: 'regel', regel: { k: 'jax', tekst: 'Jij pakt afstand! Blijf erop!' } });
-    else if (r < 0.95) gebeurtenissen.push(i % 2 ? { kind: 'regel', regel: { k: 'maya', tekst: 'Druk erop! Je hebt het in je.' } } : { kind: 'regel', regel: { k: 'dante', tekst: 'Hij wordt harder... je hebt het niet meer in huis, nieuwkomer.' } });
-    else gebeurtenissen.push({ kind: 'regel', regel: { k: 'jax', tekst: 'Strak tempo. Blijf zo!' } });
+    const rival = sprintOpponent(this.sprint);
+    if (cad < zl) gebeurtenissen.push({ kind: 'regel', regel: { k: 'jax', tekst: 'Cadans omhoog!' } });
+    else if (i % 2 && r > 1.05) gebeurtenissen.push({ kind: 'regel', regel: { k: 'jax', tekst: 'Sterk tempo, blijf erop!' } });
+    else gebeurtenissen.push({ kind: 'regel', regel: { k: rival, tekst: rivalLines[rival][1] } });
   }
 
   private endSprint(gebeurtenissen: Gebeurtenis[]): void {
@@ -163,8 +164,8 @@ export class Sprint8Sim {
     if (this.sprint < 8) { this.fase = 'rest'; this.t = S8_CFG.rest as number; this.pt = 0; this.wachtrij = (S8_DL[this.sprint] || []).slice(); }
     else { this.fase = 'cool'; this.t = S8_CFG.cool as number; this.pt = 0; this.wachtrij = S8_COOL.slice(); }
     this.sendT = true;
-    if (uitslag.winnaar === 'jij') gebeurtenissen.push({ kind: 'regel', regel: { k: 'jax', tekst: `Sprint ${this.sprint} binnen! Dat was er één om te onthouden!` } });
-    else gebeurtenissen.push({ kind: 'regel', regel: { k: 'dante', tekst: 'Te zacht, nieuwkomer. Zo win je hier niks.' } });
+    const rival = sprintOpponent(this.sprint);
+    gebeurtenissen.push({ kind: 'regel', regel: { k: rival, tekst: uitslag.winnaar === 'gelijk' ? 'Gelijkspel.' : rivalLines[rival][uitslag.winnaar === 'jij' ? 2 : 3] } });
   }
 
   /**
@@ -197,7 +198,7 @@ export class Sprint8Sim {
       const tg = this.doel();
       this.r = power / tg;
       this.afstand += 6 * Math.max(0, power) / this.ftp * dt;
-      this.tegenAfstand += 6 * tg / this.ftp * dt;
+      this.tegenAfstand += 6 * tg * rivalFactor(this.sprint, (this.sprintT - dt / 2) / S8_CFG.sprint) / this.ftp * dt;
       this.off = (this.afstand - this.tegenAfstand) * 4;
       this.dlgT -= dt;
       if (this.dlgT <= 0) { this.sprintRegel(this.r, gebeurtenissen, Math.floor(this.el), zone('sprint')[0], cad); this.dlgT = 6; }

@@ -146,3 +146,15 @@
 .screen.game[data-spel="vluchten"] .vlucht-header .hud .tile b { font-size:clamp(10px,2vw,18px); }
 
 .powerup-icon { width: 1.65em; height: 1.65em; object-fit: contain; vertical-align: middle; margin-right: .35em; }
+
+/* 6.11: shared menu typography, alignment and avatar controls. */
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.routes,.route-detail,.ride-detail,.gtb-lobby) { align-items:center; }
+.screen:is(.settings,.profile-form,.game-choice,.history,.routes,.route-detail,.ride-detail,.gtb-lobby) > :is(h1,h2) { width:min(100%,900px); text-align:center; margin:0 auto; font:400 clamp(22px,4vw,34px)/1.2 Bungee,system-ui,sans-serif; }
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.routes,.route-detail,.ride-detail,.gtb-lobby) button { font-family:Orbitron,system-ui,sans-serif; }
+.screen.gtb-home .gtb-game-artwork { object-fit:cover; }
+.screen.gtb-home .gtb-game-icon { overflow:hidden; border-radius:7px; }
+.gtb-avatar { width:56px; height:56px; object-fit:cover; border-radius:50%; border:1px solid #00e5ff; flex:none; }
+.gtb-avatar[hidden] { display:none; }
+.gtb-profile-row { display:flex; align-items:center; gap:8px; width:100%; }
+.gtb-profile-row > button:first-of-type { flex:1; }
+.screen.profile-form > input { width:min(100%,560px); }
