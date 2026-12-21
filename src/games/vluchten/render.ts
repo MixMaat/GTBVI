@@ -47,7 +47,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
     const x = policeX + i * 58;
     if (i === 3) {
       rc.polygon?.([[480, 170], [px - 28, 290], [px + 28, 290]], 'rgba(255,240,180,.20)');
-      icon(units[i]!, 480, 160, 62);
+      if (!rc.sprite?.('helicopter', 480, 190, 86, true)) icon(units[i]!, 480, 160, 62);
     } else if (x < W + 30) {
       const id = i === 0 ? 'police' : i === 4 ? null : 'car';
       if (!id || !rc.sprite?.(id, x, gy + 30, id === 'car' ? 42 : 76, true)) icon(units[i]!, x, gy, 60);
@@ -85,32 +85,6 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
     }
   }
   s.activeEffects.forEach((e,i)=>rc.text(`${e.id.toUpperCase()} ${Math.ceil(e.resterend)}s`,34,208+i*24,20));
-  // HUD in het canvas: compact en consequent Orbitron, geen browser-emoji's.
-  rc.rect(18, 18, 684, 78, 'rgba(7,2,20,.32)');
-  rc.rect(18, 18, 684, 3, '#00eaff');
-  rc.text(`ACHTERVOLGING  ${'★'.repeat(s.stars)}${'☆'.repeat(6 - s.stars)}`, 34, 47, 19);
-  txt(`VOORSPRONG  ${Math.max(0, Math.round(s.gapM))} m`, 34, 79);
-  rc.rect(490, 34, 190, 12, '#30213e');
-  rc.rect(490, 34, 190 * Math.max(0, Math.min(1, s.energy / 100)), 12, s.energy < 25 ? '#ff386f' : '#48e4a0');
-  rc.rect(584,33,2,14,'#fff');
-  txt(`ENERGIE ${Math.round(s.energy)}%`, 490, 79);
-
-  if (s.messageRemaining > 0 || s.fase === 'gepakt') {
-    const words = s.message.split(/\s+/);
-    const regels: string[] = [];
-    let regel = '';
-    for (const word of words) {
-      const kandidaat = regel ? `${regel} ${word}` : word;
-      if (kandidaat.length > 48 && regel) { regels.push(regel); regel = word; }
-      else regel = kandidaat;
-    }
-    if (regel) regels.push(regel);
-    const zichtbaar = Math.min(3, regels.length);
-    const hoogte = 12 + zichtbaar * 27;
-    rc.rect(18, 102, 684, hoogte, 'rgba(7,2,20,.30)');
-    rc.rect(18, 102, 3, hoogte, '#ff2e97');
-    regels.slice(0, 3).forEach((line, i) => txt(line, 34, 127 + i * 27));
-  }
   if (s.fase === 'gepakt' || s.fase === 'ontsnapt') {
     rc.rect(0, 0, W, H, 'rgba(55,0,30,.76)');
     txt(s.fase==='ontsnapt'?'ESCAPED!':'BUSTED!', 250, 210);

@@ -133,3 +133,14 @@
 .screen.game:has(.route-ride-view) .rv-profile-wrap:not(:has(canvas)) .radio { position:static; transform:none; margin:auto; }
 .screen.game:has(.route-ride-view) .rv-balk { order:5; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
 .screen.game:has(.route-ride-view) .rv-balk > *, .screen.game:has(.route-ride-view) .rv-navknoppen button { box-sizing:border-box; min-width:0; transform:none; margin:0; }
+
+/* Vluchten: dezelfde scheiding tussen HUD, chat en wereld als Sprint 8. */
+.screen.game[data-spel="vluchten"] .vlucht-header { order:1; flex:0 0 min(98vw,1100px); width:min(98vw,1100px); display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; align-items:start; }
+.vlucht-left { min-width:0; display:grid; gap:4px; }
+.vlucht-title { margin:0; color:#ff9b55; font:800 clamp(16px,3vw,28px) Bungee,sans-serif; }
+.vlucht-nav { display:flex; flex-wrap:wrap; gap:3px; }
+.vlucht-nav button { min-width:0; margin:0; padding:4px; font-size:clamp(8px,1.3vw,11px); }
+.vlucht-chat { border:1px solid #ff2e97; background:#10091d; padding:6px; min-height:3em; font-size:clamp(9px,1.6vw,14px); overflow-wrap:anywhere; }
+.screen.game[data-spel="vluchten"] .vlucht-header .hud { width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px; }
+.screen.game[data-spel="vluchten"] .vlucht-header .radio { width:100%; text-align:left; }
+.screen.game[data-spel="vluchten"] .vlucht-header .hud .tile b { font-size:clamp(10px,2vw,18px); }

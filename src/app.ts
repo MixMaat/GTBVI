@@ -643,6 +643,14 @@ export function createApp(opts: AppOptions): App {
         routeView.plaatsBedieningsrij(controls);
         if (module.meta.id === 'route-ride') routeView.el.querySelector('.rv-profile-wrap')?.append(radioEl);
         s.append(routeView.el, navRij, ...(['sprint8', 'ftp-test', 'route-ride'].includes(module.meta.id) ? [] : [radioEl]), pauseEl, gameCanvas, hudEl);   // beeld, dan navigatie onderaan
+      } else if (module.meta.id === 'vluchten') {
+        const header = el('div', 'vlucht-header');
+        const left = el('div', 'vlucht-left');
+        const nav = el('div', 'vlucht-nav');
+        nav.append(back, pauseBtn, abort, mute, next);
+        left.append(el('h2', 'vlucht-title', 'VLUCHTEN'), nav, radioEl, el('div', 'vlucht-chat'));
+        header.append(left, hudEl);
+        s.append(header, gameCanvas, controls, pauseEl);
       } else {
         s.append(back, stop, pauseBtn, abort, mute, next, radioEl, gameCanvas, controls, pauseEl, hudEl);
       }
@@ -1268,12 +1276,15 @@ export function createApp(opts: AppOptions): App {
     if (!hud) return;
     if (activeGame?.meta.id === 'vluchten') {
       const val = (key: string) => hud.fields.find(f=>f.key===key)?.value;
-      for (const b of hudEl.parentElement?.querySelectorAll<HTMLButtonElement>('.controls button') ?? []) {
+      const screen = hudEl.closest('.screen');
+      const chat = screen?.querySelector('.vlucht-chat');
+      if (chat) chat.textContent = String(val('_bericht') ?? '');
+      for (const b of screen?.querySelectorAll<HTMLButtonElement>('.controls button') ?? []) {
         if (b.dataset.action === 'adrenaline' || b.dataset.action === 'rookbom') b.disabled = val('_powerReady') !== 1;
         if (b.dataset.action === 'gear-1') b.disabled = Number(val('_gear')) <= 1;
         if (b.dataset.action === 'gear+1') b.disabled = Number(val('_gear')) >= 24;
       }
-      const gearRow = hudEl.parentElement?.querySelector<HTMLElement>('.vlucht-gear');
+      const gearRow = screen?.querySelector<HTMLElement>('.vlucht-gear');
       if (gearRow) {
         gearRow.hidden = val('_gear') === 'ERG';
         const box = gearRow.querySelector('.rv-gbox');
@@ -1282,9 +1293,9 @@ export function createApp(opts: AppOptions): App {
     }
     for (const f of hud.fields) {
       // Velden met een "_" zijn een intern kanaal: nooit zichtbaar
-      if (f.key.startsWith('_')) continue;
+      if (f.key.startsWith('_') && !(activeGame?.meta.id === 'vluchten' && f.key === '_energy')) continue;
       const tile = el('div', 'tile');
-      tile.append(el('span', 'lbl', LABELS[f.key] ?? f.key.toUpperCase()));
+      tile.append(el('span', 'lbl', f.key === '_energy' ? 'ENERGIE' : LABELS[f.key] ?? f.key.toUpperCase()));
       tile.append(el('b', undefined, `${f.value ?? '—'}${f.unit ? ' ' + f.unit : ''}`));
       hudEl.appendChild(tile);
     }
