@@ -1,9 +1,16 @@
+import { advanceCycle, PedalClock, animationLoop } from './animation-clock';
 // Side-view sprites. Coordinates refer to the centre of the bottom edge.
 const urls = {
   adrenaline: new URL('../assets/sprites/powerup-adrenaline.webp', import.meta.url).href,
   smoke: new URL('../assets/sprites/powerup-smoke.webp', import.meta.url).href,
   siren: new URL('../assets/sprites/powerup-siren.webp', import.meta.url).href,
   roadblock: new URL('../assets/sprites/powerup-roadblock.webp', import.meta.url).href,
+  shopBuilding: new URL('../assets/scenery/escape-shop-building.webp', import.meta.url).href,
+  shopWoman: new URL('../assets/scenery/escape-shop-woman.webp', import.meta.url).href,
+  shopkeeper: new URL('../assets/scenery/escape-shop-shopkeeper.webp', import.meta.url).href,
+  shopWitness: new URL('../assets/scenery/escape-shop-witness.webp', import.meta.url).href,
+  shopCaller: new URL('../assets/scenery/escape-shop-caller.webp', import.meta.url).href,
+  shopLoot: new URL('../assets/scenery/escape-shop-loot.webp', import.meta.url).href,
 
   helicopter: new URL('../assets/sprites/police-helicopter.webp', import.meta.url).href,
   player: new URL('../assets/sprites/cyclist-player.webp', import.meta.url).href,
@@ -11,14 +18,6 @@ const urls = {
   fugitive: new URL('../assets/sprites/cyclist-fugitive.webp', import.meta.url).href,
   police: new URL('../assets/sprites/cyclist-police.webp', import.meta.url).href,
   car: new URL('../assets/sprites/police-car.webp', import.meta.url).href,
-
-  // Tijdelijke openingsscène Vluchten: losse, transparante lagen.
-  escapeShop: new URL('../assets/scenery/escape-shop-building.webp', import.meta.url).href,
-  escapeLoot: new URL('../assets/scenery/escape-shop-loot.webp', import.meta.url).href,
-  escapeWoman: new URL('../assets/scenery/escape-shop-woman.webp', import.meta.url).href,
-  escapeShopkeeper: new URL('../assets/scenery/escape-shop-shopkeeper.webp', import.meta.url).href,
-  escapeWitness: new URL('../assets/scenery/escape-shop-witness.webp', import.meta.url).href,
-  escapeCaller: new URL('../assets/scenery/escape-shop-caller.webp', import.meta.url).href,
 };
 export type SpriteId = keyof typeof urls | Exclude<CyclistId, 'player' | 'police' | 'fugitive'>;
 const pedalUrls = {
@@ -35,14 +34,14 @@ const pedalUrls = {
  };
 export type CyclistId = keyof typeof pedalUrls;
 const pedals = new Map<CyclistId, HTMLImageElement>();
-const phases = new Map<CyclistId, { phase: number; rpm: number; last: number }>();
+const phases = new Map<CyclistId, PedalClock>();
 export function pedalPhase(phase: number, rpm: number, ms: number): number {
-  return (phase + Math.max(0, Math.min(250, ms)) * Math.max(0, Math.min(250, Number.isFinite(rpm) ? rpm : 0)) / 60000) % 1;
+  return advanceCycle(phase, rpm, ms);
 }
 function setCadence(id: CyclistId, value: number, active: boolean): void {
-  const now = performance.now();
-  const old = phases.get(id);
-  phases.set(id, { phase: active && old ? pedalPhase(old.phase, old.rpm, now-old.last) : 0, rpm: active ? value : 0, last: now });
+  let clock = phases.get(id);
+  if (!clock) { clock = new PedalClock(); phases.set(id, clock); }
+  clock.update(value, active, performance.now());
 }
 export function setPlayerCadence(value: number, active: boolean, moving = active): void {
   setCadence('player', value, active); setCadence('fugitive', value, active);
@@ -91,11 +90,7 @@ function drawVehicle(g: CanvasRenderingContext2D, id: SpriteId, h: number): bool
 }
 // Visual-only loop, independent of the simulation tick. Dispose with the view.
 export function spriteLoop(draw: () => void): () => void {
-  if (typeof requestAnimationFrame !== 'function') return () => {};
-  let handle = 0;
-  const tick = () => { draw(); handle = requestAnimationFrame(tick); };
-  handle = requestAnimationFrame(tick);
-  return () => cancelAnimationFrame(handle);
+  return animationLoop(draw);
 }
 const images = new Map<keyof typeof urls, HTMLImageElement>();
 export function preloadSprites(): void {
@@ -120,7 +115,7 @@ export function drawSprite(g: CanvasRenderingContext2D, id: SpriteId, x: number,
   if (drawVehicle(g,id,height)) { g.restore(); return true; }
   if (ready(sheet) && sheet.naturalWidth === 1536 && sheet.naturalHeight === 768) {
     const state = phases.get(cyclist);
-    const frame = state ? Math.floor(pedalPhase(state.phase,state.rpm,performance.now()-state.last)*8) : 0;
+    const frame = state ? state.frame(performance.now()) : 0;
     g.drawImage(sheet,(frame%4)*384,Math.floor(frame/4)*384,384,384,-height/2,-height,height,height);
   } else if (ready(im)) {
     const width=height*im.naturalWidth/im.naturalHeight;
