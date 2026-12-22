@@ -41,6 +41,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
     if (rc.emoji) rc.emoji(value, x, y, size); else rc.text(value, x, y);
   };
   // De standaard fiets- en auto-emoji kijken naar links, zoals in Wanted Ride.
+  const druk = achtervolgingsIntensiteit(s);
   const policeX = px + 72 + Math.min(290, Math.max(0, s.gapM) * 1.1);
   const units = ['🚲', '🚓', '🚓', '🚁', '🛡️', '🚓'];
   for (let i = Math.min(s.stars, 6) - 1; i >= 0; i--) {
@@ -56,12 +57,14 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
       const id = i === 0 ? 'police' : i === 4 ? null : 'car';
       if (!id || !rc.sprite?.(id, x, gy + 30, id === 'car' ? 42 : 76, true)) icon(units[i]!, x, gy, 60);
       if (id) {
-        const phase = Math.floor(s.elapsed * 5 + i) % 2;
+        const phase = Math.floor(s.elapsed * (3 + druk * 7) + i) % 2;
         const lx = x + (id === 'police' ? -20 : phase ? 5 : -5);
         const ly = gy + 30 - (id === 'car' ? 39 : 52);
-        const blue = id === 'police' || phase === 0;
-        for (let r = 15; r >= 3; r -= 3) rc.circle(lx, ly, r, blue ? 'rgba(0,125,255,.12)' : 'rgba(255,25,65,.12)');
-        rc.circle(lx, ly, 3, blue ? '#a5eaff' : '#ffb1b1');
+        const blue = phase === 0;
+        const glow = id === 'police' ? 0.08 + druk * 0.24 : 0.05 + druk * 0.12;
+        const radius = id === 'police' ? 3 + druk * 4 : 3;
+        for (let r = radius * 5; r >= radius; r -= radius) rc.circle(lx, ly, r, blue ? `rgba(0,125,255,${glow / 3})` : `rgba(255,25,65,${glow / 3})`);
+        rc.circle(lx, ly, radius, blue ? '#a5eaff' : '#ffb1b1');
       }
     }
   }
@@ -84,7 +87,6 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   // De vluchter staat op de voorgrond, groot genoeg om ook op mobiel direct zichtbaar te zijn.
   if (!rc.sprite?.('fugitive', px, gy + 30, 82, true)) icon('🚴', px, gy, 76);
 
-  const druk = achtervolgingsIntensiteit(s);
   if (druk > 0) {
     const pulse = .65 + .35 * Math.sin(s.elapsed * 9);
     for (let i = 0; i < 12; i++) {

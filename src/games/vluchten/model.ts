@@ -69,7 +69,7 @@ export interface StapResultaat {
 export function nieuweStatus(): VluchtenStatus {
   return {
     powerWindow: [], powerSum: 0, cadenceSum: 0, usedPowerUps: 0, starsLost: 0, effectSerial: 0, lastEffect: null, fase: 'op-de-vlucht', gear: 12, cooldown: 0, policeCooldown: 0, filteredPower: 0, gradeOffset: 0, strongTime: 0, elapsed: 0, chaseElapsed: 0, distanceM: 0, gapM: VLUCHTEN_CONFIG.startGapM,
-    stars: 0, starProgress: 0, energy: VLUCHTEN_CONFIG.energy.start, policeEnergy: 0,
+    stars: 0, starProgress: 0, energy: VLUCHTEN_CONFIG.energy.start, policeEnergy: 100,
     playerSpeedKmh: 0, policeSpeedKmh: 0, power: 0, cadence: 0, activeEffects: [],
     message: 'Je bent op de vlucht! De politie is nog niet onderweg.', messageRemaining: 5,
     smokeRemaining: 0, roadblockRemaining: 0, roadblockPassed: 0, roadblockSuccess: null,
@@ -117,8 +117,13 @@ function startAchtervolging(status: VluchtenStatus, events: Gebeurtenis[]): void
   events.push({ kind: 'bericht', tekst: status.message }, { kind: 'ster', sterren: 1 });
 }
 
-function policeRatio(s: VluchtenStatus, difficulty: Moeilijkheid): number {
-  return .65 + (Math.max(1,s.stars) - 1) * .07 + MOEILIJKHEID[difficulty].policeOffsetKmh / 36;
+function policeSpeedDelta(s: VluchtenStatus, ftp: number, difficulty: Moeilijkheid): number {
+  // De politie rijdt relatief ten opzichte van de actuele snelheid van de vluchter.
+  // Daardoor kan de voorsprong zowel groeien als afnemen; de eerdere vaste
+  // FTP-ratio liet de voorsprong bij veel simulatorinstellingen naar 140 m lopen.
+  const escalation = -4.5 + (Math.max(1, s.stars) - 1) * 1.2;
+  const performance = Math.max(-1.2, Math.min(1.2, (s.filteredPower / Math.max(1, ftp) - 0.75) * 2.4));
+  return escalation - performance + MOEILIJKHEID[difficulty].policeOffsetKmh;
 }
 function updateEffects(s: VluchtenStatus, dt: number, events: Gebeurtenis[]): void {
   s.cooldown = Math.max(0,s.cooldown-dt); s.policeCooldown = Math.max(0,s.policeCooldown-dt);
@@ -163,7 +168,7 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
     { tijd: 24, tekst: 'Zoek rustig je ritme. Je hebt een kleine voorsprong.' },
     { tijd: 30, tekst: 'In de verte hoor je sirenes. Ze zijn nog ver weg.' },
     { tijd: 38, tekst: 'Zoek je cadans: tussen 85 en 105 omwentelingen per minuut houd je tempo.' },
-    { tijd: 52, tekst: 'De politie komt dichterbij. Houd je vermogen vast!' },
+    { tijd: 52, tekst: 'De achtervolging is begonnen. Houd je voorsprong in de gaten!' },
   ];
   const volgend = verhaal[status.storyIndex];
   if (volgend && status.elapsed >= volgend.tijd) {
@@ -192,19 +197,31 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
     status.nextChatterAt += 24;
     events.push({ kind: 'bericht', tekst });
   }
-  const pr = policeRatio(status, settings.moeilijkheid);
   if (!status.activeEffects.some(e=>eigen(e.id))) status.energy = Math.min(100,status.energy+dt*energiePerSeconde(status.filteredPower,settings.ftp));
-  if (!status.activeEffects.some(e=>!eigen(e.id))) status.policeEnergy = Math.min(100,status.policeEnergy+dt*energiePerSeconde(pr,1));
-  if (status.gapM > 25) {
-    const id = status.gapM > 85 ? 'sirene' : 'wegversperring';
-    if (activeerHulpmiddel(status,id)) events.push({kind:'hulpmiddel',hulpmiddel:id,actief:true});
+  status.policeEnergy = Math.min(100, status.policeEnergy + 0.35 * dt);
+  // Politie-AI gebruikt hulpmiddelen op voorspelbare intervallen. Dit voorkomt
+  // dat de sirene afhankelijk is van een onbedoeld zeer trage energiemeter.
+  const policeEffectActive = status.activeEffects.some(e => !eigen(e.id));
+  const crossed = (at: number) => Math.floor(status.chaseElapsed / at) !== Math.floor((status.chaseElapsed - dt) / at);
+  if (!policeEffectActive && status.policeEnergy >= 50 && status.gapM > 25 && status.chaseElapsed > 35 && crossed(42)) {
+    status.policeEnergy -= 50;
+    status.activeEffects.push({ id: 'sirene', resterend: 15 });
+    status.effectSerial++; status.lastEffect = 'sirene';
+    status.message = 'De politie zet de sirenes aan en voert de druk op!'; status.messageRemaining = 4;
+    events.push({ kind: 'hulpmiddel', hulpmiddel: 'sirene', actief: true }, { kind: 'bericht', tekst: status.message });
+  } else if (!policeEffectActive && status.policeEnergy >= 50 && status.gapM > 15 && status.chaseElapsed > 55 && crossed(67)) {
+    status.policeEnergy -= 50;
+    status.activeEffects.push({ id: 'wegversperring', resterend: 15 });
+    status.message = 'Pas op! De politie zet een wegversperring op!'; status.messageRemaining = 4;
+    events.push({ kind: 'hulpmiddel', hulpmiddel: 'wegversperring', actief: true }, { kind: 'bericht', tekst: status.message });
   }
   const has = (id: Hulpmiddel) => effectTijd(status,id)>0;
   status.playerSpeedKmh *= (has('adrenaline')?1.15:1)*(has('wegversperring')?.85:1);
   status.distanceM += status.playerSpeedKmh/3.6*dt;
   const target = (has('adrenaline')?-1.5:0)+(has('wegversperring')?1.5:0);
   status.gradeOffset += Math.max(-dt*.5,Math.min(dt*.5,target-status.gradeOffset));
-  const policeSpeed = 36*pr*(has('sirene')?1.15:1)*(has('rookbom')?.85:1);
+  const policeDelta = policeSpeedDelta(status, settings.ftp, settings.moeilijkheid);
+  const policeSpeed = Math.max(0, status.playerSpeedKmh + policeDelta + (has('sirene') ? 5 : 0) - (has('rookbom') ? 5 : 0));
   updateEffects(status,dt,events);
   // Sterren nemen toe op basis van verstreken tijd. Goede inspanning vertraagt de opbouw.
   const ratio = status.power / Math.max(1, settings.ftp);
@@ -223,7 +240,7 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   status.strongTime = ratio >= 1.1 ? status.strongTime + dt : 0;
   if (status.strongTime >= 30 && status.stars > 1) { status.stars--; status.starsLost++; status.starProgress=0; status.strongTime=0; events.push({kind:'ster',sterren:status.stars}); }
   status.policeSpeedKmh = policeSpeed;
-  status.gapM = Math.min(VLUCHTEN_CONFIG.maxGapM,status.gapM+(status.playerSpeedKmh-policeSpeed)/3.6*dt);
+  status.gapM = Math.max(VLUCHTEN_CONFIG.minGapM, Math.min(VLUCHTEN_CONFIG.maxGapM, status.gapM+(status.playerSpeedKmh-policeSpeed)/3.6*dt));
   status.policeNear = Math.max(0,Math.min(1,1-status.gapM/VLUCHTEN_CONFIG.maxGapM));
   status.score += dt*(2+ratio*8)*(1+status.stars*.1);
   if (status.gapM <= VLUCHTEN_CONFIG.minGapM) {
