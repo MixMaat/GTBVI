@@ -45,8 +45,9 @@ describe('sireneprioriteit en geluidssterkte (v1: audioFrame regels 607–611)',
     const { eng, sirenGain } = engine();
     eng.frame({ intensity: 0.5, ambient: false, police: 0.5, chase: 0.8, now: 2 });
     expect(eng.sirenLevelNow).toBeCloseTo(0.8, 9);
-    expect(sirenGain()).toBeCloseTo(0.01 + 0.16 * Math.pow(0.8, 1.5), 9);
-  });
+   expect(sirenGain()).toBeCloseTo(0.035 + 0.22 * Math.pow(0.8, 1.35),
+  9
+  );
 
   it('zonder politie en zonder ambient: de sirene is stil', () => {
     const { eng, sirenGain } = engine();
