@@ -64,3 +64,9 @@ describe('Voorsprong zonder kunstmatige bovengrens', () => {
     expect(s.gapM).toBeGreaterThan(140);
   });
 });
+
+
+describe('Voorsprongfeedback',()=>{
+ it('markeert een groeiende voorsprong groen via trend 1',()=>{const s=nieuweStatus();s.fase='achtervolging';s.gapM=80;stap(s,.5,{power:200,cadence:90,speedKmh:36},settings);expect(s.gapTrend).toBe(1);});
+ it('markeert een kleiner wordende voorsprong rood via trend -1',()=>{const s=nieuweStatus();s.fase='achtervolging';s.stars=6;s.gapM=80;for(let i=0;i<5;i++)stap(s,.5,{power:50,cadence:60,speedKmh:9},settings);expect(s.gapTrend).toBe(-1);});
+});

@@ -630,6 +630,7 @@ export function createApp(opts: AppOptions): App {
       for (const c of module.meta.controls ?? []) {
         const b = el('button', undefined, c.label);
         b.dataset.action = c.action;
+        if (module.meta.id === 'vluchten' && c.action === 'bekijk-resultaat') b.hidden = true;
         if (module.meta.id === 'vluchten' && (c.action === 'adrenaline' || c.action === 'rookbom')) {
           const img = el('img');
           img.src = c.action === 'adrenaline' ? new URL('./assets/sprites/powerup-adrenaline.webp', import.meta.url).href : new URL('./assets/sprites/powerup-smoke.webp', import.meta.url).href;
@@ -1341,6 +1342,11 @@ export function createApp(opts: AppOptions): App {
       const screen = hudEl.closest('.screen');
       const chat = screen?.querySelector('.vlucht-chat');
       if (chat) chat.textContent = String(val('_bericht') ?? '');
+      const busted = val('_bustedReady') === 1;
+      screen?.classList.toggle('vluchten-busted', busted);
+      audio.setPaused(busted || session.state === 'paused');
+      const resultButton = screen?.querySelector<HTMLButtonElement>('[data-action="bekijk-resultaat"]');
+      if (resultButton) resultButton.hidden = !busted;
       for (const b of screen?.querySelectorAll<HTMLButtonElement>('.controls button') ?? []) {
         if (b.dataset.action === 'adrenaline' || b.dataset.action === 'rookbom') b.disabled = val('_powerReady') !== 1;
         if (b.dataset.action === 'gear-1') b.disabled = Number(val('_gear')) <= 1;
@@ -1359,6 +1365,10 @@ export function createApp(opts: AppOptions): App {
       const tile = el('div', 'tile');
       tile.append(el('span', 'lbl', f.key === '_energy' ? 'ENERGIE' : LABELS[f.key] ?? f.key.toUpperCase()));
       tile.append(el('b', undefined, `${f.value ?? '—'}${f.unit ? ' ' + f.unit : ''}`));
+      if (activeGame?.meta.id === 'vluchten' && f.key === 'gap') {
+        const trend = Number(hud.fields.find(x => x.key === '_gapTrend')?.value ?? 0);
+        tile.classList.add(trend > 0 ? 'gap-growing' : trend < 0 ? 'gap-shrinking' : 'gap-steady');
+      }
       hudEl.appendChild(tile);
     }
   }

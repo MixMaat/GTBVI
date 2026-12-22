@@ -18,20 +18,19 @@ function tekenSter(rc: RenderContext, cx: number, cy: number, r: number, color: 
 }
 
 function tekenWinkelIntro(rc: RenderContext, elapsed: number): void {
-  // De introductie is onderdeel van de speltijd, niet van de externe countdown.
-  // Eerst 2,5 s volledig zichtbaar, daarna in 3,5 s naar links uit beeld.
-  const slide = elapsed <= 2.5 ? 0 : Math.min(1, (elapsed - 2.5) / 3.5);
-  const x = -slide * 760;
+  // Intro boven de weg: compacte schaal en beweging naar rechts, met de wereld mee.
+  // 3 s leesbare openingsscène, daarna 3,5 s rustig uit beeld.
+  const slide = elapsed <= 3 ? 0 : Math.min(1, (elapsed - 3) / 3.5);
+  const x = slide * 900;
   const sprite = rc.sprite;
   if (!sprite) return;
-  sprite('shopBuilding', 360 + x, 382, 350);
-  // Vaste personenlaag: winkelier is gespiegeld en wijst naar links, de vluchtrichting.
-  sprite('shopWoman', 145 + x, 370, 132);
-  sprite('shopkeeper', 285 + x, 374, 148, true);
-  sprite('shopWitness', 465 + x, 374, 142);
-  sprite('shopCaller', 590 + x, 374, 138);
-  sprite('shopLoot', 350 + x, 378, 74);
-  if (elapsed < 2.5) {
+  sprite('shopBuilding', 360 + x, 246, 145);
+  sprite('shopWoman', 145 + x, 246, 66);
+  sprite('shopkeeper', 285 + x, 246, 76, true);
+  sprite('shopWitness', 465 + x, 246, 72);
+  sprite('shopCaller', 590 + x, 246, 70);
+  sprite('shopLoot', 350 + x, 246, 34);
+  if (elapsed < 3) {
     rc.rect(0, 0, 720, 42, 'rgba(8,3,22,.58)');
     rc.text('OVERVAL GEMELD  •  POLITIE ONDERWEG', 150, 29, 17);
   }
@@ -40,7 +39,7 @@ function tekenWinkelIntro(rc: RenderContext, elapsed: number): void {
 export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   const W = 720, H = 440, horizon = 190;
   const txt = (v: string, x: number, y: number): void => rc.text(v, x, y, 22);
-  const intro = s.elapsed < 6;
+  const intro = s.elapsed < 6.5;
   const enhanced = rc.scenery?.(W, H, 248, 368, s.distanceM * 5) ?? false;
   if (!enhanced) {
     rc.gradientRect?.(0, 0, W, horizon, [[0, '#090018'], [.48, '#401052'], [.78, '#d52a86'], [1, '#ff8a3d']]);
@@ -73,39 +72,49 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   // Zes vaste sterren rechtsboven: van links naar rechts rood zodra ze verdiend zijn.
   for (let i = 0; i < 6; i++) tekenSter(rc, 574 + i * 25, 28, 10, i < s.stars ? '#f04462' : '#f5f5f8');
 
-  // De politie vormt een compacte colonne op de onderste weghelft. Nieuwe eenheden
-  // sluiten vooraan aan; lichte overlap is toegestaan, maar nooit over de vluchter heen.
-  const anchor = px + 180 + Math.min(220, Math.max(0, s.gapM) * .30);
-  const units: { kind: 'bike' | 'car'; x: number; bottom: number; h: number }[] = [];
+  // Politie-eenheden compact op de onderste weghelft. Dynamiek is visueel;
+  // de modelmatige voorsprong blijft leidend en wordt niet door sprites beïnvloed.
+  const anchor = px + 150 + Math.min(205, Math.max(0, s.gapM) * .24);
+  const units: { kind: 'bike' | 'car'; x: number; bottom: number; h: number; phase: number; front?: boolean }[] = [];
   const stars = Math.max(0, Math.min(6, s.stars));
-  if (stars >= 1) units.push({ kind: 'bike', x: anchor + 55, bottom: 351, h: 76 });
-  if (stars >= 2) units.push({ kind: 'bike', x: anchor + 105, bottom: 343, h: 72 });
-  if (stars >= 3) units.push({ kind: 'car', x: anchor + 8, bottom: 360, h: 66 });
-  if (stars >= 4) units.push({ kind: 'car', x: anchor + 145, bottom: 365, h: 72 });
-  if (stars >= 6) units.push({ kind: 'car', x: anchor - 28, bottom: 365, h: 78 });
-  // Teken achterste/hogere voertuigen eerst; grotere, lagere voertuigen komen op de voorgrond.
-  units.sort((a, b) => a.bottom - b.bottom);
+  if (stars >= 1) units.push({ kind: 'bike', x: anchor + 54, bottom: 354, h: 78, phase: 0 });
+  if (stars >= 2) units.push({ kind: 'bike', x: anchor + 83, bottom: 344, h: 76, phase: 1.4 });
+  if (stars >= 3) units.push({ kind: 'car', x: anchor + 18, bottom: 365, h: 82, phase: 2.2 });
+  if (stars >= 4) units.push({ kind: 'car', x: anchor + 105, bottom: 359, h: 88, phase: 3.1 });
+  if (stars >= 6) units.push({ kind: 'car', x: anchor - 10, bottom: 367, h: 94, phase: 4.2, front: true });
+  units.sort((a, b) => Number(a.front) - Number(b.front) || a.bottom - b.bottom);
   for (const unit of units) {
-    const x = Math.max(px + 38, Math.min(W + 100, unit.x));
+    const drift = Math.sin(s.elapsed * 1.35 + unit.phase) * 5;
+    const bob = Math.sin(s.elapsed * 2.1 + unit.phase) * 2.5;
+    const x = Math.max(px + 38, Math.min(W + 100, unit.x + drift));
+    const bottom = unit.bottom + bob;
     if (unit.kind === 'bike') {
-      if (!rc.sprite?.('police', x, unit.bottom, unit.h, true)) icon('🚲', x, unit.bottom - 30, 54);
+      if (!rc.sprite?.('police', x, bottom, unit.h, true)) icon('🚲', x, bottom - 30, 54);
+      // Kleine rood/blauwe lampjes bij stuur/helm; behouden de politiefiets-silhouet.
+      const blink = Math.floor(s.elapsed * 7 + unit.phase) % 2;
+      rc.circle(x + 2, bottom - unit.h * .77, 5, blink ? '#ff365d' : '#1a8cff');
+      rc.circle(x + 8, bottom - unit.h * .77, 4, blink ? '#1a8cff' : '#ff365d');
     } else {
-      if (!rc.sprite?.('car', x, unit.bottom, unit.h, true)) icon('🚓', x, unit.bottom - 30, 58);
-      const phase = Math.floor(s.elapsed * (4 + druk * 9) + unit.x) % 2;
-      const lx = x + (phase ? 10 : -10), ly = unit.bottom - unit.h * .57;
-      const glow = .10 + druk * .28;
-      for (let r = 22; r >= 6; r -= 5) rc.circle(lx, ly, r, phase ? `rgba(0,125,255,${glow / 5})` : `rgba(255,25,65,${glow / 5})`);
-      rc.circle(lx, ly, 5 + druk * 2, phase ? '#a5eaff' : '#ffb1b1');
+      if (!rc.sprite?.('car', x, bottom, unit.h, true)) icon('🚓', x, bottom - 30, 58);
+      // Daklichten liggen op de bovenrand van de carrosserie, niet midden in de auto.
+      const phase = Math.floor(s.elapsed * (5 + druk * 8) + unit.phase) % 2;
+      const lx = x + 1, ly = bottom - unit.h * .91;
+      const glow = .18 + druk * .42;
+      rc.circle(lx - 9, ly, 13, `rgba(255,25,65,${glow * .18})`);
+      rc.circle(lx + 9, ly, 13, `rgba(0,125,255,${glow * .18})`);
+      rc.rect(lx - 12, ly - 3, 11, 6, phase ? '#ff304f' : '#a9eaff');
+      rc.rect(lx + 1, ly - 3, 11, 6, phase ? '#a9eaff' : '#168cff');
     }
   }
   if (stars >= 5) {
-    const heliX = Math.min(575, anchor + 115);
-    const target = px + Math.sin(s.elapsed * 1.2) * 32;
+    const heliX = Math.min(590, anchor + 130 + Math.sin(s.elapsed * .55) * 7);
+    const heliY = 143 + Math.sin(s.elapsed * 1.1) * 4;
+    const target = px + Math.sin(s.elapsed * 1.2) * 25;
     for (let j = 0; j < 5; j++) {
-      const spread = 42 - j * 6;
-      rc.polygon?.([[heliX, 155], [target - spread, 295], [target + spread, 295]], 'rgba(255,240,180,.055)');
+      const spread = 38 - j * 5;
+      rc.polygon?.([[heliX, heliY + 8], [target - spread, 312], [target + spread, 312]], 'rgba(255,240,180,.065)');
     }
-    if (!rc.sprite?.('helicopter', heliX, 178, 96, true)) icon('🚁', heliX, 135, 62);
+    if (!rc.sprite?.('helicopter', heliX, heliY + 30, 96, true)) icon('🚁', heliX, heliY, 62);
   }
 
   if (s.roadblockRemaining > 0) {
@@ -124,7 +133,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   if (druk > 0) {
     const pulse = .65 + .35 * Math.sin(s.elapsed * 9);
     for (let i = 0; i < 18; i++) {
-      const a = Math.min(.34, druk * pulse * .24 * (1 - i / 18));
+      const a = Math.min(.58, druk * pulse * .42 * (1 - i / 18));
       rc.rect(i * 3, 0, 3, H, `rgba(255,0,65,${a})`);
       rc.rect(W - (i + 1) * 3, 0, 3, H, `rgba(0,110,255,${a})`);
     }
@@ -134,9 +143,16 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
     rc.sprite?.(id, 20, 214 + i * 28, 24);
     rc.text(`${e.id.toUpperCase()} ${Math.ceil(e.resterend)}s`, 38, 208 + i * 28, 20);
   });
-  if (s.fase === 'gepakt' || s.fase === 'ontsnapt') {
-    rc.rect(0, 0, W, H, 'rgba(55,0,30,.76)');
-    txt(s.fase === 'ontsnapt' ? 'ESCAPED!' : 'BUSTED!', 250, 210);
-    txt('DE ACHTERVOLGING IS VOORBIJ', 205, 244);
+  if (s.fase === 'gepakt') {
+    // Canvas-overlay: stilstaand eindbeeld. De shell schakelt de canvasweergave
+    // naar grijstinten; de speler bevestigt daarna zelf het resultaat.
+    rc.rect(0, 0, W, H, 'rgba(110,110,120,.72)');
+    rc.rect(0, 0, W, H, 'rgba(5,5,12,.28)');
+    txt('BUSTED!', 205, 218);
+    txt('JE BENT AANGEHOUDEN', 210, 252);
+  } else if (s.fase === 'ontsnapt') {
+    rc.rect(0, 0, W, H, 'rgba(5,20,35,.72)');
+    txt('ESCAPED!', 235, 210);
+    txt('DE ACHTERVOLGING IS VOORBIJ', 170, 244);
   }
 }

@@ -60,6 +60,7 @@ const vluchtenModule: GameModule = {
     let sampleTimer = 0;
     let samples: RideSample[] = [];
     let done = false;
+    let bustedAwaitingConfirm = false;
 
     const sendTrainer = (force: boolean): void => {
       if (!lease?.active || phase !== 'running') return;
@@ -76,7 +77,7 @@ const vluchtenModule: GameModule = {
       prepare(p: unknown) { params = parseParams(p); phase = 'prepared'; },
       start(startAt: number) {
         status = M.nieuweStatus();
-        samples = []; sampleTimer = 0; sendTimer = -Infinity; lastTrainerValue = Number.NaN; done = false;
+        samples = []; sampleTimer = 0; sendTimer = -Infinity; lastTrainerValue = Number.NaN; done = false; bustedAwaitingConfirm = false;
         startedAt = startAt;
         lease = ctx.device.requestControl(params.mode);
         if (!lease) {
@@ -91,13 +92,14 @@ const vluchtenModule: GameModule = {
         sendTrainer(true);
       },
       update(dt: number, frame) {
-        if (phase !== 'running' || done) return;
+        if (phase !== 'running' || done || bustedAwaitingConfirm) return;
         const result = M.stap(status, dt, { power: frame.power, cadence: frame.cadence, speedKmh: frame.speed }, params);
         for (const event of result.events) {
           if (event.kind === 'bericht') ctx.log('info', `[Vluchten] ${event.tekst}`);
           if (event.kind === 'ster') ctx.log('info', `[Vluchten] ${event.sterren} ster(ren)`);
         }
-        done = result.done;
+        if (result.done && status.fase === 'gepakt') bustedAwaitingConfirm = true;
+        else done = result.done;
         lease?.touch();
         sendTrainer(false);
         sampleTimer += dt;
@@ -117,6 +119,8 @@ const vluchtenModule: GameModule = {
           { key: 'time', value: tijd(status.elapsed) },
           { key: 'distance', value: (status.distanceM / 1000).toFixed(2), unit: 'km' },
           { key: 'gap', value: Math.round(status.gapM), unit: 'm' },
+          { key: '_gapTrend', value: status.gapTrend },
+          { key: '_bustedReady', value: bustedAwaitingConfirm ? 1 : 0 },
           { key: 'stars', value: status.stars, unit: '/ 6' },
           { key: 'power', value: Math.round(status.power), unit: 'W' },
           { key: 'cadence', value: Math.round(status.cadence), unit: 'rpm' },
@@ -136,7 +140,8 @@ const vluchtenModule: GameModule = {
         ] };
       },
       handle(action: string) {
-        if (phase !== 'running') return;
+        if (action === 'bekijk-resultaat' && phase === 'running' && bustedAwaitingConfirm) { done = true; bustedAwaitingConfirm = false; return; }
+        if (phase !== 'running' || bustedAwaitingConfirm) return;
         if (action === 'gear-1' || action === 'gear+1') { if(params.mode==='sim') status.gear=Math.max(1,Math.min(24,status.gear+(action==='gear+1'?1:-1))); return; }
         if (action === 'adrenaline') {
           if (!M.activeerHulpmiddel(status, 'adrenaline')) ctx.log('info', 'Adrenaline niet beschikbaar: onvoldoende energie of een ander hulpmiddel is actief.');

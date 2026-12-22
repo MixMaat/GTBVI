@@ -53,6 +53,7 @@ export interface VluchtenStatus {
   roadblockPassed: number;
   roadblockSuccess: boolean | null;
   policeNear: number;
+  gapTrend: -1 | 0 | 1;
   score: number;
   maxPower: number;
   maxStars: number;
@@ -73,7 +74,7 @@ export function nieuweStatus(): VluchtenStatus {
     playerSpeedKmh: 0, policeSpeedKmh: 0, power: 0, cadence: 0, activeEffects: [],
     message: 'Je bent op de vlucht! De politie is nog niet onderweg.', messageRemaining: 5,
     smokeRemaining: 0, roadblockRemaining: 0, roadblockPassed: 0, roadblockSuccess: null,
-    policeNear: 0, score: 0, maxPower: 0, maxStars: 0, bustReason: '', storyIndex: 0, nextChatterAt: 18,
+    policeNear: 0, gapTrend: 0, score: 0, maxPower: 0, maxStars: 0, bustReason: '', storyIndex: 0, nextChatterAt: 18,
   };
 }
 
@@ -240,7 +241,9 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   status.strongTime = ratio >= 1.1 ? status.strongTime + dt : 0;
   if (status.strongTime >= 30 && status.stars > 1) { status.stars--; status.starsLost++; status.starProgress=0; status.strongTime=0; events.push({kind:'ster',sterren:status.stars}); }
   status.policeSpeedKmh = policeSpeed;
+  const previousGap = status.gapM;
   status.gapM = Math.max(VLUCHTEN_CONFIG.minGapM, status.gapM+(status.playerSpeedKmh-policeSpeed)/3.6*dt);
+  status.gapTrend = status.gapM > previousGap + 0.05 ? 1 : status.gapM < previousGap - 0.05 ? -1 : 0;
   status.policeNear = Math.max(0,Math.min(1,1-status.gapM/VLUCHTEN_CONFIG.maxGapM));
   status.score += dt*(2+ratio*8)*(1+status.stars*.1);
   if (status.gapM <= VLUCHTEN_CONFIG.minGapM) {

@@ -219,7 +219,7 @@ export class AudioEngine {
     if (chase > 0) {
       const sI = Math.min(1, chase);
       this.sirenLevel = sI;
-      g = 0.01 + 0.16 * Math.pow(sI, 1.5);
+      g = 0.035 + 0.22 * Math.pow(sI, 1.35);
       f = 640 + 260 * Math.sin(2 * Math.PI * 1.2 * now);
     } else if (police > 0.02) {
       const sI = Math.min(1, police);
