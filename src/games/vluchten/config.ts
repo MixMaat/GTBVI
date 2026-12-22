@@ -4,7 +4,8 @@ export const VLUCHTEN_CONFIG = {
   startGapM: 70,
   maxStars: 6,
   secondsPerStar: 75,
-  maxGapM: 140,
+  /** Alleen schaalreferentie voor politieafstand; de werkelijke voorsprong is niet begrensd. */
+  maxGapM: 400,
   minGapM: 0,
   sampleIntervalSeconds: 1,
   trainerCommandIntervalSeconds: 1,

@@ -240,7 +240,7 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   status.strongTime = ratio >= 1.1 ? status.strongTime + dt : 0;
   if (status.strongTime >= 30 && status.stars > 1) { status.stars--; status.starsLost++; status.starProgress=0; status.strongTime=0; events.push({kind:'ster',sterren:status.stars}); }
   status.policeSpeedKmh = policeSpeed;
-  status.gapM = Math.max(VLUCHTEN_CONFIG.minGapM, Math.min(VLUCHTEN_CONFIG.maxGapM, status.gapM+(status.playerSpeedKmh-policeSpeed)/3.6*dt));
+  status.gapM = Math.max(VLUCHTEN_CONFIG.minGapM, status.gapM+(status.playerSpeedKmh-policeSpeed)/3.6*dt);
   status.policeNear = Math.max(0,Math.min(1,1-status.gapM/VLUCHTEN_CONFIG.maxGapM));
   status.score += dt*(2+ratio*8)*(1+status.stars*.1);
   if (status.gapM <= VLUCHTEN_CONFIG.minGapM) {

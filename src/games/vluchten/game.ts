@@ -127,6 +127,7 @@ const vluchtenModule: GameModule = {
           { key: '_energy', value: Math.round(status.energy), unit: '%' },
           { key: '_bericht', value: status.message },
           { key: '_polNear', value: M.achtervolgingsIntensiteit(status) },
+          { key: '_stars', value: status.stars },
           { key: '_intensity', value: Math.min(1, 0.2 + status.power / Math.max(1, params.ftp) * 0.45 + status.policeNear * 0.35) },
           {key:'_powerReady',value:status.fase==='achtervolging' && status.energy>=50 && status.cooldown===0 && !status.activeEffects.some(e=>e.id==='adrenaline'||e.id==='rookbom')?1:0},
           { key: '_effectSerial', value: status.effectSerial },

@@ -36,7 +36,27 @@ describe('Vluchten-weergave', () => {
     tekenVluchten(rc, status);
 
     expect(icons).toContainEqual(['🚴', 216, 320, 76]);
-    expect(icons.some(([value, x, y]) => value === '🚓' && x > 216 && y === 320)).toBe(true);
+    expect(icons.some(([value]) => value === '🚲')).toBe(true);
     expect(texts.map(([value]) => value).join(' ')).not.toContain('supermarkt overvallen');
+  });
+});
+
+
+describe('Vluchten politieopstelling en winkelintro', () => {
+  it('tekent winkel, omstanders en gespiegeld winkelier in openingsfase', () => {
+    const sprites: Array<[string, number, number, number, boolean | undefined]> = [];
+    const rc: RenderContext = { text: vi.fn(), circle: vi.fn(), rect: vi.fn(), emoji: vi.fn(), gradientRect: vi.fn(), polygon: vi.fn(), line: vi.fn(), sprite: (id, x, bottom, height, left) => { sprites.push([id, x, bottom, height, left]); return true; } };
+    const s = nieuweStatus(); s.elapsed = 1; tekenVluchten(rc, s);
+    expect(sprites.some(([id]) => id === 'shopBuilding')).toBe(true);
+    expect(sprites.some(([id, , , , left]) => id === 'shopkeeper' && left === true)).toBe(true);
+    expect(sprites.some(([id]) => id === 'shopCaller')).toBe(true);
+  });
+  it('tekent bij zes sterren twee politiefietsers, drie autos en helikopter', () => {
+    const sprites: string[] = [];
+    const rc: RenderContext = { text: vi.fn(), circle: vi.fn(), rect: vi.fn(), emoji: vi.fn(), gradientRect: vi.fn(), polygon: vi.fn(), line: vi.fn(), sprite: (id) => { sprites.push(id); return true; } };
+    const s = nieuweStatus(); s.elapsed = 20; s.fase = 'achtervolging'; s.stars = 6; s.gapM = 80; tekenVluchten(rc, s);
+    expect(sprites.filter(id => id === 'police')).toHaveLength(2);
+    expect(sprites.filter(id => id === 'car')).toHaveLength(3);
+    expect(sprites).toContain('helicopter');
   });
 });

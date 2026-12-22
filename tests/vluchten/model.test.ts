@@ -55,3 +55,12 @@ describe('Vluchten-achtervolging en politie-AI', () => {
     expect(s.stars).toBeGreaterThan(1);
   });
 });
+
+
+describe('Voorsprong zonder kunstmatige bovengrens', () => {
+  it('laat de voorsprong boven 140 meter doorgroeien', () => {
+    const s = nieuweStatus(); s.fase = 'achtervolging'; s.stars = 1; s.gapM = 139;
+    for (let i = 0; i < 40; i++) stap(s, 0.5, { power: 200, cadence: 90, speedKmh: 36 }, settings);
+    expect(s.gapM).toBeGreaterThan(140);
+  });
+});

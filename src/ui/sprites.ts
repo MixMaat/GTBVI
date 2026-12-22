@@ -4,6 +4,12 @@ const urls = {
   smoke: new URL('../assets/sprites/powerup-smoke.webp', import.meta.url).href,
   siren: new URL('../assets/sprites/powerup-siren.webp', import.meta.url).href,
   roadblock: new URL('../assets/sprites/powerup-roadblock.webp', import.meta.url).href,
+  shopBuilding: new URL('../assets/scenery/escape-shop-building.webp', import.meta.url).href,
+  shopWoman: new URL('../assets/scenery/escape-shop-woman.webp', import.meta.url).href,
+  shopkeeper: new URL('../assets/scenery/escape-shop-shopkeeper.webp', import.meta.url).href,
+  shopWitness: new URL('../assets/scenery/escape-shop-witness.webp', import.meta.url).href,
+  shopCaller: new URL('../assets/scenery/escape-shop-caller.webp', import.meta.url).href,
+  shopLoot: new URL('../assets/scenery/escape-shop-loot.webp', import.meta.url).href,
 
   helicopter: new URL('../assets/sprites/police-helicopter.webp', import.meta.url).href,
   player: new URL('../assets/sprites/cyclist-player.webp', import.meta.url).href,

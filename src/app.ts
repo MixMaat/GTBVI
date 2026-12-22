@@ -1215,7 +1215,7 @@ export function createApp(opts: AppOptions): App {
         }
       }
       const vlucht = activeGame?.meta.id === 'vluchten';
-      audio.frame({ intensity: audioIntensity(), ambient: !vlucht, police: vlucht ? 0 : hudNumber('_polNear'), chase: vlucht && session.state === 'running' ? hudNumber('_polNear') : 0, now: clock.now() / 1000 });
+      audio.frame({ intensity: audioIntensity(), ambient: !vlucht, police: vlucht ? 0 : hudNumber('_polNear'), chase: vlucht && session.state === 'running' ? (hudNumber('_polNear') > 0 ? Math.max(0.35, hudNumber('_polNear')) : 0) : 0, now: clock.now() / 1000 });
     }
     // Beleid-spellen: voltooiing meldt het spel via het interne kanaal _done (zoals de routemodule).
     if (beleidVoor(activeGame?.meta.id) && session.state === 'running') {
