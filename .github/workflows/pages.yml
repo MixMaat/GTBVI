@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: gtbvi-pages-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   test-and-build:
@@ -23,7 +23,6 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      pages: read
     env:
       VITE_GTB_SUPABASE_URL: ${{ vars.VITE_GTB_SUPABASE_URL }}
       VITE_GTB_SUPABASE_KEY: ${{ vars.VITE_GTB_SUPABASE_KEY }}
