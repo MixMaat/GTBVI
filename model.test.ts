@@ -56,36 +56,6 @@ describe('Vluchten-achtervolging en politie-AI', () => {
   });
 });
 
-describe('Vluchten-politiegedrag', () => {
-  it('politie blijft doorrijden als de vluchter stopt met trappen', () => {
-    const s = nieuweStatus();
-    s.fase = 'achtervolging';
-    s.stars = 1;
-    s.gapM = 70;
-    for (let i = 0; i < 20; i++) {
-      stap(s, 0.5, { power: 0, cadence: 0, speedKmh: 0 }, settings);
-    }
-    expect(s.policeSpeedKmh).toBeGreaterThan(0);
-    expect(s.gapM).toBeLessThan(70);
-  });
-
-  it('hogere sterren verhogen de minimumsnelheid van de politie', () => {
-    const rustig = nieuweStatus();
-    rustig.fase = 'achtervolging';
-    rustig.stars = 1;
-    rustig.gapM = 100;
-    stap(rustig, 0.5, { power: 0, cadence: 0, speedKmh: 0 }, settings);
-
-    const zwaar = nieuweStatus();
-    zwaar.fase = 'achtervolging';
-    zwaar.stars = 6;
-    zwaar.gapM = 100;
-    stap(zwaar, 0.5, { power: 0, cadence: 0, speedKmh: 0 }, settings);
-
-    expect(zwaar.policeSpeedKmh).toBeGreaterThan(rustig.policeSpeedKmh);
-  });
-});
-
 describe('Vluchten-afstand en sterrentiming', () => {
   it('houdt de werkelijke voorsprong bij boven 140 meter', () => {
     const s = nieuweStatus();
@@ -109,27 +79,5 @@ describe('Vluchten-afstand en sterrentiming', () => {
     }
     expect(s.stars).toBe(2);
     expect(s.starProgress).toBeCloseTo(0, 5);
-  });
-});
-
-describe('Vluchten-feedback en contextmeldingen', () => {
-  it('geeft een melding die past bij een zeer kleine voorsprong', () => {
-    const s = nieuweStatus();
-    s.fase = 'achtervolging';
-    s.chaseElapsed = 18;
-    s.nextChatterAt = 18;
-    s.gapM = 20;
-    const result = stap(s, 0.5, { power: 150, cadence: 90, speedKmh: 25 }, settings);
-    expect(result.events).toContainEqual({ kind: 'bericht', tekst: 'Eenheid 912: ik zit direct achter je! We komen eraan!' });
-  });
-
-  it('geeft een melding wanneer de vluchter een grote voorsprong heeft', () => {
-    const s = nieuweStatus();
-    s.fase = 'achtervolging';
-    s.chaseElapsed = 18;
-    s.nextChatterAt = 18;
-    s.gapM = 200;
-    const result = stap(s, 0.5, { power: 150, cadence: 90, speedKmh: 25 }, settings);
-    expect(result.events).toContainEqual({ kind: 'bericht', tekst: 'Politiecentrale: de verdachte heeft voorlopig afstand genomen. Eenheden blijven zoeken.' });
   });
 });

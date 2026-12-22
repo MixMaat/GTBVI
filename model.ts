@@ -53,7 +53,6 @@ export interface VluchtenStatus {
   roadblockPassed: number;
   roadblockSuccess: boolean | null;
   policeNear: number;
-  gapTrend: -1 | 0 | 1;
   score: number;
   maxPower: number;
   maxStars: number;
@@ -74,7 +73,7 @@ export function nieuweStatus(): VluchtenStatus {
     playerSpeedKmh: 0, policeSpeedKmh: 0, power: 0, cadence: 0, activeEffects: [],
     message: 'Je bent op de vlucht! De politie is nog niet onderweg.', messageRemaining: 5,
     smokeRemaining: 0, roadblockRemaining: 0, roadblockPassed: 0, roadblockSuccess: null,
-    policeNear: 0, gapTrend: 0, score: 0, maxPower: 0, maxStars: 0, bustReason: '', storyIndex: 0, nextChatterAt: 18,
+    policeNear: 0, score: 0, maxPower: 0, maxStars: 0, bustReason: '', storyIndex: 0, nextChatterAt: 18,
   };
 }
 
@@ -113,7 +112,7 @@ function startAchtervolging(status: VluchtenStatus, events: Gebeurtenis[]): void
   status.maxStars = 1;
   status.starProgress = 0;
   status.chaseElapsed = 0;
-  status.message = 'Eenheid 912: verdachte in zicht! Achtervolging inzetten!';
+  status.message = 'Eenheid 12: verdachte in zicht! Achtervolging inzetten!';
   status.messageRemaining = 6;
   events.push({ kind: 'bericht', tekst: status.message }, { kind: 'ster', sterren: 1 });
 }
@@ -188,10 +187,10 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   // Vast ritme en vaste keuzes: geen willekeurige spam en goed reproduceerbaar in tests.
   if (status.chaseElapsed >= status.nextChatterAt) {
     let tekst = 'Politiecentrale: blijf de verdachte volgen. Eenheden houden de route vrij.';
-    if (status.policeNear > 0.62) tekst = 'Eenheid 912: ik zit vlak achter je! Je komt er niet zomaar mee weg!';
+    if (status.policeNear > 0.62) tekst = 'Eenheid 912: ik zit vlak achter je! Je komt er niet zomaar vanaf.';
     else if (status.stars >= 4) tekst = 'Politiecentrale: helikopter is boven het gebied. Zoeklicht wordt ingeschakeld.';
     else if (status.cadence < 70) tekst = 'Politiecentrale: verdachte vertraagt. Eenheid 912, maak snelheid!';
-    else if (status.cadence >= 85 && status.cadence <= 105) tekst = 'Je begeleider: goed ritme. Houd die cadans vast en blijf uit hun handen!';
+    else if (status.cadence >= 85 && status.cadence <= 105) tekst = 'Je begeleider: goed ritme. Houd die cadans vast en blijf uit hun handen.';
     else if (status.power > settings.ftp * 0.9) tekst = 'Politiecentrale: verdachte levert veel vermogen. Extra eenheid wordt opgeroepen.';
     status.message = tekst;
     status.messageRemaining = 6;
@@ -232,7 +231,7 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
     status.starProgress -= VLUCHTEN_CONFIG.secondsPerStar;
     status.stars += 1;
     status.maxStars = Math.max(status.maxStars, status.stars);
-    const tekst = status.stars === 2 ? 'Extra politieauto sluit aan.' : status.stars === 4 ? 'Er is een helikopter onderweg!' : `Politie-inzet verhoogd naar ${status.stars} sterren.`;
+    const tekst = status.stars === 2 ? 'Extra politieauto sluit aan.' : status.stars === 4 ? 'Er is een helikopter onderweg.' : `Politie-inzet verhoogd naar ${status.stars} sterren.`;
     status.message = tekst;
     status.messageRemaining = 4;
     events.push({ kind: 'ster', sterren: status.stars }, { kind: 'bericht', tekst });
@@ -241,20 +240,25 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   status.strongTime = ratio >= 1.1 ? status.strongTime + dt : 0;
   if (status.strongTime >= 30 && status.stars > 1) { status.stars--; status.starsLost++; status.starProgress=0; status.strongTime=0; events.push({kind:'ster',sterren:status.stars}); }
   status.policeSpeedKmh = policeSpeed;
-  const previousGap = status.gapM;
-  status.gapM = Math.max(VLUCHTEN_CONFIG.minGapM, status.gapM+(status.playerSpeedKmh-policeSpeed)/3.6*dt);
-  status.gapTrend = status.gapM > previousGap + 0.05 ? 1 : status.gapM < previousGap - 0.05 ? -1 : 0;
-  status.policeNear = Math.max(0,Math.min(1,1-status.gapM/VLUCHTEN_CONFIG.maxGapM));
+  // Bewaar de werkelijke voorsprong. maxGapM is alleen het bereik waarop
+  // nabijheidsfeedback (geluid/lichten) wordt genormaliseerd; het is geen
+  // fysieke bovengrens voor de afstand. Anders bleef de HUD exact op 140 m
+  // staan zodra de speler sneller was dan de politie.
+  status.gapM = Math.max(
+    VLUCHTEN_CONFIG.minGapM,
+    status.gapM + (status.playerSpeedKmh - policeSpeed) / 3.6 * dt,
+  );
+  status.policeNear = Math.max(0, Math.min(1, 1 - status.gapM / VLUCHTEN_CONFIG.maxGapM));
   status.score += dt*(2+ratio*8)*(1+status.stars*.1);
   if (status.gapM <= VLUCHTEN_CONFIG.minGapM) {
     status.fase = 'gepakt';
     status.gapM = 0;
     status.bustReason = 'De politie heeft je ingehaald.';
-    status.message = 'JE BENT AANGEHOUDEN';
+    status.message = 'BUSTED! Je bent aangehouden.';
     status.messageRemaining = 0;
     events.push({ kind: 'gepakt' }, { kind: 'bericht', tekst: status.message });
   }
-  if (status.fase === 'achtervolging' && settings.duur && status.chaseElapsed >= settings.duur) { status.fase='ontsnapt'; status.message='DE ACHTERVOLGING IS VOORBIJ'; }
+  if (status.fase === 'achtervolging' && settings.duur && status.chaseElapsed >= settings.duur) { status.fase='ontsnapt'; status.message='ESCAPED!'; }
   return { events, done: status.fase === 'gepakt' || status.fase === 'ontsnapt' };
 }
 
