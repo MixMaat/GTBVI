@@ -353,7 +353,7 @@ export function createApp(opts: AppOptions): App {
       multi.append(el('span', 'gtb-choice-placeholder', '1V1'), el('span', undefined, 'TEGEN ELKAAR'));
       multi.disabled = !['sprint8', 'vluchten'].includes(module.meta.id);
       multi.addEventListener('click', () => openLobby(module.meta.id));
-      multiWrap.append(multi, el('small', 'gtb-choice-help', 'Speel met twee trainers op verschillende locaties'), el('em', 'gtb-choice-soon', multi.disabled ? 'BINNENKORT BESCHIKBAAR' : 'LOKALE TESTLOBBY'));
+      multiWrap.append(multi, el('small', 'gtb-choice-help', 'Speel met twee trainers op verschillende locaties'), el('em', 'gtb-choice-soon', multi.disabled ? 'BINNENKORT BESCHIKBAAR' : 'ONLINE LOBBY · TEST'));
       page.append(soloWrap, multiWrap);
       const back = el('button', 'gtb-back', '← TERUG NAAR MENU');
       back.addEventListener('click', () => void router.pop()); page.append(back);
