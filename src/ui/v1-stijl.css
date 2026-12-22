@@ -1153,3 +1153,14 @@ button { -webkit-tap-highlight-color: transparent; }
 .screen .tile.gap-steady b { color: #ffd85e; }
 .screen.vluchten-busted canvas { filter: grayscale(1); }
 .screen.vluchten-busted .controls button[data-action="bekijk-resultaat"] { display: inline-flex; }
+
+/* Sprint 8 6.14.5: vaste HUD-rijen en geld dat omlaag dwarrelt. */
+.s8-tegels > .s8-tegel { height: clamp(32px, 7vh, 58px); display:flex; flex-direction:column; justify-content:center; }
+.s8-verhaal { height: clamp(48px, 10vh, 90px); overflow:hidden; }
+.s8-verhaal .s8-regel { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.s8-fase-klein { min-height:2.6em; }
+.s8-biljet { top:-24px; color:#5dff7a; font-weight:900; animation:s8-dollar-fall 2s ease-in-out both; }
+@keyframes s8-dollar-fall { 0% { opacity:0; transform:translate(0,0) rotate(-20deg); } 15% { opacity:1; } 55% { opacity:1; transform:translate(12px,55px) rotate(25deg); } 100% { opacity:0; transform:translate(-8px,150px) rotate(-35deg); } }
+.celebrate.s8-geldviering .celebrate-deeltje { color:#5dff7a; animation-name:s8-geldval; }
+@keyframes s8-geldval { 0% { opacity:0; transform:translate(0,-50px) rotate(-20deg); } 15% { opacity:1; } 70% { opacity:1; } 100% { opacity:0; transform:translate(var(--dx),240px) rotate(45deg); } }
+@media (prefers-reduced-motion:reduce) { .s8-biljet, .celebrate.s8-geldviering .celebrate-deeltje { animation:none; } }

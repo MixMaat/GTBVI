@@ -9,7 +9,8 @@ import { drawSprite, spriteLoop, type SpriteId } from './sprites';
 import './routes.css';
 import './ritscherm.css';
 
-import { SPRINT_RIDERS, sprintOpponent } from '../games/sprint8/rivals';
+import { sprintOpponent } from '../games/sprint8/rivals';
+import { warmIntro, rivalDepth } from './sprint8-intro';
 export { SPRINT_RIDERS, sprintOpponent } from '../games/sprint8/rivals';
 export interface Sprint8View {
   readonly el: HTMLElement;
@@ -222,12 +223,17 @@ export function createSprint8View(opts: {
     if (fase === 'sprint' && f('_sprintT') >= 25) lijn(30-f('_sprintT'));
     if ((fase === 'rest' || fase === 'cool') && f('_pt') < 1) lijn(-f('_pt')*5);
     // renners
-    const rider = (x: number, face: string, col: string, id: SpriteId) => {
-      if (drawSprite(g, id, x, yw + 6 * s, Math.max(100, 100 * s), true)) return;
-      g.font = `${Math.round(Math.max(100, 100 * s))}px serif`; g.textAlign = 'center'; g.textBaseline = 'bottom';
-      g.shadowColor = col; g.shadowBlur = 20; g.fillText(face, x, yw + 6 * s); g.shadowBlur = 0;
+    const rider = (x: number, face: string, col: string, id: SpriteId, bottom = yw + 6 * s, size = 1) => {
+      if (drawSprite(g, id, x, bottom, Math.max(100, 100 * s) * size, true)) return;
+      g.font = `${Math.round(Math.max(100, 100 * s) * size)}px serif`; g.textAlign = 'center'; g.textBaseline = 'bottom';
+      g.shadowColor = col; g.shadowBlur = 20; g.fillText(face, x, bottom); g.shadowBlur = 0;
     };
-    if (oppOn) rider(ox, S8RID[(sprint + 3) % S8RID.length]!, S8OC[(sprint + 2) % S8OC.length]!, sprintOpponent(sprint));
+    const intro = fase === 'warm' ? warmIntro(f('_el'), w, sx) : undefined;
+    if (intro || oppOn) {
+      const n = intro?.round ?? sprint;
+      const depth = rivalDepth(n);
+      rider(intro?.x ?? ox, S8RID[(n + 3) % S8RID.length]!, S8OC[(n + 2) % S8OC.length]!, intro?.id ?? sprintOpponent(n), yw + 6 * s + th * depth.offset, depth.scale);
+    }
     if (sx < w + 120 * s) rider(sx, S8RID[0]!, '#ff2e97', 'player');
     // sirenes (alarm) en sprintflits
     if (alarm > 0.02) {
@@ -305,7 +311,8 @@ export function createSprint8View(opts: {
       // links: fase (v1 #stars en #wlabel)
       const sprintNr = Number(get('ronde') ?? 0);
       ronde.textContent = fase === 'warm' ? 'WARMING-UP' : fase === 'cool' ? 'COOLING-DOWN' : `RONDE ${sprintNr}/8`;
-      faseKlein.textContent = String(get('_faseLabel') ?? '') + (fase === 'warm' ? ' · ' + S8_NAMEN[SPRINT_RIDERS[Math.min(6, Math.floor(Number(get('_el') ?? 0) / 20))]!]  : fase === 'cool' ? '' : ' · ' + S8_NAMEN[sprintOpponent(sprintNr)]);
+      const intro = fase === 'warm' ? warmIntro(Number(get('_el') ?? 0), canvas.width, Number(get('_sx') ?? 0)) : undefined;
+      faseKlein.textContent = String(get('_faseLabel') ?? '') + (intro ? ' · ' + S8_NAMEN[intro.id] : fase === 'warm' || fase === 'cool' ? '' : ' · ' + S8_NAMEN[sprintOpponent(sprintNr)]);
       // v1 #sub: piek en gemiddelde van de lopende sprint
       subRegel.textContent = fase === 'sprint' ? `PIEK ${get('_sprintPiek') ?? 0} w · GEM ${get('_sprintGem') ?? 0} w` : '';
       // tegels
@@ -329,19 +336,19 @@ export function createSprint8View(opts: {
       const prep = Number(get('_prepExact') ?? 0);
       if (fase === 'sprint') boodschap.textContent = sprintT < 1 ? 'START!' : '';
       else if (fase === 'prep') boodschap.textContent = prep <= 3 ? sprintAftelling(prep) : `STARTLIJN KOMT · DOEL ${doel} w`;
-      else boodschap.textContent = '';
+      else boodschap.textContent = intro ? `RONDE ${intro.round} · ${S8_NAMEN[intro.id]}` : '';
       const r = JSON.parse(String(get('_uitslag') ?? 'null'));
       const toonUitslag = !!r && (fase === 'rest' || fase === 'cool') && Number(get('_pt') ?? 0) < 15;
       uitslagPaneel.hidden = !toonUitslag;
       if (toonUitslag && r.n !== laatsteRonde) {
         laatsteRonde = r.n;
-        uitslagTitel.textContent = `SPRINT ${r.n} · ${r.winnaar === 'jij' ? 'GEWONNEN!' : r.winnaar === 'tegenstander' ? 'TEGENSTANDER WINT' : 'GELIJKSPEL'}`;
+        uitslagTitel.textContent = `SPRINT ${r.n} · ${r.winnaar === 'jij' ? 'GEWONNEN!' : r.winnaar === 'tegenstander' ? `${S8_NAMEN[sprintOpponent(r.n)]} WINT` : 'GELIJKSPEL'}`;
         uitslagGeld.textContent = `JIJ +${dollars(r.score)} · TEGEN +${dollars(r.tegen)}`;
         uitslagInfo.textContent = `JIJ ${r.afstand.toFixed(1)} m · TEGEN ${r.tegenAfstand.toFixed(1)} m · VERSCHIL ${Math.abs(r.afstand-r.tegenAfstand).toFixed(1)} m (${r.achterstand.toFixed(1)}%)`;
         biljetten.replaceChildren();
-        const aantal = r.score > 0 ? Math.ceil(r.score / 100) : 0;
+        const aantal = r.score > 0 ? Math.min(24, Math.ceil(r.score / 100)) : 0;
         for (let i = 0; i < aantal; i++) {
-          const biljet = el('span', 's8-biljet', '💵');
+          const biljet = el('span', 's8-biljet', i % 2 ? '$' : '💵');
           biljet.style.left = `${(i * 37) % 95}%`;
           biljet.style.animationDelay = `${i * 0.045}s`;
           biljetten.append(biljet);

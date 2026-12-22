@@ -1272,8 +1272,9 @@ export function createApp(opts: AppOptions): App {
   function celebrate(txt: string, niveau: 'small' | 'finish' | 'big' = 'finish'): void {
     if (shuttingDown || sessieAfgebroken) return;
     const cfg = { small: { bursts: 2, per: 16, dur: 1.8 }, finish: { bursts: 4, per: 28, dur: 3.4 }, big: { bursts: 7, per: 36, dur: 5 } }[niveau];
-    const emoji: string[] = ['🎉','🎊','🥳','✨','🎆','⭐','🔥','💥','🏆','😄','🙌'];
-    const laag = el('div', 'celebrate');
+    const geldviering = txt === 'SPRINT GEWONNEN!' || txt === 'SPRINT 8 VOLTOOID!';
+    const emoji: string[] = geldviering ? ['$', '💵'] : ['🎉','🎊','🥳','✨','🎆','⭐','🔥','💥','🏆','😄','🙌'];
+    const laag = el('div', geldviering ? 'celebrate s8-geldviering' : 'celebrate');
     laag.append(el('div', 'celebrate-banner', txt));
     for (let b = 0; b < cfg.bursts; b++) {
       for (let i = 0; i < cfg.per; i++) {

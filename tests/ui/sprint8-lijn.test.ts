@@ -8,6 +8,11 @@ describe('Sprint 8 lijn en aftelling', () => {
       expect(sprintLijnX(x, -0.5)).toBeGreaterThan(x);
     }
   });
+  it('volgt de resterende tijd lineair, onafhankelijk van snelheid', () => {
+    expect(sprintLijnX(640, 2.5)).toBe(300);
+    expect(sprintLijnX(640, 0)).toBe(640);
+    expect(sprintLijnX(640, -5)).toBe(1320);
+  });
   it('toont geen nul', () => {
     expect([3, 2, 1, 0].map(sprintAftelling)).toEqual(['3', '2', '1', 'START!']);
   });
