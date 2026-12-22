@@ -1,0 +1,20 @@
+GTBVI - correctie GitHub Actions CI
+
+Bestanden:
+- .github/workflows/pages.yml (vervangen)
+- tests/unit/release.test.ts (vervangen)
+
+Wijzigingen:
+- De release-tests sluiten nu aan op automatisch testen bij push naar main en pull requests.
+- Publicatierechten (pages: write en id-token: write) worden gecontroleerd op de deploy-job, niet op workflowniveau.
+- De deploy-job wordt alleen uitgevoerd na een geslaagde test-and-build-job en alleen voor main (niet bij pull requests).
+- cancel-in-progress staat op false zodat een lopende publicatie niet door een nieuwere run wordt afgebroken.
+
+Installatie:
+Pak de ZIP uit in de repository-root en vervang de twee bestanden op exact dezelfde paden. Commit naar main.
+
+Validatie in deze omgeving:
+- Bronbestanden en patchinhoud gecontroleerd.
+- Vitest kon hier niet worden gestart: de aangeleverde node_modules bevat geen vitest executable.
+- Geen volledige testsuite, typecheck of productiebuild geclaimd.
+GitHub Actions voert na de commit de volledige controles opnieuw uit.
