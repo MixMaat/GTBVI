@@ -221,7 +221,15 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   const target = (has('adrenaline')?-1.5:0)+(has('wegversperring')?1.5:0);
   status.gradeOffset += Math.max(-dt*.5,Math.min(dt*.5,target-status.gradeOffset));
   const policeDelta = policeSpeedDelta(status, settings.ftp, settings.moeilijkheid);
-  const policeSpeed = Math.max(0, status.playerSpeedKmh + policeDelta + (has('sirene') ? 5 : 0) - (has('rookbom') ? 5 : 0));
+  // De politie heeft een eigen minimumsnelheid. Zonder deze ondergrens werd
+  // de politie bij stilstand van de speler óók stilgezet, waardoor de
+  // achtervolging nooit kon eindigen als de speler stopte met trappen.
+  const policeMinimum = VLUCHTEN_CONFIG.policeBaseSpeedKmh
+    + (Math.max(1, status.stars) - 1) * VLUCHTEN_CONFIG.policeStarSpeedBonusKmh;
+  const policeSpeed = Math.max(
+    policeMinimum,
+    status.playerSpeedKmh + policeDelta + (has('sirene') ? 5 : 0) - (has('rookbom') ? 5 : 0),
+  );
   updateEffects(status,dt,events);
   // Sterren nemen toe op basis van verstreken tijd. Goede inspanning vertraagt de opbouw.
   const ratio = status.power / Math.max(1, settings.ftp);

@@ -56,6 +56,36 @@ describe('Vluchten-achtervolging en politie-AI', () => {
   });
 });
 
+describe('Vluchten-politiegedrag', () => {
+  it('politie blijft doorrijden als de vluchter stopt met trappen', () => {
+    const s = nieuweStatus();
+    s.fase = 'achtervolging';
+    s.stars = 1;
+    s.gapM = 70;
+    for (let i = 0; i < 20; i++) {
+      stap(s, 0.5, { power: 0, cadence: 0, speedKmh: 0 }, settings);
+    }
+    expect(s.policeSpeedKmh).toBeGreaterThan(0);
+    expect(s.gapM).toBeLessThan(70);
+  });
+
+  it('hogere sterren verhogen de minimumsnelheid van de politie', () => {
+    const rustig = nieuweStatus();
+    rustig.fase = 'achtervolging';
+    rustig.stars = 1;
+    rustig.gapM = 100;
+    stap(rustig, 0.5, { power: 0, cadence: 0, speedKmh: 0 }, settings);
+
+    const zwaar = nieuweStatus();
+    zwaar.fase = 'achtervolging';
+    zwaar.stars = 6;
+    zwaar.gapM = 100;
+    stap(zwaar, 0.5, { power: 0, cadence: 0, speedKmh: 0 }, settings);
+
+    expect(zwaar.policeSpeedKmh).toBeGreaterThan(rustig.policeSpeedKmh);
+  });
+});
+
 describe('Vluchten-afstand en sterrentiming', () => {
   it('houdt de werkelijke voorsprong bij boven 140 meter', () => {
     const s = nieuweStatus();

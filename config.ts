@@ -6,25 +6,15 @@ export const VLUCHTEN_CONFIG = {
   secondsPerStar: 75,
   maxGapM: 140,
   minGapM: 0,
+  /** Politie houdt ook bij stilstand een eigen minimumsnelheid aan. */
+  policeBaseSpeedKmh: 18,
+  /** Extra minimumsnelheid per extra ster. */
+  policeStarSpeedBonusKmh: 1.5,
   sampleIntervalSeconds: 1,
-  trainerCommandIntervalSeconds: 0.5,
+  trainerCommandIntervalSeconds: 1,
   /** Voorlopige spelbalans; later op de fietstrainer afstellen. */
-  energy: {
-    start: 100,
-    max: 100,
-    noGainBelowFtp: 0.5,
-    lowGainBelowFtp: 0.75,
-    highGainAboveFtp: 1.1,
-    lowGainPerSecond: 0.25,
-    normalGainPerSecond: 0.55,
-    highGainPerSecond: 0.7,
-  },
-  powerUps: {
-    windvoordeel: { cost: 30, duration: 8, gradeOffset: -2 },
-    rookbom: { cost: 40, duration: 8, policeSpeedOffsetKmh: -5 },
-    sirene: { cost: 30, duration: 8, policeSpeedOffsetKmh: 5 },
-    wegversperring: { cost: 40, duration: 5, gradeOffset: 2, ergMultiplier: 1.15 },
-  },
+  energy: {start:0,max:100},
+  powerUps: {adrenaline:{cost:50,duration:15},rookbom:{cost:50,duration:15},sirene:{cost:50,duration:15},wegversperring:{cost:50,duration:15}},
   sim: { baseGrade: 0 },
   erg: { baseTargetFtp: 0.65 },
 } as const;
