@@ -1,89 +1,83 @@
-// FTP-test: pure rekenregels (v1.7.0 ERG-ramp).
-import { describe, it, expect } from 'vitest';
-import { rampDoel, laatsteVoltooideStap, ftpUitStap, volgendeLaagTijd, cadansStop, wattPerKg, DUUR_S, FTP_MIN, FTP_MAX } from '../../src/games/ftp-test/model';
+import {describe,it,expect} from 'vitest';
+import {nieuweStatus,stap,energiePerSeconde,activeerHulpmiddel,trainerInstelling,snelheidKmh,type Instellingen} from '../../src/games/vluchten/model';
+const settings:Instellingen={ftp:200,kg:75,mode:'sim',moeilijkheid:'normaal'};
+const input={power:200,cadence:90,speedKmh:30};
+describe('Vluchten',()=>{
+ it('30 seconden zonder energie',()=>{const s=nieuweStatus();for(let i=0;i<60;i++)stap(s,.5,input,settings);expect(s.fase).toBe('achtervolging');expect(s.energy).toBe(0);expect(s.policeEnergy).toBeGreaterThanOrEqual(50);});
+ it('energiegrenzen',()=>{expect([80,100,140,180,220,260].map(p=>energiePerSeconde(p,200))).toEqual([0,.25,.5,1,1.5,2]);});
+ it('snelheid onafhankelijk van trainer',()=>{expect(snelheidKmh(input,200)).toBe(36);expect(snelheidKmh({...input,cadence:30,speedKmh:80},200)).toBe(36);});
+ it('50 energie, aparte rollen, cooldown',()=>{const s=nieuweStatus();s.fase='achtervolging';s.energy=100;s.policeEnergy=50;expect(activeerHulpmiddel(s,'adrenaline')).toBe(true);expect(s.energy).toBe(50);expect(activeerHulpmiddel(s,'rookbom')).toBe(false);expect(activeerHulpmiddel(s,'sirene')).toBe(true);for(let i=0;i<30;i++)stap(s,.5,input,settings);expect(s.cooldown).toBe(10);expect(activeerHulpmiddel(s,'rookbom')).toBe(false);for(let i=0;i<20;i++)stap(s,.5,input,settings);expect(activeerHulpmiddel(s,'rookbom')).toBe(true);});
+ it('weerstand geleidelijk en ERG onveranderd',()=>{const s=nieuweStatus();s.fase='achtervolging';s.energy=50;activeerHulpmiddel(s,'adrenaline');for(let i=0;i<6;i++)stap(s,.5,input,settings);expect(trainerInstelling(s,settings).value).toBe(-1.5);expect(trainerInstelling(s,{...settings,mode:'erg'}).value).toBe(130);s.gear=13;expect(trainerInstelling(s,settings).value).toBeCloseTo(-1.15);});
+ it('ontsnappen na gekozen duur',()=>{const s=nieuweStatus();for(let i=0;i<660;i++)stap(s,.5,input,{...settings,duur:300});expect(s.fase).toBe('ontsnapt');});
+ it('gepakt bij inhalen',()=>{const s=nieuweStatus();s.fase='achtervolging';s.gapM=.01;s.stars=6;expect(stap(s,.5,{...input,power:100},settings).done).toBe(true);expect(s.fase).toBe('gepakt');});
+});
 
-describe('rampberekening', () => {
-  it('start op 100 W en +20 W per 60 s', () => {
-    expect(rampDoel(0)).toBe(100);
-    expect(rampDoel(59.9)).toBe(100);
-    expect(rampDoel(60)).toBe(120);
-    expect(rampDoel(120)).toBe(140);
+describe('Vluchten statistieken en vermogensvenster',()=>{
+ it('gebruikt exact de laatste drie seconden',()=>{
+  const s=nieuweStatus();
+  for(let i=0;i<6;i++)stap(s,.5,{...input,power:100},settings);
+  for(let i=0;i<2;i++)stap(s,.5,{...input,power:400},settings);
+  expect(s.filteredPower).toBeCloseTo(200);
+  for(let i=0;i<4;i++)stap(s,.5,{...input,power:400},settings);
+  expect(s.filteredPower).toBeCloseTo(400);
+  expect(s.powerSum/s.elapsed).toBeCloseTo(250);
+  expect(s.cadenceSum/s.elapsed).toBeCloseTo(90);
+ });
+ it('telt alleen succesvolle eigen power-ups',()=>{
+  const s=nieuweStatus();s.fase='achtervolging';s.energy=50;s.policeEnergy=50;
+  expect(activeerHulpmiddel(s,'rookbom')).toBe(true);
+  expect(activeerHulpmiddel(s,'adrenaline')).toBe(false);
+  expect(activeerHulpmiddel(s,'sirene')).toBe(true);
+  expect(s.usedPowerUps).toBe(1);expect(s.effectSerial).toBe(2);
+ });
+});
+
+
+describe('Vluchten-achtervolging en politie-AI', () => {
+  it('laat de voorsprong groeien of afnemen op basis van relatieve snelheid', () => {
+    const s = nieuweStatus(); s.fase = 'achtervolging'; s.stars = 1; s.gapM = 70;
+    const start = s.gapM;
+    for (let i = 0; i < 20; i++) stap(s, 0.5, { power: 200, cadence: 90, speedKmh: 36 }, settings);
+    expect(s.gapM).toBeGreaterThan(start);
+    s.stars = 6; s.gapM = 70; s.strongTime = 0;
+    for (let i = 0; i < 20; i++) stap(s, 0.5, { power: 100, cadence: 70, speedKmh: 20 }, settings);
+    expect(s.gapM).toBeLessThan(70);
   });
-  it('de standaardduur is 1200 s (20 min)', () => {
-    expect(DUUR_S).toBe(1200);
+  it('zet politiehulpmiddelen voorspelbaar in en meldt dit', () => {
+    const s = nieuweStatus(); s.fase = 'achtervolging'; s.gapM = 100; s.chaseElapsed = 41.8;
+    const out = stap(s, 0.5, { power: 200, cadence: 90, speedKmh: 30 }, settings);
+    expect(s.activeEffects.some(e => e.id === 'sirene')).toBe(true);
+    expect(out.events.some(e => e.kind === 'hulpmiddel' && e.hulpmiddel === 'sirene' && e.actief)).toBe(true);
+  });
+  it('bouwt sterren op na verloop van achtervolgingstijd', () => {
+    const s = nieuweStatus(); s.fase = 'achtervolging'; s.stars = 1; s.gapM = 70;
+    for (let i = 0; i < 160; i++) stap(s, 0.5, { power: 150, cadence: 90, speedKmh: 25 }, settings);
+    expect(s.stars).toBeGreaterThan(1);
   });
 });
 
-describe('laatst voltooide rampstap', () => {
-  it('nog geen volledige stap → 0 (een lopende stap telt niet)', () => {
-    expect(laatsteVoltooideStap(0)).toBe(0);
-    expect(laatsteVoltooideStap(59)).toBe(0);
+describe('Vluchten-afstand en sterrentiming', () => {
+  it('houdt de werkelijke voorsprong bij boven 140 meter', () => {
+    const s = nieuweStatus();
+    s.fase = 'achtervolging';
+    s.stars = 1;
+    s.gapM = 70;
+    for (let i = 0; i < 120; i++) {
+      stap(s, 0.5, { power: 200, cadence: 90, speedKmh: 36 }, settings);
+    }
+    expect(s.gapM).toBeGreaterThan(140);
+    expect(s.policeNear).toBe(0);
   });
-  it('na 60 s is de eerste stap (100 W) voltooid; tijdens stap 2 blijft 100 W de laatste', () => {
-    expect(laatsteVoltooideStap(60)).toBe(100);
-    expect(laatsteVoltooideStap(119)).toBe(100);
-  });
-  it('na 120 s is 120 W voltooid', () => {
-    expect(laatsteVoltooideStap(120)).toBe(120);
-  });
-});
 
-describe('FTP-formule en grenzen', () => {
-  it('FTP = round(0,75 × laatste stap)', () => {
-    expect(ftpUitStap(100)).toBe(75);
-    expect(ftpUitStap(120)).toBe(90);
-    expect(ftpUitStap(130)).toBe(98);          // 97,5 → afgerond op hele watt
-  });
-  it('geen stap → geen FTP', () => {
-    expect(ftpUitStap(0)).toBeNull();
-  });
-  it('buiten 50–600 W geen geldige FTP', () => {
-    expect(ftpUitStap(60)).toBeNull();        // 45 W < 50
-    expect(FTP_MIN).toBe(50);
-    expect(FTP_MAX).toBe(600);
-    expect(ftpUitStap(900)).toBeNull();       // 675 W > 600
-    expect(ftpUitStap(700)).toBe(525);        // binnen de grens
-  });
-});
-
-describe('cadansstop', () => {
-  it('telt niet vóór de eerste 60 seconden', () => {
-    expect(volgendeLaagTijd(0, 30, 1, 40)).toBe(0);
-  });
-  it('telt op bij lage cadans na 60 s', () => {
-    expect(volgendeLaagTijd(0, 61, 1, 40)).toBe(1);
-  });
-  it('herstel van de cadans zet de teller op 0 (vóór de 5 s verstreken zijn)', () => {
-    let laag = 0;
-    for (let i = 0; i < 3; i++) laag = volgendeLaagTijd(laag, 61 + i, 1, 40);
-    laag = volgendeLaagTijd(laag, 64, 1, 80);
-    expect(laag).toBe(0);
-    expect(cadansStop(laag)).toBe(false);
-  });
-  it('stopt na 5 s lage cadans na de eerste minuut', () => {
-    expect(cadansStop(4.9)).toBe(false);
-    expect(cadansStop(5)).toBe(true);
-  });
-});
-
-describe('W/kg', () => {
-  it('ftp / gewicht, op twee decimalen', () => {
-    expect(wattPerKg(75, 75)).toBe(1);
-    expect(wattPerKg(200, 75)).toBe(2.67);
-  });
-  it('ongeldig gewicht → 0', () => {
-    expect(wattPerKg(200, 0)).toBe(0);
-  });
-});
-
-import { ftpMuziekIntensiteit } from '../../src/games/ftp-test/model';
-describe('muziekintensiteit FTP-test (v1: MI = .5·cf + .5·pf)', () => {
-  it('stil bij stilstand; vol bij 100 rpm en 1,2 × FTP', () => {
-    expect(ftpMuziekIntensiteit(0, 0, 200)).toBe(0);
-    expect(ftpMuziekIntensiteit(240, 100, 200)).toBeCloseTo(1, 9);
-  });
-  it('halve bijdrage per factor, begrensd op 1', () => {
-    expect(ftpMuziekIntensiteit(0, 50, 200)).toBeCloseTo(0.25, 9);
-    expect(ftpMuziekIntensiteit(9999, 999, 200)).toBe(1);
+  it('bouwt bij 75% FTP ongeveer één ster per 75 seconden achtervolging op', () => {
+    const s = nieuweStatus();
+    s.fase = 'achtervolging';
+    s.stars = 1;
+    s.gapM = 70;
+    for (let i = 0; i < 150; i++) {
+      stap(s, 0.5, { power: 150, cadence: 90, speedKmh: 25 }, settings);
+    }
+    expect(s.stars).toBe(2);
+    expect(s.starProgress).toBeCloseTo(0, 5);
   });
 });
