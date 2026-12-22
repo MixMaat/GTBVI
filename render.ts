@@ -8,6 +8,33 @@ const STAD = Array.from({ length: 34 }, (_, i) => ({
   h: 48 + ((i * 31) % 130),
 }));
 
+
+/** Winkelintro schuift vanaf 3 seconden in 4,5 seconden volledig naar links uit beeld. */
+export function winkelIntroOffset(elapsed: number): number {
+  const t = Number.isFinite(elapsed) ? Math.max(0, elapsed) : 0;
+  if (t <= 3) return 0;
+  return -800 * Math.min(1, (t - 3) / 4.5);
+}
+
+function tekenWinkelIntro(rc: RenderContext, elapsed: number): void {
+  if (elapsed >= 7.5 || !rc.sprite) return;
+  const height = 340;
+  const width = height * 1731 / 843;
+  const left = 360 + winkelIntroOffset(elapsed) - width / 2;
+  const bottom = 388;
+  // Eerst de winkel, daarna de losse voorgrondobjecten en personen.
+  rc.sprite('escapeShop', left + width / 2, bottom, height);
+  const scale = height / 843;
+  const xAt = (sourceX: number) => left + (sourceX - 22) * scale;
+  rc.sprite('escapeLoot', xAt(831.5), bottom - 8 * scale, 101 * scale);
+  rc.sprite('escapeWoman', xAt(607), bottom - 3 * scale, 408 * scale);
+  // De winkelier wees in het bronbeeld naar rechts; spiegel alleen deze persoon,
+  // zodat hij naar links wijst, in de richting waarin de vluchter wegrijdt.
+  rc.sprite('escapeShopkeeper', xAt(956), bottom - 12 * scale, 393 * scale, true);
+  rc.sprite('escapeWitness', xAt(1261), bottom - 2 * scale, 410 * scale);
+  rc.sprite('escapeCaller', xAt(1507), bottom - 1 * scale, 415 * scale);
+}
+
 export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   const W = 720, H = 440, horizon = 190;
   const txt = (v: string, x: number, y: number): void => {
@@ -36,6 +63,9 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   const offset = (s.distanceM * 5) % 100;
   for (let x = -100 + offset; x < W; x += 100) rc.rect(x, 308, 48, 3, '#ffe6ad');
   }
+  // De winkeloverval is een tijdelijke openingslaag; hij schuift weg zodra de rit op gang komt.
+  tekenWinkelIntro(rc, s.elapsed);
+
   const gy = 320, px = 216;
   const icon = (value: string, x: number, y: number, size: number): void => {
     if (rc.emoji) rc.emoji(value, x, y, size); else rc.text(value, x, y);
@@ -49,24 +79,20 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
     if (i === 3) {
       const target = px + Math.sin(s.elapsed * 2.2) * 55;
       for (let j = 0; j < 5; j++) {
-        const spread = 48 - j * 7 + druk * 12;
-        const alpha = .025 + druk * .045;
-        rc.polygon?.([[480, 180], [target - spread, 350], [target + spread, 350]], `rgba(255,240,180,${alpha})`);
+        const spread = 48 - j * 7;
+        rc.polygon?.([[480, 180], [target - spread, 350], [target + spread, 350]], 'rgba(255,240,180,.045)');
       }
       if (!rc.sprite?.('helicopter', 480, 190, 86, true)) icon(units[i]!, 480, 160, 62);
     } else if (x < W + 30) {
       const id = i === 0 ? 'police' : i === 4 ? null : 'car';
       if (!id || !rc.sprite?.(id, x, gy + 30, id === 'car' ? 42 : 76, true)) icon(units[i]!, x, gy, 60);
       if (id) {
-        // Om-en-om rood/blauw, sneller en helderder naarmate de achtervolging
-        // intenser wordt. De fase is per voertuig verschoven zodat de hele rij
-        // politieauto's niet als één blok knippert.
-        const phase = Math.floor(s.elapsed * (2.5 + druk * 9) + i * 1.7) % 2;
+        const phase = Math.floor(s.elapsed * (3 + druk * 7) + i) % 2;
         const lx = x + (id === 'police' ? -20 : phase ? 5 : -5);
         const ly = gy + 30 - (id === 'car' ? 39 : 52);
         const blue = phase === 0;
-        const glow = id === 'police' ? 0.10 + druk * 0.34 : 0.05 + druk * 0.16;
-        const radius = id === 'police' ? 3 + druk * 5 : 3;
+        const glow = id === 'police' ? 0.08 + druk * 0.24 : 0.05 + druk * 0.12;
+        const radius = id === 'police' ? 3 + druk * 4 : 3;
         for (let r = radius * 5; r >= radius; r -= radius) rc.circle(lx, ly, r, blue ? `rgba(0,125,255,${glow / 3})` : `rgba(255,25,65,${glow / 3})`);
         rc.circle(lx, ly, radius, blue ? '#a5eaff' : '#ffb1b1');
       }
@@ -89,7 +115,8 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
     rc.line?.(195,275,225,250,'#fff5a0',5); rc.line?.(225,250,211,284,'#fff5a0',5); rc.line?.(211,284,245,268,'#fff5a0',5);
   }
   // De vluchter staat op de voorgrond, groot genoeg om ook op mobiel direct zichtbaar te zijn.
-  if (!rc.sprite?.('fugitive', px, gy + 30, 82, true)) icon('🚴', px, gy, 76);
+  // De vluchter komt na de eerste drie seconden in beeld, terwijl de winkel uit beeld schuift.
+  if (s.elapsed >= 3 && !rc.sprite?.('fugitive', px, gy + 30, 82, true)) icon('🚴', px, gy, 76);
 
   if (druk > 0) {
     const pulse = .65 + .35 * Math.sin(s.elapsed * 9);

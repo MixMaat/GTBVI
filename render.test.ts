@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { RenderContext } from '../../src/types/game';
 import { achtervolgingsIntensiteit, nieuweStatus } from '../../src/games/vluchten/model';
-import { tekenVluchten } from '../../src/games/vluchten/render';
+import { tekenVluchten, winkelIntroOffset } from '../../src/games/vluchten/render';
 
 describe('Vluchten-weergave', () => {
   it('bouwt de sirenedruk op met afstand en sterren, uitsluitend tijdens de achtervolging', () => {
@@ -31,6 +31,7 @@ describe('Vluchten-weergave', () => {
     status.message = 'Je hebt net in Vice City een supermarkt overvallen.';
     status.messageRemaining = 5;
 
+    status.elapsed = 4;
     status.stars = 2;
     status.gapM = 30;
     tekenVluchten(rc, status);
@@ -39,18 +40,36 @@ describe('Vluchten-weergave', () => {
     expect(icons.some(([value, x, y]) => value === '🚓' && x > 216 && y === 320)).toBe(true);
     expect(texts.map(([value]) => value).join(' ')).not.toContain('supermarkt overvallen');
   });
-});
 
-describe('Vluchten-audiovisuele feedback', () => {
-  it('verhoogt sirenedruk merkbaar wanneer de politie dichterbij komt en meer sterren heeft', () => {
-    const s = nieuweStatus();
-    s.fase = 'achtervolging';
-    const basis = achtervolgingsIntensiteit(s);
-    s.policeNear = 0.8;
-    const dichtbij = achtervolgingsIntensiteit(s);
-    s.stars = 6;
-    const veelEenheden = achtervolgingsIntensiteit(s);
-    expect(dichtbij).toBeGreaterThan(basis);
-    expect(veelEenheden).toBeGreaterThan(dichtbij);
+  it('tekent de winkelintro als losse lagen en spiegelt alleen de winkelier', () => {
+    const sprites: Array<{ id: string; x: number; bottom: number; height: number; left?: boolean }> = [];
+    const rc: RenderContext = {
+      text: vi.fn(), circle: vi.fn(), rect: vi.fn(),
+      sprite: (id, x, bottom, height, left) => { sprites.push({ id, x, bottom, height, left }); return true; },
+    };
+    const status = nieuweStatus();
+    tekenVluchten(rc, status);
+    expect(sprites.map(s => s.id)).toEqual([
+      'escapeShop', 'escapeLoot', 'escapeWoman', 'escapeShopkeeper', 'escapeWitness', 'escapeCaller',
+    ]);
+    expect(sprites.find(s => s.id === 'escapeShopkeeper')?.left).toBe(true);
+    expect(sprites.some(s => s.id === 'fugitive')).toBe(false);
   });
+
+  it('schuift de winkelintro vanaf 3 seconden naar links en toont daarna de vluchter', () => {
+    expect(winkelIntroOffset(0)).toBe(0);
+    expect(winkelIntroOffset(3)).toBe(0);
+    expect(winkelIntroOffset(5)).toBeLessThan(0);
+    expect(winkelIntroOffset(8)).toBe(-800);
+    const sprites: string[] = [];
+    const rc: RenderContext = {
+      text: vi.fn(), circle: vi.fn(), rect: vi.fn(),
+      sprite: (id) => { sprites.push(id); return true; },
+    };
+    const status = nieuweStatus(); status.elapsed = 8;
+    tekenVluchten(rc, status);
+    expect(sprites).not.toContain('escapeShop');
+    expect(sprites).toContain('fugitive');
+  });
+
 });
