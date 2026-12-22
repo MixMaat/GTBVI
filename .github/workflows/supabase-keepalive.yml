@@ -37,13 +37,8 @@ jobs:
             exit 1
           fi
 
-      - name: Willekeurige spreiding toevoegen
-        shell: bash
-        run: |
-          # Maximaal 10 minuten spreiding; geen extra databaseaanvragen.
-          delay=$(( RANDOM % 601 ))
-          echo "Keep-alive controle start na maximaal 10 minuten willekeurige spreiding."
-          sleep "$delay"
+      - name: Start databasecontrole
+        run: echo "Keep-alive controle start direct; geen willekeurige wachttijd."
 
       - name: Echte databasequery uitvoeren
         shell: bash
