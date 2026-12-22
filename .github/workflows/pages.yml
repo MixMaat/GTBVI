@@ -41,6 +41,9 @@ jobs:
         run: npm run typecheck
 
       - name: Productiebuild
+        env:
+          VITE_GTB_SUPABASE_URL: ${{ vars.VITE_GTB_SUPABASE_URL }}
+          VITE_GTB_SUPABASE_KEY: ${{ vars.VITE_GTB_SUPABASE_KEY }}
         run: npm run build
 
       - name: Controle build-uitvoer
