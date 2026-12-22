@@ -45,26 +45,49 @@ export class SupabaseLobby implements LobbyBackend {
   }
 }
 
+interface AnonymousSession {
+  access_token: string;
+  user: { id: string };
+  expires_in: number;
+}
+
 export const onlineConfigured = () => Boolean(import.meta.env.VITE_GTB_SUPABASE_URL && import.meta.env.VITE_GTB_SUPABASE_KEY);
 export function onlineLobby(game: GameId, onWatchError: (error: unknown) => void) {
   const url = String(import.meta.env.VITE_GTB_SUPABASE_URL ?? '');
   const publicKey = String(import.meta.env.VITE_GTB_SUPABASE_KEY ?? '');
-  let session: { access_token: string; user: { id: string }; expires_in: number } | undefined;
-  let pending: Promise<string> | undefined;
+  let session: AnonymousSession | undefined;
+  let pending: Promise<AnonymousSession> | undefined;
   let expires = 0;
-  const accessToken = async () => {
-    if (session && Date.now() < expires) return session.access_token;
+
+  // Return the session from the promise itself. This avoids TypeScript incorrectly
+  // narrowing a closure-assigned variable to `never` after the asynchronous signup.
+  const ensureSession = async (): Promise<AnonymousSession> => {
+    if (session && Date.now() < expires) return session;
     if (session) throw Error('Online sessie verlopen. Open de lobby opnieuw.');
-    if (!pending) pending = (async () => {
-      if (!onlineConfigured() || new URL(url).protocol !== 'https:') throw Error('Online lobby niet geconfigureerd.');
-      const response = await fetch(new URL('/auth/v1/signup', url), { method: 'POST', headers: { apikey: publicKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ data: {} }) });
-      if (!response.ok) throw Error(`Anonieme aanmelding mislukt (${response.status}).`);
-      session = await response.json() as NonNullable<typeof session>;
-      if (!session?.access_token || !session.user?.id) throw Error('Geen online spelerssessie.');
-      expires = Date.now() + session.expires_in * 1000 - 10000;
-      return session.access_token;
-    })().finally(() => { pending = undefined; });
+    if (!pending) {
+      pending = (async (): Promise<AnonymousSession> => {
+        if (!onlineConfigured() || new URL(url).protocol !== 'https:') throw Error('Online lobby niet geconfigureerd.');
+        const response = await fetch(new URL('/auth/v1/signup', url), {
+          method: 'POST',
+          headers: { apikey: publicKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: {} }),
+        });
+        if (!response.ok) throw Error(`Anonieme aanmelding mislukt (${response.status}).`);
+        const created = await response.json() as AnonymousSession;
+        if (!created?.access_token || !created.user?.id || !Number.isFinite(created.expires_in)) {
+          throw Error('Geen online spelerssessie.');
+        }
+        session = created;
+        expires = Date.now() + created.expires_in * 1000 - 10000;
+        return created;
+      })().finally(() => { pending = undefined; });
+    }
     return pending;
   };
-  return { backend: new SupabaseLobby({ url, publicKey, accessToken, game, onWatchError }), identify: async () => { await accessToken(); return session!.user.id; } };
+
+  const accessToken = async () => (await ensureSession()).access_token;
+  return {
+    backend: new SupabaseLobby({ url, publicKey, accessToken, game, onWatchError }),
+    identify: async () => (await ensureSession()).user.id,
+  };
 }
