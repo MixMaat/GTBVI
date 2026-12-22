@@ -342,13 +342,13 @@ export function createSprint8View(opts: {
       uitslagPaneel.hidden = !toonUitslag;
       if (toonUitslag && r.n !== laatsteRonde) {
         laatsteRonde = r.n;
-        uitslagTitel.textContent = `SPRINT ${r.n} · ${r.winnaar === 'jij' ? 'GEWONNEN!' : r.winnaar === 'tegenstander' ? 'TEGENSTANDER WINT' : 'GELIJKSPEL'}`;
+        uitslagTitel.textContent = `SPRINT ${r.n} · ${r.winnaar === 'jij' ? 'GEWONNEN!' : r.winnaar === 'tegenstander' ? `${S8_NAMEN[sprintOpponent(r.n)]} WINT` : 'GELIJKSPEL'}`;
         uitslagGeld.textContent = `JIJ +${dollars(r.score)} · TEGEN +${dollars(r.tegen)}`;
         uitslagInfo.textContent = `JIJ ${r.afstand.toFixed(1)} m · TEGEN ${r.tegenAfstand.toFixed(1)} m · VERSCHIL ${Math.abs(r.afstand-r.tegenAfstand).toFixed(1)} m (${r.achterstand.toFixed(1)}%)`;
         biljetten.replaceChildren();
-        const aantal = r.score > 0 ? Math.ceil(r.score / 100) : 0;
+        const aantal = r.score > 0 ? Math.min(24, Math.ceil(r.score / 100)) : 0;
         for (let i = 0; i < aantal; i++) {
-          const biljet = el('span', 's8-biljet', '💵');
+          const biljet = el('span', 's8-biljet', i % 2 ? '$' : '💵');
           biljet.style.left = `${(i * 37) % 95}%`;
           biljet.style.animationDelay = `${i * 0.045}s`;
           biljetten.append(biljet);

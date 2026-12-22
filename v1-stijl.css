@@ -1083,3 +1083,84 @@ button { -webkit-tap-highlight-color: transparent; }
 .gtb-start-countdown .cgtb {color:#ffe066} .gtb-start-countdown .civ {color:#ff2e97} .gtb-start-countdown .cstart {color:#5dff7a;font-size:.8em}
 @keyframes gtb-cd-in {0%{opacity:0;transform:scale(.4) rotate(-8deg)}60%{transform:scale(1.12)}100%{opacity:1;transform:scale(1) rotate(0)}}
 @media (prefers-reduced-motion:reduce) { .screen.gtb-home::before,.screen.gtb-siren-menu::before,.screen.gtb-siren-menu::after,.gtb-start-countdown span {animation:none} }
+
+.s8-radio { position:absolute; left:8px; top:15%; display:flex; gap:4px; z-index:5; }
+.s8-tegel b.s8-score { color:#5dff7a; font-size:clamp(12px,2.4vw,25px); }
+.s8-bed { flex-direction:row; flex-wrap:wrap; justify-content:center; }
+.s8-bed > button { min-width:0; }
+
+/* Sprint 8.1: bediening en uitbetaling in eigen, niet overlappende HUD-zone. */
+.s8-radio { width:46%; flex-wrap:wrap; align-items:center; }
+.s8-radio button { font:800 11px 'Orbitron',sans-serif; color:#00f0ff; background:#080014; border:1px solid #00f0ff; padding:7px 9px; transform:skewX(-8deg); box-shadow:0 0 8px #00f0ff55; }
+.s8-radio button.abort { color:#ff2e97; border-color:#ff2e97; }
+.screen.game[data-spel="sprint8"] .s8-radio .radio { width:100%; text-align:left; color:#ffe066; font-size:10px; }
+.s8-eigen-geld { color:#5dff7a; } .s8-tegen-geld { color:#ff2e97; }
+.s8-bed .s8-niveau-rij button, .s8-bed .s8-gear-rij button { font-size:clamp(9px,1.3vw,12px); padding:6px 9px; min-width:0; }
+.s8-gear-rij { display:flex; align-items:center; gap:8px; }
+.s8-gear { font:800 13px 'Orbitron',sans-serif; color:#ffe066; }
+.s8-bed [hidden], .s8-uitbetaling[hidden] { display:none !important; }
+.s8-uitbetaling { position:relative; isolation:isolate; overflow:hidden; background:#10051eeb; border:1px solid #5dff7a; padding:6px; text-align:center; font:800 clamp(9px,1.2vw,14px) 'Orbitron',sans-serif; color:#fff; }
+.s8-uitbetaling-geld { color:#5dff7a; font-family:'Bungee',sans-serif; margin:4px 0; }
+.s8-uitbetaling-info { font-size:clamp(8px,1vw,11px); }
+.s8-biljetten { position:absolute; inset:0; pointer-events:none; z-index:2; }
+.s8-biljet { position:absolute; top:100%; opacity:0; animation:s8-dollar 1.6s ease-out both; }
+@keyframes s8-dollar { 15% { opacity:1; } 100% { transform:translateY(-110px) rotate(30deg); opacity:0; } }
+@media (prefers-reduced-motion:reduce) { .s8-biljet { animation:none; } }
+.screen.game[data-spel="sprint8"] .s8-msg, .screen.game[data-spel="sprint8"] .s8-subregel { right:52%; left:1%; }
+.sprint8-view[data-start="1"] + .rv-navknoppen > button:first-child { display:block !important; }
+
+.screen.game[data-spel="vluchten"] button {font:800 12px Orbitron, sans-serif;color:#00f0ff;background:#080014;border:1px solid #00f0ff; padding:8px;box-shadow:0 0 8px #00f0ff55;}
+.screen.game[data-spel="vluchten"] button.abort {color:#ff2e97;border-color:#ff2e97;}
+.screen.game[data-spel="vluchten"] button:disabled {opacity:.4;}
+.screen.game[data-spel="vluchten"] button[hidden] {display:none!important;}
+.screen.game[data-spel="vluchten"] .radio {color:#ffe066;}
+.screen.game[data-spel="vluchten"] canvas {max-width:100%;height:auto;}
+
+/* Vluchten: bediening op aanraakschermen en resultaat. */
+.screen.vlucht-game .controls button { min-height:48px; font-size:14px; flex:1 1 140px; }
+.screen.vlucht-game .controls button:disabled { opacity:.4; box-shadow:none; }
+.screen.vlucht-game canvas { width:min(100%, 900px); height:auto; aspect-ratio:720/440; object-fit:contain; }
+.screen.vlucht-game .hud { width:100%; display:grid; grid-template-columns:repeat(auto-fit,minmax(115px,1fr)); gap:6px; }
+.vlucht-einde { text-align:center; font:900 clamp(36px,9vw,100px) Orbitron,sans-serif; padding:24px 8px; animation:vlucht-in .65s ease-out both; }
+.vlucht-einde.escaped { color:#48e4a0; text-shadow:0 0 24px #48e4a0; }
+.vlucht-einde.busted { color:#ff386f; text-shadow:0 0 24px #ff386f; }
+.vlucht-einde small { display:block; font-size:16px; margin-top:12px; color:#ffe066; }
+@keyframes vlucht-in { from { opacity:0; transform:scale(.75); } to { opacity:1; transform:scale(1); } }
+@media(max-width:600px) { .screen.vlucht-game .controls button { flex-basis:42%; } .screen.vlucht-game .hud { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(prefers-reduced-motion:reduce) { .vlucht-einde { animation:none; } }
+
+/* Vluchten: dezelfde schakelaars als Route/Free Ride, los van power-ups. */
+.screen.game[data-spel="vluchten"] .controls .vlucht-gear { flex: 1 1 100%; max-width: 420px; align-items: stretch; }
+.screen.game[data-spel="vluchten"] .controls .vlucht-gear[hidden] { display:none; }
+.screen.game[data-spel="vluchten"] .controls .vlucht-gear button { flex:1; min-width:0; color:#00f0ff; border-color:#00f0ff; font-size:16px; box-shadow:0 0 10px rgba(0,240,255,.35); }
+.screen.game[data-spel="vluchten"] .controls .vlucht-gear .rv-gbox { flex:1; font-size:20px; }
+@media(max-width:600px) and (orientation:portrait) {
+ .screen.game[data-spel="vluchten"] canvas { width:98%; max-height:none; flex:0 0 auto; }
+ .screen.game[data-spel="vluchten"] { overflow-y:auto; }
+}
+
+/* GTB dialogs: readable text, responsive width and scroll fallback. */
+.modal { width: min(94vw, 460px); max-height: 90dvh; gap: 12px; padding: clamp(12px, 3vw, 22px); }
+.modal > * { max-width: 100%; }
+.modal h2 { font-size: clamp(15px, 3.8vw, 20px); letter-spacing: 1px; flex-shrink: 0; }
+.modal p { font-family: 'Orbitron', system-ui, sans-serif; font-size: clamp(13px, 3.3vw, 16px); line-height: 1.55; flex-shrink: 0; white-space: pre-wrap; }
+.modal button { font-size: clamp(12px, 3.3vw, 15px); flex-shrink: 0; overflow-wrap: anywhere; }
+.toast { box-sizing: border-box; overflow-wrap: anywhere; font-size: clamp(12px, 3.2vw, 15px); }
+
+/* Vluchten: richting voorsprong en handmatige BUSTED-bevestiging. */
+.screen .tile.gap-growing b { color: #42e58b; }
+.screen .tile.gap-shrinking b { color: #ff526d; }
+.screen .tile.gap-steady b { color: #ffd85e; }
+.screen.vluchten-busted canvas { filter: grayscale(1); }
+.screen.vluchten-busted .controls button[data-action="bekijk-resultaat"] { display: inline-flex; }
+
+/* Sprint 8 6.14.5: vaste HUD-rijen en geld dat omlaag dwarrelt. */
+.s8-tegels > .s8-tegel { height: clamp(32px, 7vh, 58px); display:flex; flex-direction:column; justify-content:center; }
+.s8-verhaal { height: clamp(48px, 10vh, 90px); overflow:hidden; }
+.s8-verhaal .s8-regel { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.s8-fase-klein { min-height:2.6em; }
+.s8-biljet { top:-24px; color:#5dff7a; font-weight:900; animation:s8-dollar-fall 2s ease-in-out both; }
+@keyframes s8-dollar-fall { 0% { opacity:0; transform:translate(0,0) rotate(-20deg); } 15% { opacity:1; } 55% { opacity:1; transform:translate(12px,55px) rotate(25deg); } 100% { opacity:0; transform:translate(-8px,150px) rotate(-35deg); } }
+.celebrate.s8-geldviering .celebrate-deeltje { color:#5dff7a; animation-name:s8-geldval; }
+@keyframes s8-geldval { 0% { opacity:0; transform:translate(0,-50px) rotate(-20deg); } 15% { opacity:1; } 70% { opacity:1; } 100% { opacity:0; transform:translate(var(--dx),240px) rotate(45deg); } }
+@media (prefers-reduced-motion:reduce) { .s8-biljet, .celebrate.s8-geldviering .celebrate-deeltje { animation:none; } }
