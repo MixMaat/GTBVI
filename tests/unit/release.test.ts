@@ -35,11 +35,14 @@ describe('deploy-workflow (GitHub Pages)', () => {
     }
     // alle acties vastgepind op een commit-SHA, geen losse tags
     expect(wf).not.toMatch(/uses: [^\n#]+@v\d/);
-    const perm = wf.slice(wf.indexOf('permissions:'), wf.indexOf('concurrency:'));
-    expect(perm).toMatch(/contents: read/);
-    expect(perm).toMatch(/pages: write/);
-    expect(perm).toMatch(/id-token: write/);
-    expect(perm).not.toMatch(/: write\s*\n\s*contents|contents: write/);   // geen schrijfrechten op de code
+    // De workflow heeft standaard alleen leesrechten. Publicatierechten
+    // worden uitsluitend aan de afzonderlijke deploy-job toegekend.
+    const globalPerm = wf.slice(wf.indexOf('permissions:'), wf.indexOf('concurrency:'));
+    expect(globalPerm).toMatch(/contents: read/);
+    expect(globalPerm).not.toMatch(/pages: write|id-token: write|contents: write/);
+    const deployJob = wf.slice(wf.indexOf('  deploy:'));
+    expect(deployJob).toMatch(/pages: write/);
+    expect(deployJob).toMatch(/id-token: write/);
   });
 
   it('voert tests, typecheck, build en build-controle uit vóór de deploy', () => {
@@ -64,14 +67,19 @@ describe('deploy-workflow (GitHub Pages)', () => {
     expect(wf).not.toMatch(/service_role|sb_secret|ghp_|github_pat_/);
   });
 
-  it('publiceert NIET automatisch: geen push-trigger, alleen handmatig starten', () => {
-    expect(wf).not.toMatch(/^\s*push:/m);
-    expect(wf).not.toMatch(/pull_request/);
-    expect(wf).toMatch(/workflow_dispatch:/);
+  it('test automatisch bij commits en pull requests naar main', () => {
+    expect(wf).toMatch(/on:[\s\S]*push:[\s\S]*branches:[\s\S]*- main/);
+    expect(wf).toMatch(/pull_request:[\s\S]*branches:[\s\S]*- main/);
+    expect(wf).toContain('workflow_dispatch:');
   });
 
-  it('deploy-stap draait alleen vanaf main, en een lopende deploy wordt nooit halverwege afgebroken', () => {
-    expect(wf).toMatch(/if: github\.ref == 'refs\/heads\/main'/);
+  it('publiceert alleen na geslaagde controles vanaf main', () => {
+    const deployJob = wf.slice(wf.indexOf('  deploy:'));
+    expect(deployJob).toMatch(/if: github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/);
+    expect(deployJob).toMatch(/needs: test-and-build/);
+  });
+
+  it('breekt een lopende workflow niet af door een nieuwere commit', () => {
     expect(wf).toMatch(/cancel-in-progress: false/);
   });
 });
