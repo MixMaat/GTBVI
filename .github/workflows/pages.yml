@@ -1,22 +1,34 @@
-name: Deploy GTB VI v2 naar GitHub Pages
+name: GTB VI - testen en publiceren
 
 on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: gtbvi-pages-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
+  test-and-build:
+    name: Tests, typecheck en productiebuild
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: read
+    env:
+      VITE_GTB_SUPABASE_URL: ${{ vars.VITE_GTB_SUPABASE_URL }}
+      VITE_GTB_SUPABASE_KEY: ${{ vars.VITE_GTB_SUPABASE_KEY }}
     steps:
-      - name: Code ophalen
+      - name: Broncode ophalen
         uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:
           persist-credentials: false
@@ -27,40 +39,43 @@ jobs:
           node-version: '24'
           cache: npm
 
-      # GitHub's browser uploader can omit dotfiles. Create this before tests and build.
       - name: GitHub Pages marker aanmaken
         run: mkdir -p public && touch public/.nojekyll
 
       - name: Dependencies installeren
         run: npm ci
 
-      - name: Automatische tests
+      - name: Volledige automatische testsuite
         run: npm test
 
-      - name: Typecontrole
+      - name: TypeScript controleren
         run: npm run typecheck
 
-      - name: Productiebuild
-        env:
-          VITE_GTB_SUPABASE_URL: ${{ vars.VITE_GTB_SUPABASE_URL }}
-          VITE_GTB_SUPABASE_KEY: ${{ vars.VITE_GTB_SUPABASE_KEY }}
+      - name: Productiebuild en buildvalidatie
         run: npm run build
 
-      - name: Controle build-uitvoer
+      - name: Build-uitvoer controleren
         run: node scripts/verify-dist.mjs
 
-      - name: Pages configureren
+      - name: GitHub Pages configureren
+        if: github.event_name != 'pull_request'
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b
 
       - name: Build uploaden
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
           path: dist
 
   deploy:
-    if: github.ref == 'refs/heads/main'
-    needs: build
+    name: Publiceren naar GitHub Pages
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test-and-build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
