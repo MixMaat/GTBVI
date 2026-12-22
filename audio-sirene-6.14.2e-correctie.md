@@ -1,25 +1,20 @@
-# GTBVI patch 6.14.2e – correctie sirenetest
+# GTBVI 6.14.2e – correctie sirenetest
 
 ## Aanleiding
 
-De GitHub-test `tests/audio/police-siren.test.ts` faalde op de controle van de Vluchten-sirene. De test verwachtte nog de oudere formule `.01 + .16 * s^1.5`, terwijl de actuele audio-engine bewust de versterkte Vluchten-formule `.035 + .22 * s^1.35` gebruikt.
+De GitHub-test verwachtte nog de oude chase-gainformule (`0.01 + 0.16 * s^1.5`).
+De actuele audio-engine gebruikt bewust de versterkte Vluchten-formule:
 
-## Wijzigingen
+`0.035 + 0.22 * s^1.35`
 
-- De testverwachting is bijgewerkt naar de actuele chase-gainformule.
-- De documentatiecommentaar bij `AudioEngine.frame()` is gelijkgetrokken met de implementatie.
-- De prioriteitsvolgorde blijft ongewijzigd: Vluchten (`chase`) vóór Free Ride (`police`) vóór ambient.
-- De audio-engine-berekening zelf is niet gewijzigd.
+Bij `chase = 0.8` levert deze formule circa `0.1977774` op. De Free Ride-prioriteit en de engine-implementatie zijn niet gewijzigd.
+
+## Wijziging
+
+Alleen `tests/audio/police-siren.test.ts` is aangepast: de chase-prioriteitstest verwacht nu de actuele Vluchten-formule. De Free Ride-testverwachtingen blijven ongewijzigd.
 
 ## Installatie
 
-Vervang in de repository:
+Vervang `tests/audio/police-siren.test.ts` in de repository door het bestand uit deze patch en commit naar `main`.
 
-- `src/services/audio/engine.ts`
-- `tests/audio/police-siren.test.ts`
-
-Commit beide bestanden naar `main`. GitHub Actions voert de volledige testsuite, typecheck en build uit.
-
-## Teststatus
-
-De patch is gebaseerd op de aangeleverde actuele repository. Lokale npm-installatie liep vast op een time-out; Vitest, typecheck en build zijn daarom niet lokaal uitgevoerd. Laat GitHub Actions de wijziging valideren.
+GitHub Actions voert de volledige testsuite, typecheck en build uit. Deze patch is niet lokaal uitgevoerd; de GitHub-run is de validatie.
