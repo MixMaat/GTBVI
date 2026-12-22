@@ -686,7 +686,8 @@ export function createApp(opts: AppOptions): App {
         // Stop is weggehaald: Afbreken doet hetzelfde (rit beëindigen, opslaan als afgebroken)
         routeView.plaatsKnoppen(['sprint8', 'ftp-test'].includes(module.meta.id) ? [abort] : [], ['sprint8', 'ftp-test'].includes(module.meta.id) ? [mute, next, radioEl] : [mute, next]);
         const navRij = el('div', 'rv-navknoppen');
-        navRij.append(pauseBtn);
+        // Sprint 8 heeft geen pauzeknop in het startmenu; Terug blijft via abort beschikbaar.
+        if (module.meta.id !== 'sprint8') navRij.append(pauseBtn);
         if (!['sprint8', 'ftp-test'].includes(module.meta.id)) navRij.append(abort);
         routeView.plaatsBedieningsrij(controls);
         if (module.meta.id === 'route-ride') routeView.el.querySelector('.rv-profile-wrap')?.append(radioEl);
@@ -1216,7 +1217,7 @@ export function createApp(opts: AppOptions): App {
         }
       }
       const vlucht = activeGame?.meta.id === 'vluchten';
-      audio.frame({ intensity: audioIntensity(), ambient: !vlucht, police: vlucht ? 0 : hudNumber('_polNear'), chase: vlucht && session.state === 'running' && hudNumber('_stars') > 0 ? Math.max(0.35, Math.min(1, hudNumber('_intensity'))) : 0, now: clock.now() / 1000 });
+      audio.frame({ intensity: audioIntensity(), ambient: !vlucht, police: vlucht ? 0 : hudNumber('_polNear'), chase: vlucht && session.state === 'running' ? (hudNumber('_polNear') > 0 ? Math.max(0.35, hudNumber('_polNear')) : 0) : 0, now: clock.now() / 1000 });
     }
     // Beleid-spellen: voltooiing meldt het spel via het interne kanaal _done (zoals de routemodule).
     if (beleidVoor(activeGame?.meta.id) && session.state === 'running') {

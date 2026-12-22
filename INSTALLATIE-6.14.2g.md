@@ -1,0 +1,1 @@
+Vervang src/app.ts en voeg docs/sprint8-menu-6.14.2g.md toe. Commit naar main na installatie van patch 6.14.2f.
