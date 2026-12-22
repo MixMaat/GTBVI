@@ -251,7 +251,7 @@ export function createApp(opts: AppOptions): App {
           sub: g.meta.id === 'vluchten' ? 'ONTKOM AAN DE POLITIE' : g.meta.id === 'sprint8' ? 'KORTE, KRACHTIGE SPRINT' : g.meta.id === 'ftp-test' ? 'TEST JE VERMOGEN' : 'FIETS JE VRIJ',
           // Free Ride is niet opgenomen in de productie-allowlist (main.ts), maar blijft
           // beschikbaar voor expliciete ontwikkel-/testinstanties. Het heeft geen multiplayerkeuze.
-          action: () => void (['vluchten', 'sprint8'].includes(g.meta.id) ? router.push(gameChoiceScreen(g), undefined) : openGame(g)),
+          action: () => void (['vluchten', 'sprint8', 'ftp-test'].includes(g.meta.id) ? router.push(gameChoiceScreen(g), undefined) : openGame(g)),
         })),
         { id: 'route', title: 'ROUTE RIJDEN', sub: 'EIGEN ROUTE · RIJD JE EIGEN GPX-ROUTE', action: () => void router.push(routeChoiceScreen, undefined) },
       ];
@@ -353,7 +353,7 @@ export function createApp(opts: AppOptions): App {
       multi.append(el('span', 'gtb-choice-placeholder', '1V1'), el('span', undefined, 'TEGEN ELKAAR'));
       multi.disabled = !['sprint8', 'vluchten'].includes(module.meta.id);
       multi.addEventListener('click', () => openLobby(module.meta.id));
-      multiWrap.append(multi, el('small', 'gtb-choice-help', 'Speel met twee trainers op verschillende locaties'), el('em', 'gtb-choice-soon', multi.disabled ? 'BINNENKORT BESCHIKBAAR' : 'LOKALE TESTLOBBY'));
+      multiWrap.append(multi, el('small', 'gtb-choice-help', 'Speel met twee trainers op verschillende locaties'), el('em', 'gtb-choice-soon', multi.disabled ? 'BINNENKORT BESCHIKBAAR' : 'ONLINE LOBBY · TEST'));
       page.append(soloWrap, multiWrap);
       const back = el('button', 'gtb-back', '← TERUG NAAR MENU');
       back.addEventListener('click', () => void router.pop()); page.append(back);
@@ -630,6 +630,7 @@ export function createApp(opts: AppOptions): App {
       for (const c of module.meta.controls ?? []) {
         const b = el('button', undefined, c.label);
         b.dataset.action = c.action;
+        if (module.meta.id === 'vluchten' && c.action === 'bekijk-resultaat') b.hidden = true;
         if (module.meta.id === 'vluchten' && (c.action === 'adrenaline' || c.action === 'rookbom')) {
           const img = el('img');
           img.src = c.action === 'adrenaline' ? new URL('./assets/sprites/powerup-adrenaline.webp', import.meta.url).href : new URL('./assets/sprites/powerup-smoke.webp', import.meta.url).href;
@@ -1215,7 +1216,7 @@ export function createApp(opts: AppOptions): App {
         }
       }
       const vlucht = activeGame?.meta.id === 'vluchten';
-      audio.frame({ intensity: audioIntensity(), ambient: !vlucht, police: vlucht ? 0 : hudNumber('_polNear'), chase: vlucht && session.state === 'running' ? hudNumber('_polNear') : 0, now: clock.now() / 1000 });
+      audio.frame({ intensity: audioIntensity(), ambient: !vlucht, police: vlucht ? 0 : hudNumber('_polNear'), chase: vlucht && session.state === 'running' && hudNumber('_stars') > 0 ? Math.max(0.35, Math.min(1, hudNumber('_intensity'))) : 0, now: clock.now() / 1000 });
     }
     // Beleid-spellen: voltooiing meldt het spel via het interne kanaal _done (zoals de routemodule).
     if (beleidVoor(activeGame?.meta.id) && session.state === 'running') {
@@ -1341,6 +1342,11 @@ export function createApp(opts: AppOptions): App {
       const screen = hudEl.closest('.screen');
       const chat = screen?.querySelector('.vlucht-chat');
       if (chat) chat.textContent = String(val('_bericht') ?? '');
+      const busted = val('_bustedReady') === 1;
+      screen?.classList.toggle('vluchten-busted', busted);
+      audio.setPaused(busted || session.state === 'paused');
+      const resultButton = screen?.querySelector<HTMLButtonElement>('[data-action="bekijk-resultaat"]');
+      if (resultButton) resultButton.hidden = !busted;
       for (const b of screen?.querySelectorAll<HTMLButtonElement>('.controls button') ?? []) {
         if (b.dataset.action === 'adrenaline' || b.dataset.action === 'rookbom') b.disabled = val('_powerReady') !== 1;
         if (b.dataset.action === 'gear-1') b.disabled = Number(val('_gear')) <= 1;
@@ -1359,6 +1365,10 @@ export function createApp(opts: AppOptions): App {
       const tile = el('div', 'tile');
       tile.append(el('span', 'lbl', f.key === '_energy' ? 'ENERGIE' : LABELS[f.key] ?? f.key.toUpperCase()));
       tile.append(el('b', undefined, `${f.value ?? '—'}${f.unit ? ' ' + f.unit : ''}`));
+      if (activeGame?.meta.id === 'vluchten' && f.key === 'gap') {
+        const trend = Number(hud.fields.find(x => x.key === '_gapTrend')?.value ?? 0);
+        tile.classList.add(trend > 0 ? 'gap-growing' : trend < 0 ? 'gap-shrinking' : 'gap-steady');
+      }
       hudEl.appendChild(tile);
     }
   }

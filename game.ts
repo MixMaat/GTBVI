@@ -1,150 +1,197 @@
-// FTP-test als zelfstandige v2-spelmodule (fase 2A). ERG-ramp zoals in v1.7.0.
-// Beleid (shell, SPEL_BELEID): geen pauze; achtergrond en verbindingsverlies breken af; geen opslag bij afbreken.
-// Resultaat alleen bij reason === 'finished' en een geldige voltooide ramp. Geen stopcommando in dispose():
-// het stopcommando komt via safeStop() bij lease-vrijgave.
 import type { ControlLeaseHandle, GameContext, GameInstance, GameMeta, GameModule, GameResult, HudModel, RenderContext, RideSample, StopReason } from '../../types/game';
-import { DUUR_S, RAMP_START_W, FTP_FACTOR, cadansStop, ftpUitStap, laatsteVoltooideStap, rampDoel, volgendeLaagTijd, wattPerKg } from './model';
+import { MOEILIJKHEID, VLUCHTEN_CONFIG, type Moeilijkheid, type VluchtenMode } from './config';
+import * as M from './model';
+import { tekenVluchten } from './render';
 
-interface Params { kg: number; ftp: number }
+interface Params { readonly mode: VluchtenMode; readonly moeilijkheid: Moeilijkheid; readonly ftp: number; readonly kg: number; readonly duur?: number }
 
 const meta: GameMeta = {
-  id: 'ftp-test',
-  title: 'FTP-test',
-  icon: '⚡',
-  description: 'ERG-ramp om je FTP te bepalen: 100 W, +20 W per minuut.',
+  id: 'vluchten',
+  title: 'Vluchten',
+  icon: '🚨',
+  description: 'Je hebt een winkel overvallen. Blijf uit handen van de politie!',
   category: 'training',
-  order: 2,
+  order: 4,
   kind: 'offline',
-  requires: { control: 'erg' },
-  controls: [],
+  requires: { control: 'sim', audio: ['music', 'effects', 'siren'] },
+  settings: {
+    schema: [
+      {key:'duur',label:'Speelduur',type:'choice',options:['5','10','15','20','Survival'],default:'10'},
+      { key: 'mode', label: 'Trainerstand', type: 'choice', options: ['SIM-modus', 'ERG-modus'], default: 'SIM-modus' },
+      { key: 'moeilijkheid', label: 'Moeilijkheid', type: 'choice', options: ['rustig', 'normaal', 'uitdagend'], default: 'normaal' },
+    ],
+  },
+  hud: { fields: ['time', 'distance', 'gap', 'stars', 'power', 'cadence', 'speed'] },
+  controls: [
+    {action:'gear-1',label:'▼ G'}, {action:'gear+1',label:'▲ G'},
+    { action: 'adrenaline', label: '🌬 ADRENALINE' },
+    { action: 'rookbom', label: '💨 ROOKBOM' },
+    { action: 'bekijk-resultaat', label: 'VERDER' },
+  ],
 };
 
-const mmss = (sec: number) => {
-  const s = Math.max(0, Math.floor(sec));
+const tijd = (seconds: number): string => {
+  const s = Math.max(0, Math.floor(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-const ftpTestModule: GameModule = {
+function parseParams(value: unknown): Params {
+  const p = (value ?? {}) as Record<string, unknown>;
+  const mode: VluchtenMode = p.mode === 'ERG-modus' || p.mode === 'erg' ? 'erg' : 'sim';
+  const moeilijkheid: Moeilijkheid = typeof p.moeilijkheid === 'string' && p.moeilijkheid in MOEILIJKHEID ? p.moeilijkheid as Moeilijkheid : 'normaal';
+  return {
+    mode,
+    duur: [5,10,15,20].includes(Number(p.duur)) ? Number(p.duur)*60 : 0,
+    moeilijkheid,
+    ftp: typeof p.ftp === 'number' && p.ftp >= 50 && p.ftp <= 600 ? p.ftp : 200,
+    kg: typeof p.kg === 'number' && p.kg >= 30 && p.kg <= 200 ? p.kg : 75,
+  };
+}
+
+const vluchtenModule: GameModule = {
   meta,
   create(ctx: GameContext): GameInstance {
-    let params: Params = { kg: 75, ftp: 200 };
-    let fase: 'idle' | 'lopend' | 'klaar' | 'gestopt' = 'idle';
+    let params = parseParams(undefined);
+    let status = M.nieuweStatus();
     let lease: ControlLeaseHandle | null = null;
-    let geenTrainer = false;
-    let eindBereikt = false;          // duur bereikt of cadansstop: de test is normaal voltooid
-    let t = 0;
-    let laag = 0;                     // cadansteller (s)
-    let verzondenDoel = -1;
-    let lastCad = 0;
-    let lastPower = 0;
-    let lastHr: number | null = null;
-    let lastSpeed = 0;                // alleen voor weergave
+    let phase: 'prepared' | 'running' | 'paused' | 'stopped' | 'disposed' = 'prepared';
     let startedAt = 0;
-    let sampleAcc = 0;
+    let sendTimer = -Infinity;
+    let lastTrainerValue = Number.NaN;
+    let sampleTimer = 0;
     let samples: RideSample[] = [];
+    let done = false;
+    let bustedAwaitingConfirm = false;
+
+    const sendTrainer = (force: boolean): void => {
+      if (!lease?.active || phase !== 'running') return;
+      if (!force && status.elapsed - sendTimer < VLUCHTEN_CONFIG.trainerCommandIntervalSeconds) return;
+      const target = M.trainerInstelling(status, params);
+      if (!force && Math.abs(target.value - lastTrainerValue) < 0.1) return;
+      sendTimer = status.elapsed;
+      lastTrainerValue = target.value;
+      if (target.mode === 'erg') lease.setTargetPower(target.value);
+      else lease.setSimulation(target.value);
+    };
 
     return {
-      prepare(p: unknown) {
-        const o = (p ?? {}) as Partial<Params>;
-        params = { kg: o.kg ?? 75, ftp: o.ftp ?? 200 };
-        fase = 'idle';
-      },
+      prepare(p: unknown) { params = parseParams(p); phase = 'prepared'; },
       start(startAt: number) {
+        status = M.nieuweStatus();
+        samples = []; sampleTimer = 0; sendTimer = -Infinity; lastTrainerValue = Number.NaN; done = false; bustedAwaitingConfirm = false;
         startedAt = startAt;
-        t = 0; laag = 0; verzondenDoel = -1; eindBereikt = false; sampleAcc = 0; samples = [];
-        lease = ctx.device.requestControl('erg');
+        lease = ctx.device.requestControl(params.mode);
         if (!lease) {
-          geenTrainer = true;
-          lease = null;
-          ctx.log('warn', 'FTP-test: geen trainerverbinding; de test start niet');
-          fase = 'klaar';
+          ctx.log('warn', 'Vluchten: geen trainerbesturing beschikbaar. Controleer de trainerverbinding.');
+          phase = 'running';
+          done = true;
+          status.message = 'Trainerbesturing niet beschikbaar. Controleer de verbinding.';
+          status.messageRemaining = 0;
           return;
         }
-        geenTrainer = false;
-        lease.setTargetPower(RAMP_START_W);
-        verzondenDoel = RAMP_START_W;
-        fase = 'lopend';
+        phase = 'running';
+        sendTrainer(true);
       },
       update(dt: number, frame) {
-        if (fase !== 'lopend' || !lease) return;
-        t += dt;
-        const cad = frame.cadence ?? 0;
-        lastCad = cad;
-        lastPower = frame.power ?? 0;
-        lastHr = frame.heartRate ?? null;
-        lastSpeed = frame.speed ?? 0;
-        laag = volgendeLaagTijd(laag, t, dt, cad);
-        const doel = rampDoel(t);
-        if (doel !== verzondenDoel) { lease.setTargetPower(doel); verzondenDoel = doel; }   // alleen bij wijziging
-        lease.touch();
-        sampleAcc += dt;
-        if (sampleAcc >= 1) {
-          sampleAcc = 0;
-          samples.push({ t: Math.round(t * 1000), power: frame.power, cadence: frame.cadence, speedKmh: frame.speed, heartRate: lastHr, gradePct: 0, distanceM: 0 });
+        if (phase !== 'running' || done || bustedAwaitingConfirm) return;
+        const result = M.stap(status, dt, { power: frame.power, cadence: frame.cadence, speedKmh: frame.speed }, params);
+        for (const event of result.events) {
+          if (event.kind === 'bericht') ctx.log('info', `[Vluchten] ${event.tekst}`);
+          if (event.kind === 'ster') ctx.log('info', `[Vluchten] ${event.sterren} ster(ren)`);
         }
-        if (t >= DUUR_S || cadansStop(laag)) eindBereikt = true;
+        if (result.done && status.fase === 'gepakt') bustedAwaitingConfirm = true;
+        else done = result.done;
+        lease?.touch();
+        sendTrainer(false);
+        sampleTimer += dt;
+        if (sampleTimer >= VLUCHTEN_CONFIG.sampleIntervalSeconds) {
+          sampleTimer %= VLUCHTEN_CONFIG.sampleIntervalSeconds;
+          samples.push({
+            t: Math.round(status.elapsed * 1000), power: frame.power, cadence: frame.cadence,
+            speedKmh: status.playerSpeedKmh, heartRate: null,
+            gradePct: M.trainerInstelling(status, params).mode === 'sim' ? M.trainerInstelling(status, params).value : 0,
+            distanceM: status.distanceM,
+          });
+        }
       },
-      render(rc: RenderContext) {
-        // Tekst volgt de laatst gezette vulkleur: vóór elke tekst zetten we de donkere tekstkleur
-        // met een nul-breed vlak (het tekencontract heeft geen aparte kleur voor tekst).
-        const tekstKleur = () => rc.rect(0, 0, 0, 0, '#1a0f2e');
-        rc.rect(0, 0, 360, 240, '#f3e9ff');
-        tekstKleur();
-        rc.text(geenTrainer ? 'Verbind eerst je trainer' : 'FTP-RAMP', 16, 32);
-        rc.text(`Doel ${rampDoel(t)} W`, 16, 70);
-        const bw = Math.min(328, (rampDoel(t) / 400) * 328);
-        rc.rect(16, 90, 328, 16, '#cfc2e6');
-        rc.rect(16, 90, bw, 16, '#ff2e97');
-        tekstKleur();
-        rc.text(`Laatste stap: ${laatsteVoltooideStap(t)} W`, 16, 130);
-      },
+      render(rc: RenderContext) { tekenVluchten(rc, status); },
       hud(): HudModel {
         return { fields: [
-          { key: 'time', value: mmss(t) },
-          { key: 'doel', value: rampDoel(t), unit: 'W' },
-          { key: 'power', value: Math.round(lastPower), unit: 'W' },
-          { key: 'cadence', value: Math.round(lastCad), unit: 'rpm' },
-          { key: 'laatste', value: laatsteVoltooideStap(t), unit: 'W' },
-          { key: 'hr', value: lastHr, unit: 'bpm' },
-          { key: 'speed', value: lastSpeed, unit: 'km/u' },
-          { key: 'verstreken', value: Math.round(t) },
-          { key: 'resterend', value: Math.max(0, Math.round(DUUR_S - t)) },
-          { key: '_done', value: eindBereikt ? 1 : 0 },     // de shell rondt af met reason 'finished'
+          { key: 'time', value: tijd(status.elapsed) },
+          { key: 'distance', value: (status.distanceM / 1000).toFixed(2), unit: 'km' },
+          { key: 'gap', value: Math.round(status.gapM), unit: 'm' },
+          { key: '_gapTrend', value: status.gapTrend },
+          { key: '_bustedReady', value: bustedAwaitingConfirm ? 1 : 0 },
+          { key: 'stars', value: status.stars, unit: '/ 6' },
+          { key: 'power', value: Math.round(status.power), unit: 'W' },
+          { key: 'cadence', value: Math.round(status.cadence), unit: 'rpm' },
+          { key: 'speed', value: status.playerSpeedKmh.toFixed(1), unit: 'km/u' },
+          {key:'_gear',value:params.mode==='sim'?status.gear:'ERG'},
+          {key:'politie energie',value:Math.round(status.policeEnergy),unit:'%'},
+          {key:'afkoeling',value:Math.ceil(status.cooldown),unit:'s'},
+          { key: '_energy', value: Math.round(status.energy), unit: '%' },
+          { key: '_bericht', value: status.message },
+          { key: '_polNear', value: M.achtervolgingsIntensiteit(status) },
+          { key: '_stars', value: status.stars },
+          { key: '_intensity', value: Math.min(1, 0.2 + status.power / Math.max(1, params.ftp) * 0.45 + status.policeNear * 0.35) },
+          {key:'_powerReady',value:status.fase==='achtervolging' && status.energy>=50 && status.cooldown===0 && !status.activeEffects.some(e=>e.id==='adrenaline'||e.id==='rookbom')?1:0},
+          { key: '_effectSerial', value: status.effectSerial },
+          { key: '_effectName', value: status.lastEffect },
+          { key: '_done', value: done ? 1 : 0 },
         ] };
       },
-      handle() {},
-      pause() {},    // geen pauze in de FTP-test (shell-beleid)
-      resume() {},
+      handle(action: string) {
+        if (action === 'bekijk-resultaat' && phase === 'running' && bustedAwaitingConfirm) { done = true; bustedAwaitingConfirm = false; return; }
+        if (phase !== 'running' || bustedAwaitingConfirm) return;
+        if (action === 'gear-1' || action === 'gear+1') { if(params.mode==='sim') status.gear=Math.max(1,Math.min(24,status.gear+(action==='gear+1'?1:-1))); return; }
+        if (action === 'adrenaline') {
+          if (!M.activeerHulpmiddel(status, 'adrenaline')) ctx.log('info', 'Adrenaline niet beschikbaar: onvoldoende energie of een ander hulpmiddel is actief.');
+          else ctx.log('info', 'Adrenaline geactiveerd.');
+        } else if (action === 'rookbom') {
+          if (!M.activeerHulpmiddel(status, 'rookbom')) ctx.log('info', 'Rookbom niet beschikbaar: onvoldoende energie of een ander hulpmiddel is actief.');
+          else ctx.log('info', 'Rookbom geactiveerd.');
+        }
+      },
+      pause() { if (phase === 'running') phase = 'paused'; },
+      resume() {
+        if (phase !== 'paused') return;
+        lease = lease?.active ? lease : ctx.device.requestControl(params.mode);
+        if (!lease) {
+          ctx.log('warn', 'Vluchten kan niet hervatten: trainerbesturing niet beschikbaar.');
+          done = true; phase = 'running'; status.message = 'Trainerbesturing niet beschikbaar.';
+          return;
+        }
+        phase = 'running'; sendTrainer(true);
+      },
       stop(reason: StopReason): GameResult | null {
-        fase = 'gestopt';
-        // Alleen een normaal voltooide test levert een resultaat op. Afbreken en verlies: nooit.
-        if (reason !== 'finished' || geenTrainer || !eindBereikt) return null;
-        const stap = laatsteVoltooideStap(t);
-        const ftp = ftpUitStap(stap);
-        if (ftp === null) return null;
+        phase = 'stopped';
+        if (reason !== 'finished' || !done || (status.fase !== 'gepakt' && status.fase !== 'ontsnapt')) return null;
         return {
-          gameId: 'ftp-test',
-          startedAt,
-          durationS: t,
+          gameId: 'vluchten', startedAt, durationS: status.elapsed,
           metrics: [
-            { name: 'FTP', value: ftp, unit: 'W' },
-            { name: 'laatste stap', value: stap, unit: 'W' },
-            { name: 'vorige FTP', value: params.ftp, unit: 'W' },
-            { name: 'verschil', value: ftp - params.ftp, unit: 'W' },
-            { name: 'W/kg', value: wattPerKg(ftp, params.kg), unit: 'W/kg' },
-            { name: 'methode: ERG-RAMP', value: Math.round(FTP_FACTOR * 100), unit: '% van stap' },
+            { name: 'uitkomst', value: 1, unit: status.fase === 'ontsnapt' ? 'ESCAPED' : 'BUSTED' },
+            { name: 'afstand', value: status.distanceM / 1000, unit: 'km' },
+            { name: 'voorsprong', value: status.gapM, unit: 'm' },
+            { name: 'sterren', value: status.maxStars, unit: 'maximaal' },
+            { name: 'score', value: Math.round(status.score), unit: 'pt' },
+            { name: 'maximaal vermogen', value: status.maxPower, unit: 'W' },
+            { name: 'spelvariant', value: params.duur ?? 0, unit: params.duur ? `${params.duur/60} min` : 'Survival' },
+            { name: 'moeilijkheid', value: 0, unit: params.moeilijkheid },
+            { name: 'gemiddeld vermogen', value: status.powerSum / Math.max(status.elapsed, 0.001), unit: 'W' },
+            { name: 'gemiddelde cadans', value: status.cadenceSum / Math.max(status.elapsed, 0.001), unit: 'rpm' },
+            { name: 'power-ups ingezet', value: status.usedPowerUps, unit: '' },
+            { name: 'sterren kwijtgeraakt', value: status.starsLost, unit: '' },
+            { name: 'resterende energie', value: status.energy, unit: '%' },
           ],
           samples,
         };
       },
       dispose() {
-        // Lease vrijgeven; het stopcommando komt via safeStop() bij lease-vrijgave. Geen extra commando hier.
-        lease?.release();
-        lease = null;
-        fase = 'gestopt';
+        if (phase === 'disposed') return;
+        lease?.release(); lease = null; phase = 'disposed';
       },
     };
   },
 };
 
-export default ftpTestModule;
+export default vluchtenModule;

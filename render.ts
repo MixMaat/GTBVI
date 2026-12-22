@@ -17,22 +17,25 @@ function tekenSter(rc: RenderContext, cx: number, cy: number, r: number, color: 
   rc.polygon?.(pts, color);
 }
 
-function tekenWinkelIntro(rc: RenderContext, elapsed: number): void {
-  // Intro boven de weg: compacte schaal en beweging naar rechts, met de wereld mee.
-  // 3 s leesbare openingsscène, daarna 3,5 s rustig uit beeld.
-  const slide = elapsed <= 3 ? 0 : Math.min(1, (elapsed - 3) / 3.5);
-  const x = slide * 900;
+function tekenWinkelIntro(rc: RenderContext, elapsed: number, distanceM: number): void {
+  // De winkel staat al tijdens de startcountdown in beeld. Tijdens de rit
+  // schuiven alle intro-objecten met de wereld mee naar rechts; omstanders
+  // krijgen een iets andere parallaxfactor voor diepte.
+  const departure = Math.max(0, Math.min(1, (elapsed - 3) / 3.5));
+  const roadMotion = Math.min(120, distanceM * 1.8);
+  const x = departure * 900 + roadMotion;
   const sprite = rc.sprite;
   if (!sprite) return;
-  sprite('shopBuilding', 360 + x, 246, 145);
-  sprite('shopWoman', 145 + x, 246, 66);
-  sprite('shopkeeper', 285 + x, 246, 76, true);
-  sprite('shopWitness', 465 + x, 246, 72);
-  sprite('shopCaller', 590 + x, 246, 70);
-  sprite('shopLoot', 350 + x, 246, 34);
+  // Winkel op de achtergrond/bovenste rand van de weg, personen kleiner op de stoep.
+  sprite('shopBuilding', 360 + x * .92, 250, 92);
+  sprite('shopWoman', 145 + x * 1.04, 250, 39);
+  sprite('shopkeeper', 285 + x * 1.04, 250, 43, true);
+  sprite('shopWitness', 465 + x * 1.04, 250, 40);
+  sprite('shopCaller', 590 + x * 1.04, 250, 39);
+  sprite('shopLoot', 350 + x, 250, 20);
   if (elapsed < 3) {
     rc.rect(0, 0, 720, 42, 'rgba(8,3,22,.58)');
-    rc.text('OVERVAL GEMELD • POLITIE ONDERWEG', 150, 29, 17);
+    rc.text('OVERVAL GEMELD  •  POLITIE ONDERWEG', 150, 29, 17);
   }
 }
 
@@ -61,7 +64,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   }
 
   // Winkelintro wordt boven de gewone omgeving getekend en schuift als één geheel weg.
-  if (intro) tekenWinkelIntro(rc, s.elapsed);
+  if (intro) tekenWinkelIntro(rc, s.elapsed, s.distanceM);
 
   const gy = 320, px = 216;
   const icon = (value: string, x: number, y: number, size: number): void => {
@@ -79,10 +82,11 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   const stars = Math.max(0, Math.min(6, s.stars));
   if (stars >= 1) units.push({ kind: 'bike', x: anchor + 54, bottom: 354, h: 78, phase: 0 });
   if (stars >= 2) units.push({ kind: 'bike', x: anchor + 83, bottom: 344, h: 76, phase: 1.4 });
-  if (stars >= 3) units.push({ kind: 'car', x: anchor + 18, bottom: 365, h: 82, phase: 2.2 });
-  if (stars >= 4) units.push({ kind: 'car', x: anchor + 105, bottom: 359, h: 88, phase: 3.1 });
-  if (stars >= 6) units.push({ kind: 'car', x: anchor - 10, bottom: 367, h: 94, phase: 4.2, front: true });
-  units.sort((a, b) => Number(a.front) - Number(b.front) || a.bottom - b.bottom);
+  if (stars >= 3) units.push({ kind: 'car', x: anchor + 135, bottom: 365, h: 82, phase: 2.2 });
+  if (stars >= 4) units.push({ kind: 'car', x: anchor + 205, bottom: 359, h: 88, phase: 3.1 });
+  if (stars >= 6) units.push({ kind: 'car', x: anchor + 270, bottom: 369, h: 96, phase: 4.2, front: true });
+  // Fietsers eerst, daarna auto's; de derde auto wordt als laatste getekend en ligt vooraan.
+  units.sort((a, b) => (a.kind === b.kind ? Number(a.front) - Number(b.front) || a.bottom - b.bottom : a.kind === 'bike' ? -1 : 1));
   for (const unit of units) {
     const drift = Math.sin(s.elapsed * 1.35 + unit.phase) * 5;
     const bob = Math.sin(s.elapsed * 2.1 + unit.phase) * 2.5;
@@ -108,7 +112,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   }
   if (stars >= 5) {
     const heliX = Math.min(590, anchor + 130 + Math.sin(s.elapsed * .55) * 7);
-    const heliY = 143 + Math.sin(s.elapsed * 1.1) * 4;
+    const heliY = 128 + Math.sin(s.elapsed * 1.1) * 4;
     const target = px + Math.sin(s.elapsed * 1.2) * 25;
     for (let j = 0; j < 5; j++) {
       const spread = 38 - j * 5;
@@ -134,8 +138,8 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
     const pulse = .65 + .35 * Math.sin(s.elapsed * 9);
     for (let i = 0; i < 18; i++) {
       const a = Math.min(.58, druk * pulse * .42 * (1 - i / 18));
-      rc.rect(i * 3, 0, 3, H, `rgba(255,0,65,${a})`);
-      rc.rect(W - (i + 1) * 3, 0, 3, H, `rgba(0,110,255,${a})`);
+      rc.rect(i * 4, 0, 4, H, `rgba(255,0,65,${Math.min(.88, a * 1.8)})`);
+      rc.rect(W - (i + 1) * 4, 0, 4, H, `rgba(0,110,255,${Math.min(.88, a * 1.8)})`);
     }
   }
   s.activeEffects.forEach((e, i) => {
@@ -148,8 +152,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
     // naar grijstinten; de speler bevestigt daarna zelf het resultaat.
     rc.rect(0, 0, W, H, 'rgba(110,110,120,.72)');
     rc.rect(0, 0, W, H, 'rgba(5,5,12,.28)');
-    txt('BUSTED!', 205, 218);
-    txt('JE BENT AANGEHOUDEN', 210, 252);
+    rc.text('BUSTED!', 275, 232, 38);
   } else if (s.fase === 'ontsnapt') {
     rc.rect(0, 0, W, H, 'rgba(5,20,35,.72)');
     txt('ESCAPED!', 235, 210);
