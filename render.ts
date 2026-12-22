@@ -1,82 +1,114 @@
 import type { RenderContext } from '../../types/game';
-import type { VluchtenStatus } from './model';
+import { achtervolgingsIntensiteit, type VluchtenStatus } from './model';
 
-const STAD = Array.from({ length: 22 }, (_, i) => ({
-  x: (i * 47 + 13) % 360,
-  breedte: 18 + ((i * 17) % 30),
-  hoogte: 28 + ((i * 29) % 88),
-  kleur: ['#170d2c', '#211039', '#29123b', '#15152f'][i % 4]!,
+// Neonstad in de oorspronkelijke Wanted Ride-kleurstelling. Alle posities zijn in 720x440-eenheden.
+const STAD = Array.from({ length: 34 }, (_, i) => ({
+  x: (i * 83 + 17) % 720,
+  w: 24 + ((i * 19) % 42),
+  h: 48 + ((i * 31) % 130),
 }));
 
 export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
-  const tekst = (value: string, x: number, y: number): void => { rc.rect(0, 0, 0, 0, '#ffffff'); rc.text(value, x, y); };
-  const w = 360, h = 240, horizon = 105;
-  rc.gradientRect?.(0, 0, w, horizon, [[0, '#09051c'], [0.55, '#42104f'], [1, '#e34b83']]);
-  rc.rect(0, horizon, w, h - horizon, '#100b20');
-  rc.circle(285, 58, 25, '#ffb45c');
+  const W = 720, H = 440, horizon = 190;
+  const txt = (v: string, x: number, y: number): void => {
+    rc.text(v, x, y, 22);
+  };
+  const enhanced = rc.scenery?.(W,H,248,368,s.distanceM*5) ?? false;
+  if (!enhanced) {
+  rc.gradientRect?.(0, 0, W, horizon, [[0, '#090018'], [.48, '#401052'], [.78, '#d52a86'], [1, '#ff8a3d']]);
+  rc.rect(0, horizon, W, H - horizon, '#090516');
+  rc.circle(560, 145, 62, '#ff9c49');
+  rc.circle(560, 145, 76, 'rgba(255,76,151,.14)');
 
+  // Stadssilhouet met neonramen.
   for (const b of STAD) {
-    const x = (b.x - (s.distanceM * 0.7) % 360 + 360) % 360;
-    rc.rect(x, horizon - b.hoogte, b.breedte, b.hoogte, b.kleur);
-    rc.rect(x + 4, horizon - b.hoogte + 10, 3, 5, '#ffb44d');
-    rc.rect(x + 11, horizon - b.hoogte + 22, 3, 5, '#00d9ee');
+    const x = (b.x + (s.distanceM * 1.8) % W) % W;
+    rc.rect(x, horizon - b.h, b.w, b.h, '#100b27');
+    rc.rect(x + 5, horizon - b.h + 13, 4, 7, '#00dff5');
+    rc.rect(x + 15, horizon - b.h + 30, 4, 7, '#ff4ca5');
+    rc.rect(x + 5, horizon - b.h + 49, 4, 7, '#ffcf65');
   }
+  // Zijaanzicht: alle wegmarkeringen schuiven horizontaal, zoals de iconen.
 
-  rc.polygon?.([[145, horizon], [215, horizon], [360, h], [0, h]], '#242032');
-  rc.line?.(180, horizon + 3, 180, h, '#f5d46b', 2);
-  const roadOffset = (s.distanceM * 2.4) % 34;
-  for (let y = horizon + 12 - roadOffset; y < h; y += 34) {
-    const scale = (y - horizon) / (h - horizon);
-    rc.rect(177 - scale * 2, y, 4 + scale * 4, 9 + scale * 8, '#d8d1c5');
+  rc.rect(0, 248, W, 120, '#171126');
+  rc.line?.(0, 248, W, 248, '#ff2e97', 3);
+  rc.line?.(0, 368, W, 368, '#00eaff', 3);
+  const offset = (s.distanceM * 5) % 100;
+  for (let x = -100 + offset; x < W; x += 100) rc.rect(x, 308, 48, 3, '#ffe6ad');
   }
-
-  // Wegversperring vóór de fietser.
+  const gy = 320, px = 216;
+  const icon = (value: string, x: number, y: number, size: number): void => {
+    if (rc.emoji) rc.emoji(value, x, y, size); else rc.text(value, x, y);
+  };
+  // De standaard fiets- en auto-emoji kijken naar links, zoals in Wanted Ride.
+  const druk = achtervolgingsIntensiteit(s);
+  const policeX = px + 72 + Math.min(290, Math.max(0, s.gapM) * 1.1);
+  const units = ['🚲', '🚓', '🚓', '🚁', '🛡️', '🚓'];
+  for (let i = Math.min(s.stars, 6) - 1; i >= 0; i--) {
+    const x = policeX + i * 58;
+    if (i === 3) {
+      const target = px + Math.sin(s.elapsed * 2.2) * 55;
+      for (let j = 0; j < 5; j++) {
+        const spread = 48 - j * 7 + druk * 12;
+        const alpha = .025 + druk * .045;
+        rc.polygon?.([[480, 180], [target - spread, 350], [target + spread, 350]], `rgba(255,240,180,${alpha})`);
+      }
+      if (!rc.sprite?.('helicopter', 480, 190, 86, true)) icon(units[i]!, 480, 160, 62);
+    } else if (x < W + 30) {
+      const id = i === 0 ? 'police' : i === 4 ? null : 'car';
+      if (!id || !rc.sprite?.(id, x, gy + 30, id === 'car' ? 42 : 76, true)) icon(units[i]!, x, gy, 60);
+      if (id) {
+        // Om-en-om rood/blauw, sneller en helderder naarmate de achtervolging
+        // intenser wordt. De fase is per voertuig verschoven zodat de hele rij
+        // politieauto's niet als één blok knippert.
+        const phase = Math.floor(s.elapsed * (2.5 + druk * 9) + i * 1.7) % 2;
+        const lx = x + (id === 'police' ? -20 : phase ? 5 : -5);
+        const ly = gy + 30 - (id === 'car' ? 39 : 52);
+        const blue = phase === 0;
+        const glow = id === 'police' ? 0.10 + druk * 0.34 : 0.05 + druk * 0.16;
+        const radius = id === 'police' ? 3 + druk * 5 : 3;
+        for (let r = radius * 5; r >= radius; r -= radius) rc.circle(lx, ly, r, blue ? `rgba(0,125,255,${glow / 3})` : `rgba(255,25,65,${glow / 3})`);
+        rc.circle(lx, ly, radius, blue ? '#a5eaff' : '#ffb1b1');
+      }
+    }
+  }
   if (s.roadblockRemaining > 0) {
-    rc.rect(22, 158, 72, 8, '#f4f0e8');
-    rc.rect(28, 148, 12, 20, '#ed3c52');
-    rc.rect(49, 148, 12, 20, '#ed3c52');
-    rc.rect(70, 148, 12, 20, '#ed3c52');
-    rc.emoji?.('🚧', 58, 139, 34);
+    if (!rc.sprite?.('roadblock', 105, gy + 30, 65)) icon('🚧', 105, gy, 65);
+    if (Math.floor(s.elapsed * 4) % 2) icon('⚠️', 105, gy - 55, 30);
   }
 
-  // Politie-inzet groeit met het sterrenniveau.
-  if (s.stars >= 1) rc.emoji?.('🚴', 290 - s.gapM * 0.45, 184, 28);
-  if (s.stars >= 2) rc.emoji?.('🚓', 305 - s.gapM * 0.55, 202, 34);
-  if (s.stars >= 3) rc.emoji?.('🚓', 330 - s.gapM * 0.55, 174, 28);
-  if (s.stars >= 4) rc.emoji?.('🚁', 250 - s.gapM * 0.25, 52, 34);
-  if (s.stars >= 5) rc.emoji?.('🚔', 340 - s.gapM * 0.45, 211, 32);
-  if (s.stars >= 6) rc.emoji?.('🚨', 315 - s.gapM * 0.4, 130, 28);
-
+  // Rookwolk achter de vluchter.
   if (s.smokeRemaining > 0) {
-    for (let i = 0; i < 7; i++) rc.circle(190 + i * 12, 166 - (i % 3) * 13, 13 + (i % 3) * 4, i % 2 ? '#777783' : '#aaaab0');
+    for (let i = 0; i < 9; i++) rc.circle(245 + (i * 17 + s.elapsed * 24) % 160, 332 - (i % 3) * 15 - Math.sin(s.elapsed*3+i)*12, 17 + (i % 3) * 5, i % 2 ? '#777184' : '#a9a0b7');
   }
+  // Windstrepen en speler.
+  if (s.activeEffects.some((e) => e.id === 'adrenaline')) {
+    for (let i = 0; i < 9; i++) rc.line?.(240+(s.elapsed*160+i*37)%120, 235 + i * 17, 360 + (s.elapsed*160+i*37)%120, 235 + i * 17, '#ffe066', 3);
+  }
+  if (s.activeEffects.some(e=>e.id==='adrenaline')) {
+    rc.line?.(195,275,225,250,'#fff5a0',5); rc.line?.(225,250,211,284,'#fff5a0',5); rc.line?.(211,284,245,268,'#fff5a0',5);
+  }
+  // De vluchter staat op de voorgrond, groot genoeg om ook op mobiel direct zichtbaar te zijn.
+  if (!rc.sprite?.('fugitive', px, gy + 30, 82, true)) icon('🚴', px, gy, 76);
 
-  rc.emoji?.('🚴', 112, 190, 43);
-  if (s.activeEffects.some((e) => e.id === 'windvoordeel')) {
-    for (let i = 0; i < 4; i++) rc.line?.(40 - i * 9, 176 + i * 9, 75 - i * 7, 176 + i * 9, '#53e6ff', 2);
+  if (druk > 0) {
+    const pulse = .65 + .35 * Math.sin(s.elapsed * 9);
+    for (let i = 0; i < 12; i++) {
+      const a = druk * pulse * .13 * (1-i/12);
+      const red = `rgba(255,0,65,${a})`, blue = `rgba(0,110,255,${a})`;
+      rc.rect(i*4,0,4,H,red); rc.rect(W-(i+1)*4,0,4,H,blue);
+      rc.rect(0,i*3,W/2,3,red); rc.rect(W/2,i*3,W/2,3,blue);
+      rc.rect(0,H-(i+1)*3,W/2,3,blue); rc.rect(W/2,H-(i+1)*3,W/2,3,red);
+    }
   }
-  if (s.activeEffects.some((e) => e.id === 'sirene')) {
-    rc.circle(300, 198, 17, '#e93c60');
-    rc.circle(310, 198, 17, '#327bff');
-  }
-
-  // Afstandsbalk en sterren.
-  tekst(`ENERGIE ${Math.round(s.energy)}%`, 255, 39);
-  rc.rect(255, 45, 91, 7, '#30243f');
-  rc.rect(255, 45, 91 * Math.max(0, Math.min(1, s.energy / 100)), 7, s.energy < 25 ? '#ff405d' : '#52e6a3');
-  rc.rect(14, 14, 332, 9, '#30243f');
-  rc.rect(14, 14, 332 * Math.max(0, Math.min(1, s.gapM / 140)), 9, s.gapM < 30 ? '#ff3b55' : '#31d5ee');
-  tekst('POLITIE', 14, 39);
-  tekst('★'.repeat(s.stars) + '☆'.repeat(6 - s.stars), 14, 57);
-  tekst(`${Math.round(s.gapM)} m voorsprong`, 14, 77);
-
-  if (s.messageRemaining > 0 || s.fase === 'gepakt') {
-    rc.rect(18, 211, 324, 22, '#171126');
-    tekst(s.message.slice(0, 48), 25, 226);
-  }
-  if (s.fase === 'gepakt') {
-    rc.rect(0, 0, w, h, '#450d22');
-    tekst('BUSTED', 125, 120);
-    tekst('JE BENT AANGEHOUDEN', 92, 145);
+  s.activeEffects.forEach((e,i)=>{
+    const id = e.id === 'rookbom' ? 'smoke' : e.id === 'sirene' ? 'siren' : e.id === 'wegversperring' ? 'roadblock' : 'adrenaline';
+    rc.sprite?.(id, 20, 214+i*28, 24);
+    rc.text(`${e.id.toUpperCase()} ${Math.ceil(e.resterend)}s`,38,208+i*28,20);
+  });
+  if (s.fase === 'gepakt' || s.fase === 'ontsnapt') {
+    rc.rect(0, 0, W, H, 'rgba(55,0,30,.76)');
+    txt(s.fase==='ontsnapt'?'ESCAPED!':'BUSTED!', 250, 210);
+    txt('DE ACHTERVOLGING IS VOORBIJ', 205, 244);
   }
 }

@@ -111,3 +111,25 @@ describe('Vluchten-afstand en sterrentiming', () => {
     expect(s.starProgress).toBeCloseTo(0, 5);
   });
 });
+
+describe('Vluchten-feedback en contextmeldingen', () => {
+  it('geeft een melding die past bij een zeer kleine voorsprong', () => {
+    const s = nieuweStatus();
+    s.fase = 'achtervolging';
+    s.chaseElapsed = 18;
+    s.nextChatterAt = 18;
+    s.gapM = 20;
+    const result = stap(s, 0.5, { power: 150, cadence: 90, speedKmh: 25 }, settings);
+    expect(result.events).toContainEqual({ kind: 'bericht', tekst: 'Eenheid 912: ik zit direct achter je! We komen eraan!' });
+  });
+
+  it('geeft een melding wanneer de vluchter een grote voorsprong heeft', () => {
+    const s = nieuweStatus();
+    s.fase = 'achtervolging';
+    s.chaseElapsed = 18;
+    s.nextChatterAt = 18;
+    s.gapM = 200;
+    const result = stap(s, 0.5, { power: 150, cadence: 90, speedKmh: 25 }, settings);
+    expect(result.events).toContainEqual({ kind: 'bericht', tekst: 'Politiecentrale: de verdachte heeft voorlopig afstand genomen. Eenheden blijven zoeken.' });
+  });
+});

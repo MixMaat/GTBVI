@@ -186,10 +186,15 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   // Korte, contextgevoelige meldingen zoals in de oorspronkelijke Wanted Ride-versie.
   // Vast ritme en vaste keuzes: geen willekeurige spam en goed reproduceerbaar in tests.
   if (status.chaseElapsed >= status.nextChatterAt) {
-    let tekst = 'Politiecentrale: blijf de verdachte volgen. Eenheden houden de route vrij.';
-    if (status.policeNear > 0.62) tekst = 'Eenheid 912: ik zit vlak achter je! Je komt er niet zomaar vanaf.';
-    else if (status.stars >= 4) tekst = 'Politiecentrale: helikopter is boven het gebied. Zoeklicht wordt ingeschakeld.';
-    else if (status.cadence < 70) tekst = 'Politiecentrale: verdachte vertraagt. Eenheid 912, maak snelheid!';
+    // Kies meldingen op basis van de actuele afstand en situatie, niet alleen
+    // op een eerder frame opgeslagen nabijheidswaarde.
+    const gap = Math.max(0, status.gapM);
+    let tekst = 'Politiecentrale: eenheden volgen de route. Blijf de verdachte in beeld houden.';
+    if (gap <= 25) tekst = 'Eenheid 912: ik zit direct achter je! We komen eraan!';
+    else if (gap <= 55) tekst = 'Eenheid 912: de afstand wordt klein. Je kunt ons bijna horen!';
+    else if (gap >= 180) tekst = 'Politiecentrale: de verdachte heeft voorlopig afstand genomen. Eenheden blijven zoeken.';
+    else if (status.stars >= 4) tekst = 'Politiecentrale: meerdere eenheden zijn ingezet. De helikopter houdt de omgeving in beeld.';
+    else if (status.cadence < 70 || status.playerSpeedKmh < 12) tekst = 'Politiecentrale: verdachte vertraagt. Eenheid 912, probeer de afstand te verkleinen!';
     else if (status.cadence >= 85 && status.cadence <= 105) tekst = 'Je begeleider: goed ritme. Houd die cadans vast en blijf uit hun handen.';
     else if (status.power > settings.ftp * 0.9) tekst = 'Politiecentrale: verdachte levert veel vermogen. Extra eenheid wordt opgeroepen.';
     status.message = tekst;
@@ -278,5 +283,10 @@ export function trainerInstelling(status: VluchtenStatus, settings: Instellingen
 /** Gedeelde audiovisuele intensiteit, uitsluitend tijdens de achtervolging. */
 export function achtervolgingsIntensiteit(s: VluchtenStatus): number {
   if (s.fase !== "achtervolging") return 0;
-  return Math.min(1, .12 + .48 * Math.max(0, Math.min(1, s.policeNear)) + .30 * Math.max(0, Math.min(1, s.stars / 6)) + (s.activeEffects.some(e => e.id === "sirene") ? .10 : 0));
+  const proximity = Math.max(0, Math.min(1, s.policeNear));
+  const deployment = Math.max(0, Math.min(1, s.stars / 6));
+  const sirenActive = s.activeEffects.some(e => e.id === 'sirene');
+  // Nabijheid weegt het zwaarst; meer sterren maken de achtervolging hoorbaar
+  // drukker. De sirene-aanzet versterkt tijdelijk het bestaande geluidsbeeld.
+  return Math.min(1, .06 + .58 * proximity + .28 * deployment + (sirenActive ? .08 : 0));
 }
