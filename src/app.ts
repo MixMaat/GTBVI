@@ -687,6 +687,11 @@ export function createApp(opts: AppOptions): App {
         routeView.plaatsKnoppen(['sprint8', 'ftp-test'].includes(module.meta.id) ? [abort] : [], ['sprint8', 'ftp-test'].includes(module.meta.id) ? [mute, next, radioEl] : [mute, next]);
         const navRij = el('div', 'rv-navknoppen');
         navRij.append(pauseBtn);
+        if (module.meta.id === 'sprint8') {
+          const terug = el('button', 's8-terug', '← Terug');
+          terug.addEventListener('click', () => void askAbort());
+          navRij.append(terug);
+        }
         if (!['sprint8', 'ftp-test'].includes(module.meta.id)) navRij.append(abort);
         routeView.plaatsBedieningsrij(controls);
         if (module.meta.id === 'route-ride') routeView.el.querySelector('.rv-profile-wrap')?.append(radioEl);

@@ -328,7 +328,7 @@ html, body { margin: 0; height: 100%; background: #0b0218; color: #fff; font-fam
 .s8-race { min-width: 0; }
 
 /* Sprint 8: vóór de start geen Afbreken in de navigatie (alleen Terug) */
-.sprint8-view[data-start="1"] + .rv-navknoppen > button:last-child { display: none !important; }
+
 /* Sprint 8: neon-rasterbodem onderaan (v1 .bg-start) */
 [data-spel="sprint8"] { position: relative; }
 [data-spel="sprint8"]::after {
@@ -1107,7 +1107,10 @@ button { -webkit-tap-highlight-color: transparent; }
 @keyframes s8-dollar { 15% { opacity:1; } 100% { transform:translateY(-110px) rotate(30deg); opacity:0; } }
 @media (prefers-reduced-motion:reduce) { .s8-biljet { animation:none; } }
 .screen.game[data-spel="sprint8"] .s8-msg, .screen.game[data-spel="sprint8"] .s8-subregel { right:52%; left:1%; }
-.sprint8-view[data-start="1"] + .rv-navknoppen > button:first-child { display:block !important; }
+/* Sprint 8: alleen Terug in het startmenu; Afbreken blijft in het racescherm. */
+.sprint8-view + .rv-navknoppen > .pause-toggle { display: none !important; }
+.sprint8-view:not([data-start="1"]) + .rv-navknoppen { display: none !important; }
+.sprint8-view[data-start="1"] + .rv-navknoppen > .s8-terug { display: block; }
 
 .screen.game[data-spel="vluchten"] button {font:800 12px Orbitron, sans-serif;color:#00f0ff;background:#080014;border:1px solid #00f0ff; padding:8px;box-shadow:0 0 8px #00f0ff55;}
 .screen.game[data-spel="vluchten"] button.abort {color:#ff2e97;border-color:#ff2e97;}

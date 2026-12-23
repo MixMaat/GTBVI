@@ -63,6 +63,24 @@ describe('Vluchten politieopstelling en winkelintro', () => {
 
 
 describe('Vluchten presentatiecorrecties',()=>{
- it('plaatst winkel en omstanders compact boven de weg en schuift ze naar rechts uit beeld',()=>{const sprites:Array<[string,number,number,number,boolean|undefined]>=[];const rc:RenderContext={text:vi.fn(),circle:vi.fn(),rect:vi.fn(),emoji:vi.fn(),gradientRect:vi.fn(),polygon:vi.fn(),line:vi.fn(),sprite:(id,x,y,h,left)=>{sprites.push([id,x,y,h,left]);return true;}};const s=nieuweStatus();s.elapsed=1;tekenVluchten(rc,s);const building=sprites.find(x=>x[0]==='shopBuilding')!;expect(building[2]).toBe(246);expect(building[3]).toBe(145);const caller=sprites.find(x=>x[0]==='shopCaller')!;s.elapsed=4;const later:Array<[string,number,number,number,boolean|undefined]>=[];tekenVluchten({...rc,sprite:(id,x,y,h,left)=>{later.push([id,x,y,h,left]);return true;}},s);expect(later.find(x=>x[0]==='shopCaller')![1]).toBeGreaterThan(caller[1]);});
+ it('plaatst winkel en omstanders compact boven de weg en schuift ze naar rechts uit beeld',()=>{const sprites:Array<[string,number,number,number,boolean|undefined]>=[];const rc:RenderContext={text:vi.fn(),circle:vi.fn(),rect:vi.fn(),emoji:vi.fn(),gradientRect:vi.fn(),polygon:vi.fn(),line:vi.fn(),sprite:(id,x,y,h,left)=>{sprites.push([id,x,y,h,left]);return true;}};const s=nieuweStatus();s.elapsed=1;tekenVluchten(rc,s);const building=sprites.find(x=>x[0]==='shopBuilding')!;expect(building[2]).toBe(246);expect(building[3]).toBe(145);const caller=sprites.find(x=>x[0]==='shopCaller')!;s.elapsed=4;s.distanceM=20;const later:Array<[string,number,number,number,boolean|undefined]>=[];tekenVluchten({...rc,sprite:(id,x,y,h,left)=>{later.push([id,x,y,h,left]);return true;}},s);expect(later.find(x=>x[0]==='shopCaller')![1]).toBeGreaterThan(caller[1]);});
  it('tekent busted overlay en behoudt zessterren politieopstelling',()=>{const texts:string[]=[];const ids:string[]=[];const rc:RenderContext={text:(v)=>texts.push(v),circle:vi.fn(),rect:vi.fn(),emoji:vi.fn(),gradientRect:vi.fn(),polygon:vi.fn(),line:vi.fn(),sprite:(id)=>{ids.push(id);return true;}};const s=nieuweStatus();s.elapsed=40;s.fase='gepakt';s.stars=6;tekenVluchten(rc,s);expect(texts).toContain('BUSTED!');expect(ids.filter(x=>x==='car')).toHaveLength(3);});
+});
+
+it('verplaatst de openingssprites direct met de weg en niet met de klok', () => {
+  const s = nieuweStatus();
+  const frame = () => {
+    const positions = new Map<string, number>();
+    let road = 0;
+    tekenVluchten({text:vi.fn(),circle:vi.fn(),rect:vi.fn(),
+      scenery:(_w,_h,_top,_bottom,offset)=>{road=offset;return true;},
+      sprite:(id,x)=>{positions.set(id,x);return true;}},s);
+    return {positions,road};
+  };
+  const a=frame(); s.elapsed=1; s.distanceM=10; const b=frame();
+  for(const id of ['shopBuilding','shopWoman','shopkeeper','shopWitness','shopCaller','shopLoot']) {
+    expect(b.positions.get(id)!-a.positions.get(id)!).toBe(b.road-a.road);
+  }
+  s.elapsed=5; expect(frame().positions.get('shopBuilding')).toBe(b.positions.get('shopBuilding'));
+  s.distanceM=180; expect(frame().positions.has('shopBuilding')).toBe(false);
 });

@@ -17,11 +17,8 @@ function tekenSter(rc: RenderContext, cx: number, cy: number, r: number, color: 
   rc.polygon?.(pts, color);
 }
 
-function tekenWinkelIntro(rc: RenderContext, elapsed: number): void {
-  // Intro boven de weg: compacte schaal en beweging naar rechts, met de wereld mee.
-  // 3 s leesbare openingsscène, daarna 3,5 s rustig uit beeld.
-  const slide = elapsed <= 3 ? 0 : Math.min(1, (elapsed - 3) / 3.5);
-  const x = slide * 900;
+function tekenWinkelIntro(rc: RenderContext, elapsed: number, x: number): void {
+  // Zelfde ongewikkelde wereldafstand als weg en stoep; geen tijdgestuurde wachttijd.
   const sprite = rc.sprite;
   if (!sprite) return;
   sprite('shopBuilding', 360 + x, 246, 145);
@@ -39,8 +36,9 @@ function tekenWinkelIntro(rc: RenderContext, elapsed: number): void {
 export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   const W = 720, H = 440, horizon = 190;
   const txt = (v: string, x: number, y: number): void => rc.text(v, x, y, 22);
-  const intro = s.elapsed < 6.5;
-  const enhanced = rc.scenery?.(W, H, 248, 368, s.distanceM * 5) ?? false;
+  const worldOffset = s.distanceM * 5;
+  const intro = worldOffset < 900;
+  const enhanced = rc.scenery?.(W, H, 248, 368, worldOffset) ?? false;
   if (!enhanced) {
     rc.gradientRect?.(0, 0, W, horizon, [[0, '#090018'], [.48, '#401052'], [.78, '#d52a86'], [1, '#ff8a3d']]);
     rc.rect(0, horizon, W, H - horizon, '#090516');
@@ -56,12 +54,12 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
     rc.rect(0, 248, W, 120, '#171126');
     rc.line?.(0, 248, W, 248, '#ff2e97', 3);
     rc.line?.(0, 368, W, 368, '#00eaff', 3);
-    const offset = (s.distanceM * 5) % 100;
+    const offset = worldOffset % 100;
     for (let x = -100 + offset; x < W; x += 100) rc.rect(x, 308, 48, 3, '#ffe6ad');
   }
 
   // Winkelintro wordt boven de gewone omgeving getekend en schuift als één geheel weg.
-  if (intro) tekenWinkelIntro(rc, s.elapsed);
+  if (intro) tekenWinkelIntro(rc, s.elapsed, worldOffset);
 
   const gy = 320, px = 216;
   const icon = (value: string, x: number, y: number, size: number): void => {
