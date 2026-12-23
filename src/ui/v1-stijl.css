@@ -1167,3 +1167,9 @@ button { -webkit-tap-highlight-color: transparent; }
 .celebrate.s8-geldviering .celebrate-deeltje { color:#5dff7a; animation-name:s8-geldval; }
 @keyframes s8-geldval { 0% { opacity:0; transform:translate(0,-50px) rotate(-20deg); } 15% { opacity:1; } 70% { opacity:1; } 100% { opacity:0; transform:translate(var(--dx),240px) rotate(45deg); } }
 @media (prefers-reduced-motion:reduce) { .s8-biljet, .celebrate.s8-geldviering .celebrate-deeltje { animation:none; } }
+
+.vlucht-scene { position:relative; width:min(100%, 900px); margin-inline:auto; }
+.vlucht-power-overlay { position:absolute; top:12%; left:50%; transform:translateX(-50%); width:max-content; max-width:90%; box-sizing:border-box; padding:8px 12px; background:rgba(15,8,35,.9); color:#fff; border:1px solid #00f0ff; border-radius:8px; text-align:center; pointer-events:none; font-size:clamp(10px,2.4vw,14px); }
+.vlucht-power-overlay strong,.vlucht-power-overlay span { display:block; }
+.vlucht-power-overlay strong { color:#00f0ff; font-size:1.15em; }
+.vlucht-power-overlay[hidden] { display:none; }

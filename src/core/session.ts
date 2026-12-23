@@ -84,7 +84,7 @@ export class GameSession {
   }
 
   render(rc: RenderContext): void {
-    if (!this.instance || (this.state_ !== 'running' && this.state_ !== 'paused')) return;
+    if (!this.instance || (this.state_ !== 'running' && this.state_ !== 'paused' && !(this.state_ === 'countdown' && this.module?.meta.id === 'vluchten'))) return;
     this.guard('render', () => this.instance!.render(rc));
   }
 

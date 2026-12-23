@@ -189,7 +189,7 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   if (status.chaseElapsed >= status.nextChatterAt) {
     let tekst = 'Politiecentrale: blijf de verdachte volgen. Eenheden houden de route vrij.';
     if (status.policeNear > 0.62) tekst = 'Eenheid 912: ik zit vlak achter je! Je komt er niet zomaar vanaf.';
-    else if (status.stars >= 4) tekst = 'Politiecentrale: helikopter is boven het gebied. Zoeklicht wordt ingeschakeld.';
+    else if (status.stars >= 5) tekst = 'Politiecentrale: helikopter is boven het gebied. Zoeklicht wordt ingeschakeld.';
     else if (status.cadence < 70) tekst = 'Politiecentrale: verdachte vertraagt. Eenheid 912, maak snelheid!';
     else if (status.cadence >= 85 && status.cadence <= 105) tekst = 'Je begeleider: goed ritme. Houd die cadans vast en blijf uit hun handen.';
     else if (status.power > settings.ftp * 0.9) tekst = 'Politiecentrale: verdachte levert veel vermogen. Extra eenheid wordt opgeroepen.';
@@ -232,7 +232,7 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
     status.starProgress -= VLUCHTEN_CONFIG.secondsPerStar;
     status.stars += 1;
     status.maxStars = Math.max(status.maxStars, status.stars);
-    const tekst = status.stars === 2 ? 'Extra politieauto sluit aan.' : status.stars === 4 ? 'Er is een helikopter onderweg.' : `Politie-inzet verhoogd naar ${status.stars} sterren.`;
+    const tekst = status.stars === 2 ? 'Een tweede politiefietser sluit aan.' : status.stars === 3 ? 'Een politieauto sluit aan.' : status.stars === 5 ? 'Er is een helikopter onderweg.' : `Politie-inzet verhoogd naar ${status.stars} sterren.`;
     status.message = tekst;
     status.messageRemaining = 4;
     events.push({ kind: 'ster', sterren: status.stars }, { kind: 'bericht', tekst });
@@ -250,7 +250,7 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
     status.fase = 'gepakt';
     status.gapM = 0;
     status.bustReason = 'De politie heeft je ingehaald.';
-    status.message = 'BUSTED! Je bent aangehouden.';
+    status.message = 'BUSTED!';
     status.messageRemaining = 0;
     events.push({ kind: 'gepakt' }, { kind: 'bericht', tekst: status.message });
   }

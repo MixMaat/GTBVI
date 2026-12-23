@@ -72,7 +72,7 @@ export interface GameResult {
 export interface RenderContext {
   scenery?(w: number, h: number, roadTop: number, roadBottom: number, offset: number, crowd?: boolean): boolean;
   sprite?(id: import('../ui/sprites').SpriteId, x: number, bottom: number, height: number, left?: boolean): boolean;
-  text(value: string, x: number, y: number, size?: number): void;
+  text(value: string, x: number, y: number, size?: number, align?: CanvasTextAlign): void;
   circle(x: number, y: number, r: number, color: string): void;
   rect(x: number, y: number, w: number, h: number, color: string): void;
   /** Verticaal verloop (horizon, lucht). stops = [[0..1, kleur], ...]. */

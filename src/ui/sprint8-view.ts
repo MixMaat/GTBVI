@@ -32,6 +32,11 @@ const S8_KLEUR: Record<string, string> = { rico: '#ff2e97', maya: '#c58bff', dan
 export function sprintLijnX(sx: number, rest: number): number {
   return sx - (sx + 40) * rest / 5;
 }
+// The left-facing player sheet has its front tyre at x=379 of 384 before mirroring.
+export function sprintRiderHeight(scale: number): number { return 1.5 * Math.max(100, 100 * scale); }
+export function sprintVoorwielX(sx: number, scale: number): number {
+  return sx - sprintRiderHeight(scale) * (379 / 384 - 0.5);
+}
 export function sprintAftelling(rest: number): string {
   return rest <= 0 ? 'START!' : String(Math.ceil(rest));
 }
@@ -217,15 +222,15 @@ export function createSprint8View(opts: {
       for (let j = 0; j < rows; j++) for (let i = 0; i < 2; i++) { g.fillStyle = (i + j) % 2 ? '#fff' : '#000'; g.fillRect(x + (i * cw) / 2, ty + j * rh, cw / 2, rh); }
       g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1; g.strokeRect(x, ty, cw, th);
     };
-    const lijn = (rest: number) => finish(sprintLijnX(sx, rest) - 8*s);
+    const lijn = (rest: number) => finish(sprintLijnX(sprintVoorwielX(sx, s), rest) - 8*s);
     if (fase === 'prep' && f('_prepExact') <= 5) lijn(f('_prepExact'));
     if (fase === 'sprint' && f('_sprintT') < 1) lijn(-f('_sprintT')*5);
     if (fase === 'sprint' && f('_sprintT') >= 25) lijn(30-f('_sprintT'));
     if ((fase === 'rest' || fase === 'cool') && f('_pt') < 1) lijn(-f('_pt')*5);
     // renners
     const rider = (x: number, face: string, col: string, id: SpriteId, bottom = yw + 6 * s, size = 1) => {
-      if (drawSprite(g, id, x, bottom, Math.max(100, 100 * s) * size, true)) return;
-      g.font = `${Math.round(Math.max(100, 100 * s) * size)}px serif`; g.textAlign = 'center'; g.textBaseline = 'bottom';
+      if (drawSprite(g, id, x, bottom, sprintRiderHeight(s) * size, true)) return;
+      g.font = `${Math.round(sprintRiderHeight(s) * size)}px serif`; g.textAlign = 'center'; g.textBaseline = 'bottom';
       g.shadowColor = col; g.shadowBlur = 20; g.fillText(face, x, bottom); g.shadowBlur = 0;
     };
     const intro = fase === 'warm' ? warmIntro(f('_el'), w, sx) : undefined;

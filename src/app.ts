@@ -703,7 +703,14 @@ export function createApp(opts: AppOptions): App {
         nav.append(pauseBtn, abort, mute, next);
         left.append(el('h2', 'vlucht-title', 'VLUCHTEN'), nav, radioEl, el('div', 'vlucht-chat'));
         header.append(left, hudEl);
-        s.append(header, gameCanvas, controls, pauseEl);
+        const scene = el('div', 'vlucht-scene');
+        const power = el('div', 'vlucht-power-overlay');
+        power.hidden = true;
+        power.append(el('strong', undefined, 'Power-up beschikbaar!'),
+          el('span', undefined, 'Tik op ADRENALINE: 15% sneller in het spel; in SIM geleidelijk minder hellingsweerstand (15 s).'),
+          el('span', undefined, 'Tik op ROOKBOM: politie 5 km/u langzamer (15 s).'));
+        scene.append(gameCanvas, power);
+        s.append(header, scene, controls, pauseEl);
       } else {
         s.append(...(beleidVoor(module.meta.id) ? [] : [stop]), pauseBtn, abort, mute, next, radioEl, gameCanvas, controls, pauseEl, hudEl);
       }
@@ -1189,7 +1196,7 @@ export function createApp(opts: AppOptions): App {
     setPlayerCadence(session.state === 'running' ? Number(session.hud()?.fields.find(f => f.key === 'cadence')?.value ?? 0) : 0, session.state === 'running' || session.state === 'paused', session.state === 'running');
     setVehicleSpeed(Number(session.hud()?.fields.find(f => f.key === 'speed')?.value ?? 0), session.state === 'running');
     renderStartCountdown();
-    if (session.state === 'running' || session.state === 'paused') {
+    if (session.state === 'running' || session.state === 'paused' || (session.state === 'countdown' && activeGame?.meta.id === 'vluchten')) {
       const ctx = gameCanvas?.getContext?.('2d') ?? null;
       // Vluchten tekent in een logisch 360x240-coördinatenstelsel. Het canvas
       // is 720x440 voor een scherper beeld; schaal de tekencontext zodat de
@@ -1349,6 +1356,8 @@ export function createApp(opts: AppOptions): App {
       const chat = screen?.querySelector('.vlucht-chat');
       if (chat) chat.textContent = String(val('_bericht') ?? '');
       const busted = val('_bustedReady') === 1;
+      const power = screen?.querySelector<HTMLElement>('.vlucht-power-overlay');
+      if (power) power.hidden = busted || session.state === 'paused' || val('_powerReady') !== 1;
       screen?.classList.toggle('vluchten-busted', busted);
       audio.setPaused(busted || session.state === 'paused');
       const resultButton = screen?.querySelector<HTMLButtonElement>('[data-action="bekijk-resultaat"]');
@@ -1381,7 +1390,7 @@ export function createApp(opts: AppOptions): App {
 
   function rc(ctx: CanvasRenderingContext2D | null): RenderContext {
     return {
-      text: (v, x, y, size = 10) => { if (!ctx) return; ctx.save(); ctx.font = `${size}px Orbitron, sans-serif`; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 2; ctx.fillText(v, x, y); ctx.restore(); },
+      text: (v, x, y, size = 10, align = 'left') => { if (!ctx) return; ctx.save(); ctx.font = `${size}px Orbitron, sans-serif`; ctx.fillStyle = '#ffffff'; ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 2; ctx.fillText(v, x, y); ctx.restore(); },
       circle: (x, y, r, color) => { if (!ctx) return; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); },
       rect: (x, y, w, h, color) => { if (!ctx) return; ctx.fillStyle = color; ctx.fillRect(x, y, w, h); },
       gradientRect: (x, y, w, h, stops) => {

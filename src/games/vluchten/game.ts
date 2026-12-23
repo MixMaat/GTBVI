@@ -113,7 +113,7 @@ const vluchtenModule: GameModule = {
           });
         }
       },
-      render(rc: RenderContext) { tekenVluchten(rc, status); },
+      render(rc: RenderContext) { tekenVluchten(rc, status, phase !== 'running' && phase !== 'paused'); },
       hud(): HudModel {
         return { fields: [
           { key: 'time', value: tijd(status.elapsed) },

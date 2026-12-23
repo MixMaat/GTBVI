@@ -33,7 +33,7 @@ function tekenWinkelIntro(rc: RenderContext, elapsed: number, x: number): void {
   }
 }
 
-export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
+export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = false): void {
   const W = 720, H = 440, horizon = 190;
   const txt = (v: string, x: number, y: number): void => rc.text(v, x, y, 22);
   const worldOffset = s.distanceM * 5;
@@ -75,12 +75,12 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
   const anchor = px + 150 + Math.min(205, Math.max(0, s.gapM) * .24);
   const units: { kind: 'bike' | 'car'; x: number; bottom: number; h: number; phase: number; front?: boolean }[] = [];
   const stars = Math.max(0, Math.min(6, s.stars));
-  if (stars >= 1) units.push({ kind: 'bike', x: anchor + 54, bottom: 354, h: 78, phase: 0 });
-  if (stars >= 2) units.push({ kind: 'bike', x: anchor + 83, bottom: 344, h: 76, phase: 1.4 });
-  if (stars >= 3) units.push({ kind: 'car', x: anchor + 18, bottom: 365, h: 82, phase: 2.2 });
-  if (stars >= 4) units.push({ kind: 'car', x: anchor + 105, bottom: 359, h: 88, phase: 3.1 });
-  if (stars >= 6) units.push({ kind: 'car', x: anchor - 10, bottom: 367, h: 94, phase: 4.2, front: true });
-  units.sort((a, b) => Number(a.front) - Number(b.front) || a.bottom - b.bottom);
+  if (stars >= 1) units.push({ kind: 'bike', x: anchor - 35, bottom: 354, h: 78, phase: 0 });
+  if (stars >= 2) units.push({ kind: 'bike', x: anchor - 8, bottom: 344, h: 76, phase: 1.4 });
+  if (stars >= 3) units.push({ kind: 'car', x: anchor + 55, bottom: 365, h: 82, phase: 2.2 });
+  if (stars >= 4) units.push({ kind: 'car', x: anchor + 115, bottom: 359, h: 88, phase: 3.1 });
+  if (stars >= 6) units.push({ kind: 'car', x: anchor + 175, bottom: 367, h: 94, phase: 4.2, front: true });
+  units.sort((a, b) => Number(!!a.front) - Number(!!b.front) || a.bottom - b.bottom);
   for (const unit of units) {
     const drift = Math.sin(s.elapsed * 1.35 + unit.phase) * 5;
     const bob = Math.sin(s.elapsed * 2.1 + unit.phase) * 2.5;
@@ -126,10 +126,11 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
     for (let i = 0; i < 9; i++) rc.line?.(240 + (s.elapsed * 160 + i * 37) % 120, 235 + i * 17, 360 + (s.elapsed * 160 + i * 37) % 120, 235 + i * 17, '#ffe066', 3);
     rc.line?.(195, 275, 225, 250, '#fff5a0', 5); rc.line?.(225, 250, 211, 284, '#fff5a0', 5); rc.line?.(211, 284, 245, 268, '#fff5a0', 5);
   }
-  if (!rc.sprite?.('fugitive', px, gy + 30, 82, true)) icon('🚴', px, gy, 76);
+  if (!countdown && !rc.sprite?.('fugitive', px, gy + 30, 82, true)) icon('🚴', px, gy, 76);
 
   if (druk > 0) {
     const pulse = .65 + .35 * Math.sin(s.elapsed * 9);
+    rc.rect(0, 0, W, H, `rgba(${pulse > .65 ? "255,0,65" : "0,110,255"},${.12 + druk * .18})`);
     for (let i = 0; i < 18; i++) {
       const a = Math.min(.58, druk * pulse * .42 * (1 - i / 18));
       rc.rect(i * 3, 0, 3, H, `rgba(255,0,65,${a})`);
@@ -146,8 +147,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus): void {
     // naar grijstinten; de speler bevestigt daarna zelf het resultaat.
     rc.rect(0, 0, W, H, 'rgba(110,110,120,.72)');
     rc.rect(0, 0, W, H, 'rgba(5,5,12,.28)');
-    txt('BUSTED!', 205, 218);
-    txt('JE BENT AANGEHOUDEN', 210, 252);
+    rc.text('BUSTED!', 360, 232, 44, 'center');
   } else if (s.fase === 'ontsnapt') {
     rc.rect(0, 0, W, H, 'rgba(5,20,35,.72)');
     txt('ESCAPED!', 235, 210);

@@ -84,3 +84,18 @@ it('verplaatst de openingssprites direct met de weg en niet met de klok', () => 
   s.elapsed=5; expect(frame().positions.get('shopBuilding')).toBe(b.positions.get('shopBuilding'));
   s.distanceM=180; expect(frame().positions.has('shopBuilding')).toBe(false);
 });
+
+it('toont tijdens aftellen het decor zonder vluchter', () => {
+  const ids: string[] = [];
+  const rc: RenderContext = {text:vi.fn(),circle:vi.fn(),rect:vi.fn(),sprite:(id)=>{ids.push(id);return true;}};
+  tekenVluchten(rc, nieuweStatus(), true);
+  expect(ids).toContain('shopBuilding');
+  expect(ids).not.toContain('fugitive');
+});
+it('toont bij inrekening uitsluitend de gecentreerde BUSTED-tekst', () => {
+  const text = vi.fn();
+  const s = nieuweStatus(); s.fase = 'gepakt'; s.elapsed = 40;
+  tekenVluchten({text,circle:vi.fn(),rect:vi.fn()},s);
+  expect(text).toHaveBeenCalledWith('BUSTED!',360,232,44,'center');
+  expect(text.mock.calls.some(c=>String(c[0]).includes('AANGEHOUDEN'))).toBe(false);
+});

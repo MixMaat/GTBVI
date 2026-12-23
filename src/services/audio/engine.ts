@@ -102,6 +102,7 @@ export class AudioEngine {
     const ac = this.opts.createContext ? this.opts.createContext() : defaultContext();
     if (!ac) return false;
     this.ac = ac;
+    if (ac.state === 'suspended') void ac.resume().catch(() => {});
     this.master = ac.createGain();
     this.master.gain.value = 0.4;                       // v1: M.gain = .4
     this.master.connect(ac.destination);
@@ -233,8 +234,8 @@ export class AudioEngine {
     } else {
       this.sirenLevel = 0;
     }
-    this.siren?.frequency.setTargetAtTime(f, now, 0.05);
-    this.sirenGain?.gain.setTargetAtTime(g, now, 0.1);
+    this.siren?.frequency.setTargetAtTime(f, this.ac.currentTime, 0.05);
+    this.sirenGain?.gain.setTargetAtTime(g, this.ac.currentTime, 0.1);
   }
 
   /** Sluit alles af: timers stoppen, context sluiten. Mag altijd worden aangeroepen. */
