@@ -45,10 +45,35 @@ describe('sireneprioriteit en geluidssterkte (v1: audioFrame regels 607–611)',
     const { eng, sirenGain } = engine();
     eng.frame({ intensity: 0.5, ambient: false, police: 0.5, chase: 0.8, now: 2 });
     expect(eng.sirenLevelNow).toBeCloseTo(0.8, 9);
-     expect(sirenGain()).toBeCloseTo(
-      0.035 + 0.22 * Math.pow(0.8, 1.35),
-      9
-    );
+    expect(sirenGain()).toBeCloseTo(0.018 + 0.24 * 0.8, 9);
+  });
+
+  it('Vluchten: grotere nabijheid geeft een hoger volume', () => {
+    const { eng, sirenGain } = engine();
+    const frame = { intensity: 0.5, ambient: false, now: 2, chaseStars: 1, chaseTime: 2 };
+    eng.frame({ ...frame, chase: 0.2 });
+    const far = sirenGain();
+    eng.frame({ ...frame, chase: 0.8 });
+    expect(sirenGain()).toBeGreaterThan(far);
+  });
+
+  it('Vluchten: stilteperiode behoudt prioriteit en eindigt bij de volgende cyclus', () => {
+    const { eng, sirenGain } = engine();
+    const frame = { intensity: 0.5, ambient: true, police: 0.5, chase: 0.8, chaseStars: 1, now: 2 };
+    eng.frame({ ...frame, chaseTime: 8 });
+    expect(sirenGain()).toBe(0);
+    expect(eng.sirenLevelNow).toBe(0);
+    eng.frame({ ...frame, chaseTime: 19 });
+    expect(sirenGain()).toBeGreaterThan(0);
+  });
+
+  it('Vluchten: meer sterren verlengen de hoorbare periode', () => {
+    const { eng, sirenGain } = engine();
+    const frame = { intensity: 0.5, ambient: false, chase: 0.8, now: 2, chaseTime: 8 };
+    eng.frame({ ...frame, chaseStars: 1 });
+    expect(sirenGain()).toBe(0);
+    eng.frame({ ...frame, chaseStars: 6 });
+    expect(sirenGain()).toBeGreaterThan(0);
   });
 
   it('zonder politie en zonder ambient: de sirene is stil', () => {
