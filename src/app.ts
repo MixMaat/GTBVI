@@ -700,7 +700,10 @@ export function createApp(opts: AppOptions): App {
         const header = el('div', 'vlucht-header');
         const left = el('div', 'vlucht-left');
         const nav = el('div', 'vlucht-nav');
-        nav.append(pauseBtn, abort, mute, next);
+        const sirene = el('button', 'sirene-toggle', sireneMuted ? 'Sirene uit' : 'Sirene aan');
+        sirene.setAttribute('aria-pressed', String(!sireneMuted));
+        sirene.addEventListener('click', () => { sireneMuted = !sireneMuted; sirene.textContent = sireneMuted ? 'Sirene uit' : 'Sirene aan'; sirene.setAttribute('aria-pressed', String(!sireneMuted)); });
+        nav.append(pauseBtn, abort, mute, next, sirene);
         left.append(el('h2', 'vlucht-title', 'VLUCHTEN'), nav, radioEl, el('div', 'vlucht-chat'));
         header.append(left, hudEl);
         const scene = el('div', 'vlucht-scene');
@@ -710,6 +713,8 @@ export function createApp(opts: AppOptions): App {
           el('span', undefined, 'Tik op ADRENALINE: 15% sneller in het spel; in SIM geleidelijk minder hellingsweerstand (15 s).'),
           el('span', undefined, 'Tik op ROOKBOM: politie 5 km/u langzamer (15 s).'));
         scene.append(gameCanvas, power);
+        const verder = controls.querySelector<HTMLButtonElement>('[data-action="bekijk-resultaat"]');
+        if (verder) scene.append(verder);
         s.append(header, scene, controls, pauseEl);
       } else {
         s.append(...(beleidVoor(module.meta.id) ? [] : [stop]), pauseBtn, abort, mute, next, radioEl, gameCanvas, controls, pauseEl, hudEl);
@@ -960,6 +965,7 @@ export function createApp(opts: AppOptions): App {
     if (session.isActive || closingGame) return;
     session = makeSession();
     lastVluchtEffect = 0;
+    powerReadySince = null;
     rideStartedAt = clock.now();
     rideId = `ride-${rideStartedAt}`;
     pauseReason = null;
@@ -1187,6 +1193,8 @@ export function createApp(opts: AppOptions): App {
 
   let closingGame = false;
   let lastVluchtEffect = 0;
+  let sireneMuted = false;
+  let powerReadySince: number | null = null;
   function loopTick(): void {
     if (shuttingDown) return;
     // Simulator: meting elke 0,5 s verversen, anders wordt die na 2 s als verouderd beschouwd
@@ -1224,11 +1232,12 @@ export function createApp(opts: AppOptions): App {
         const serial = Number(fields.find(f=>f.key==='_effectSerial')?.value ?? 0);
         if (serial > lastVluchtEffect) {
           lastVluchtEffect = serial;
-          audio.playVluchtEffect(String(fields.find(f=>f.key==='_effectName')?.value));
+          const effect = String(fields.find(f=>f.key==='_effectName')?.value);
+          if (effect !== 'sirene' || !sireneMuted) audio.playVluchtEffect(effect);
         }
       }
       const vlucht = activeGame?.meta.id === 'vluchten';
-      audio.frame({ intensity: audioIntensity(), ambient: !vlucht, police: vlucht ? 0 : hudNumber('_polNear'), chase: vlucht && session.state === 'running' ? (hudNumber('_polNear') > 0 ? Math.max(0.35, hudNumber('_polNear')) : 0) : 0, now: clock.now() / 1000 });
+      audio.frame({ intensity: audioIntensity(), ambient: !vlucht, police: vlucht ? 0 : hudNumber('_polNear'), chase: vlucht && session.state === 'running' && !sireneMuted && !hudNumber('_bustedReady') && hudNumber('_polNear') > 0 ? Math.exp(-hudNumber('_gapExact') / 160) : 0, chaseStars: hudNumber('_stars'), chaseTime: hudNumber('_chaseElapsed'), now: clock.now() / 1000 });
     }
     // Beleid-spellen: voltooiing meldt het spel via het interne kanaal _done (zoals de routemodule).
     if (beleidVoor(activeGame?.meta.id) && session.state === 'running') {
@@ -1357,7 +1366,11 @@ export function createApp(opts: AppOptions): App {
       if (chat) chat.textContent = String(val('_bericht') ?? '');
       const busted = val('_bustedReady') === 1;
       const power = screen?.querySelector<HTMLElement>('.vlucht-power-overlay');
-      if (power) power.hidden = busted || session.state === 'paused' || val('_powerReady') !== 1;
+      const ready = !busted && val('_powerReady') === 1;
+      const elapsed = Number(val('_chaseElapsed') ?? 0);
+      if (!ready) powerReadySince = null;
+      else if (powerReadySince === null) powerReadySince = elapsed;
+      if (power) power.hidden = !ready || session.state === 'paused' || elapsed - (powerReadySince ?? elapsed) >= 10;
       screen?.classList.toggle('vluchten-busted', busted);
       audio.setPaused(busted || session.state === 'paused');
       const resultButton = screen?.querySelector<HTMLButtonElement>('[data-action="bekijk-resultaat"]');

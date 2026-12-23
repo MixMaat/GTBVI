@@ -243,7 +243,7 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   status.policeSpeedKmh = policeSpeed;
   const previousGap = status.gapM;
   status.gapM = Math.max(VLUCHTEN_CONFIG.minGapM, status.gapM+(status.playerSpeedKmh-policeSpeed)/3.6*dt);
-  status.gapTrend = status.gapM > previousGap + 0.05 ? 1 : status.gapM < previousGap - 0.05 ? -1 : 0;
+  status.gapTrend = status.gapM > previousGap + 0.02 * dt ? 1 : status.gapM < previousGap - 0.02 * dt ? -1 : 0;
   status.policeNear = Math.max(0,Math.min(1,1-status.gapM/VLUCHTEN_CONFIG.maxGapM));
   status.score += dt*(2+ratio*8)*(1+status.stars*.1);
   if (status.gapM <= VLUCHTEN_CONFIG.minGapM) {

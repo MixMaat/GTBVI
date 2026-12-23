@@ -207,7 +207,7 @@ export class AudioEngine {
    * Toonhoogte: 640 + 260·sin(2π·1,2·t) bij politie, 1,0 Hz bij ambient. `now` in seconden.
    * Gepauzeerd of gedempt: de master-gain staat op 0 (stil), net als in v1.
    */
-  frame(p: { intensity: number; ambient: boolean; now: number; police?: number; chase?: number }): void {
+  frame(p: { intensity: number; ambient: boolean; now: number; police?: number; chase?: number; chaseStars?: number; chaseTime?: number }): void {
     if (!this.ac) { this.sirenLevel = 0; return; }
     if (this.ac.state === 'suspended') void this.ac.resume().catch(() => {});
     this.intensity = Math.min(1, Math.max(0, p.intensity));
@@ -220,8 +220,12 @@ export class AudioEngine {
     if (chase > 0) {
       const sI = Math.min(1, chase);
       this.sirenLevel = sI;
-      g = 0.035 + 0.22 * Math.pow(sI, 1.35);
-      f = 640 + 260 * Math.sin(2 * Math.PI * 1.2 * now);
+      const stars = Math.max(1, Math.min(6, p.chaseStars ?? 1));
+      const on = 4 + stars * 2.5, off = 14 - stars * 1.8;
+      const audible = (p.chaseTime ?? now) % (on + off) < on;
+      g = audible ? 0.018 + 0.24 * sI : 0;
+      this.sirenLevel = audible ? sI : 0;
+      f = 640 + 260 * Math.sin(2 * Math.PI * (0.65 + stars * 0.25) * now);
     } else if (police > 0.02) {
       const sI = Math.min(1, police);
       this.sirenLevel = sI;

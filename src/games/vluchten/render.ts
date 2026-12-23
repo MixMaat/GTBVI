@@ -130,7 +130,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
 
   if (druk > 0) {
     const pulse = .65 + .35 * Math.sin(s.elapsed * 9);
-    rc.rect(0, 0, W, H, `rgba(${pulse > .65 ? "255,0,65" : "0,110,255"},${.12 + druk * .18})`);
+    rc.rect(0, 0, W, H, `rgba(${pulse > .65 ? "255,0,65" : "0,110,255"},${.06 + druk * .42})`);
     for (let i = 0; i < 18; i++) {
       const a = Math.min(.58, druk * pulse * .42 * (1 - i / 18));
       rc.rect(i * 3, 0, 3, H, `rgba(255,0,65,${a})`);

@@ -26,6 +26,7 @@ const meta: GameMeta = {
     {action:'gear-1',label:'▼ G'}, {action:'gear+1',label:'▲ G'},
     { action: 'adrenaline', label: '🌬 ADRENALINE' },
     { action: 'rookbom', label: '💨 ROOKBOM' },
+    { action: 'bekijk-resultaat', label: 'Verder' },
   ],
 };
 
@@ -132,6 +133,8 @@ const vluchtenModule: GameModule = {
           { key: '_bericht', value: status.message },
           { key: '_polNear', value: M.achtervolgingsIntensiteit(status) },
           { key: '_stars', value: status.stars },
+          { key: '_chaseElapsed', value: status.chaseElapsed },
+          { key: '_gapExact', value: status.gapM },
           { key: '_intensity', value: Math.min(1, 0.2 + status.power / Math.max(1, params.ftp) * 0.45 + status.policeNear * 0.35) },
           {key:'_powerReady',value:status.fase==='achtervolging' && status.energy>=50 && status.cooldown===0 && !status.activeEffects.some(e=>e.id==='adrenaline'||e.id==='rookbom')?1:0},
           { key: '_effectSerial', value: status.effectSerial },

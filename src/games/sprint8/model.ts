@@ -3,7 +3,7 @@
 // Schaal s en scènebreedte w worden meegegeven (v1: s = clamp(min(w/600, h/700), .45, 1.4), w = venster-breedte).
 import { rivalFactor, rivalLines, sprintOpponent } from './rivals';
 import { prijzen } from './geld';
-import { S8_DL, S8_COOL, S8_WARM, type S8Regel } from './data';
+import { S8_DL, S8_COOL, S8_WARM, S8_EIND, type S8Regel } from './data';
 
 export type Diff = 'rustig' | 'normaal' | 'uitdagend';
 export type Fase = 'warm' | 'prep' | 'sprint' | 'rest' | 'cool';
@@ -162,7 +162,7 @@ export class Sprint8Sim {
     this.score += uitslag.score; this.tegenScore += uitslag.tegen;
     this.oppExit = true; this.exitDir = this.off >= 0 ? 1 : -1; this.flash = 0; this.prepped = false;
     if (this.sprint < 8) { this.fase = 'rest'; this.t = S8_CFG.rest as number; this.pt = 0; this.wachtrij = (S8_DL[this.sprint] || []).slice(); }
-    else { this.fase = 'cool'; this.t = S8_CFG.cool as number; this.pt = 0; this.wachtrij = S8_COOL.slice(); }
+    else { this.fase = 'cool'; this.t = S8_CFG.cool as number; this.pt = 0; this.wachtrij = S8_COOL.map(r => r.t === 132 ? {...r, x: S8_EIND[titel(Math.round(this.score))] ?? r.x} : r); }
     this.sendT = true;
     const rival = sprintOpponent(this.sprint);
     gebeurtenissen.push({ kind: 'regel', regel: { k: rival, tekst: uitslag.winnaar === 'gelijk' ? 'Gelijkspel.' : rivalLines[rival][uitslag.winnaar === 'jij' ? 2 : 3] } });

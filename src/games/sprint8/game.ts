@@ -25,7 +25,7 @@ const meta: GameMeta = {
 };
 
 const mmss = (sec: number) => {
-  const s = Math.max(0, Math.floor(sec));
+  const s = Math.max(0, Math.ceil(sec - 1e-8));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 

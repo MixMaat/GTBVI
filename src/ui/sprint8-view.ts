@@ -224,9 +224,9 @@ export function createSprint8View(opts: {
     };
     const lijn = (rest: number) => finish(sprintLijnX(sprintVoorwielX(sx, s), rest) - 8*s);
     if (fase === 'prep' && f('_prepExact') <= 5) lijn(f('_prepExact'));
-    if (fase === 'sprint' && f('_sprintT') < 1) lijn(-f('_sprintT')*5);
+    if (fase === 'sprint' && f('_sprintT') < 1) lijn(-f('_sprintT'));
     if (fase === 'sprint' && f('_sprintT') >= 25) lijn(30-f('_sprintT'));
-    if ((fase === 'rest' || fase === 'cool') && f('_pt') < 1) lijn(-f('_pt')*5);
+    if ((fase === 'rest' || fase === 'cool') && f('_pt') < 1) lijn(-f('_pt'));
     // renners
     const rider = (x: number, face: string, col: string, id: SpriteId, bottom = yw + 6 * s, size = 1) => {
       if (drawSprite(g, id, x, bottom, sprintRiderHeight(s) * size, true)) return;
@@ -263,7 +263,7 @@ export function createSprint8View(opts: {
 
   function verhaalTekst(): void {
     verhaal.textContent = '';
-    for (const r of regels.slice(-2)) {
+    for (const r of regels.slice(-1)) {
       const regel = el('div', 's8-regel');
       const naam = el('b', undefined, `${S8_NAMEN[r.k] ?? r.k}: `);
       naam.style.color = S8_KLEUR[r.k] ?? '#fff';
