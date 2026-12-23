@@ -1201,8 +1201,10 @@ export function createApp(opts: AppOptions): App {
     if (opts.adapter.kind === 'simulator' && clock.now() - simLastEmit >= 500) emitSim();
 
     if (session.state === 'countdown' || session.state === 'running' || session.state === 'paused') session.tick();
-    setPlayerCadence(session.state === 'running' ? Number(session.hud()?.fields.find(f => f.key === 'cadence')?.value ?? 0) : 0, session.state === 'running' || session.state === 'paused', session.state === 'running');
-    setVehicleSpeed(Number(session.hud()?.fields.find(f => f.key === 'speed')?.value ?? 0), session.state === 'running');
+    const frozenChase = activeGame?.meta.id === 'vluchten' && Number(session.hud()?.fields.find(f => f.key === '_bustedReady')?.value ?? 0) === 1;
+    const moving = session.state === 'running' && !frozenChase;
+    setPlayerCadence(moving ? Number(session.hud()?.fields.find(f => f.key === 'cadence')?.value ?? 0) : 0, session.state === 'running' || session.state === 'paused', moving);
+    setVehicleSpeed(moving ? Number(session.hud()?.fields.find(f => f.key === 'speed')?.value ?? 0) : 0, session.state === 'running' || session.state === 'paused');
     renderStartCountdown();
     if (session.state === 'running' || session.state === 'paused' || (session.state === 'countdown' && activeGame?.meta.id === 'vluchten')) {
       const ctx = gameCanvas?.getContext?.('2d') ?? null;

@@ -1,5 +1,5 @@
 import type { RenderContext } from '../../types/game';
-import { achtervolgingsIntensiteit, type VluchtenStatus } from './model';
+import { achtervolgingsIntensiteit, unitPresence, type VluchtenStatus } from './model';
 
 const STAD = Array.from({ length: 34 }, (_, i) => ({
   x: (i * 83 + 17) % 720,
@@ -72,20 +72,21 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
 
   // Politie-eenheden compact op de onderste weghelft. Dynamiek is visueel;
   // de modelmatige voorsprong blijft leidend en wordt niet door sprites beïnvloed.
-  const anchor = px + 150 + Math.min(205, Math.max(0, s.gapM) * .24);
+  const anchor = px + 35 + Math.max(0, s.gapM) * 1.3;
+  const entryX = (level: number, target: number) => target + (1 - unitPresence(s, level)) * Math.max(0, 880 - target);
   const units: { kind: 'bike' | 'car'; x: number; bottom: number; h: number; phase: number; front?: boolean }[] = [];
-  const stars = Math.max(0, Math.min(6, s.stars));
-  if (stars >= 1) units.push({ kind: 'bike', x: anchor - 35, bottom: 354, h: 78, phase: 0 });
-  if (stars >= 2) units.push({ kind: 'bike', x: anchor - 8, bottom: 344, h: 76, phase: 1.4 });
-  if (stars >= 3) units.push({ kind: 'car', x: anchor + 55, bottom: 365, h: 82, phase: 2.2 });
-  if (stars >= 4) units.push({ kind: 'car', x: anchor + 115, bottom: 359, h: 88, phase: 3.1 });
-  if (stars >= 6) units.push({ kind: 'car', x: anchor + 175, bottom: 367, h: 94, phase: 4.2, front: true });
+  if (unitPresence(s, 1) > 0) units.push({ kind: 'bike', x: entryX(1, anchor - 35), bottom: 354, h: 78, phase: 0 });
+  if (unitPresence(s, 2) > 0) units.push({ kind: 'bike', x: entryX(2, anchor - 8), bottom: 344, h: 76, phase: 1.4 });
+  if (unitPresence(s, 3) > 0) units.push({ kind: 'car', x: entryX(3, anchor + 55), bottom: 365, h: 82, phase: 2.2 });
+  if (unitPresence(s, 4) > 0) units.push({ kind: 'car', x: entryX(4, anchor + 115), bottom: 359, h: 88, phase: 3.1 });
+  if (unitPresence(s, 6) > 0) units.push({ kind: 'car', x: entryX(6, anchor + 175), bottom: 367, h: 94, phase: 4.2, front: true });
   units.sort((a, b) => Number(!!a.front) - Number(!!b.front) || a.bottom - b.bottom);
   for (const unit of units) {
     const drift = Math.sin(s.elapsed * 1.35 + unit.phase) * 5;
     const bob = Math.sin(s.elapsed * 2.1 + unit.phase) * 2.5;
-    const x = Math.max(px + 38, Math.min(W + 100, unit.x + drift));
+    const x = Math.max(px, unit.x + drift);
     const bottom = unit.bottom + bob;
+    if (x > W + (unit.kind === 'bike' ? unit.h / 2 : unit.h * 2.35 / 2)) continue;
     if (unit.kind === 'bike') {
       if (!rc.sprite?.('police', x, bottom, unit.h, true)) icon('🚲', x, bottom - 30, 54);
       // Kleine rood/blauwe lampjes bij stuur/helm; behouden de politiefiets-silhouet.
@@ -104,15 +105,15 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
       rc.rect(lx + 1, ly - 3, 11, 6, phase ? '#a9eaff' : '#168cff');
     }
   }
-  if (stars >= 5) {
-    const heliX = Math.min(590, anchor + 130 + Math.sin(s.elapsed * .55) * 7);
+  if (unitPresence(s, 5) > 0) {
+    const heliX = entryX(5, anchor + 130 + Math.sin(s.elapsed * .55) * 7);
     const heliY = 143 + Math.sin(s.elapsed * 1.1) * 4;
     const target = px + Math.sin(s.elapsed * 1.2) * 25;
-    for (let j = 0; j < 5; j++) {
+    for (let j = 0; heliX < W + 94 && j < 5; j++) {
       const spread = 38 - j * 5;
       rc.polygon?.([[heliX, heliY + 8], [target - spread, 312], [target + spread, 312]], 'rgba(255,240,180,.065)');
     }
-    if (!rc.sprite?.('helicopter', heliX, heliY + 30, 96, true)) icon('🚁', heliX, heliY, 62);
+    if (heliX < W + 94 && !rc.sprite?.('helicopter', heliX, heliY + 30, 96, true)) icon('🚁', heliX, heliY, 62);
   }
 
   if (s.roadblockRemaining > 0) {
@@ -129,12 +130,16 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
   if (!countdown && !rc.sprite?.('fugitive', px, gy + 30, 82, true)) icon('🚴', px, gy, 76);
 
   if (druk > 0) {
+    const level = Math.max(0, Math.min(1, (s.stars - 1) / 5));
+    const near = Math.exp(-Math.max(0, s.gapM) / 160);
     const pulse = .65 + .35 * Math.sin(s.elapsed * 9);
-    rc.rect(0, 0, W, H, `rgba(${pulse > .65 ? "255,0,65" : "0,110,255"},${.06 + druk * .42})`);
-    for (let i = 0; i < 18; i++) {
-      const a = Math.min(.58, druk * pulse * .42 * (1 - i / 18));
-      rc.rect(i * 3, 0, 3, H, `rgba(255,0,65,${a})`);
-      rc.rect(W - (i + 1) * 3, 0, 3, H, `rgba(0,110,255,${a})`);
+    const reach = 18 + 155 * level + 30 * near;
+    const strength = (.018 + .12 * level + .08 * near) * pulse;
+    for (let i = 0; i < 24; i++) {
+      const a = strength * (1 - i / 24);
+      const w = reach / 24;
+      rc.rect(i * w, 0, w, H, `rgba(255,0,65,${a})`);
+      rc.rect(W - (i + 1) * w, 0, w, H, `rgba(0,110,255,${a})`);
     }
   }
   s.activeEffects.forEach((e, i) => {

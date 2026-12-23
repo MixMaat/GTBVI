@@ -64,7 +64,7 @@ describe('Vluchten politieopstelling en winkelintro', () => {
 
 describe('Vluchten presentatiecorrecties',()=>{
  it('plaatst winkel en omstanders compact boven de weg en schuift ze naar rechts uit beeld',()=>{const sprites:Array<[string,number,number,number,boolean|undefined]>=[];const rc:RenderContext={text:vi.fn(),circle:vi.fn(),rect:vi.fn(),emoji:vi.fn(),gradientRect:vi.fn(),polygon:vi.fn(),line:vi.fn(),sprite:(id,x,y,h,left)=>{sprites.push([id,x,y,h,left]);return true;}};const s=nieuweStatus();s.elapsed=1;tekenVluchten(rc,s);const building=sprites.find(x=>x[0]==='shopBuilding')!;expect(building[2]).toBe(246);expect(building[3]).toBe(145);const caller=sprites.find(x=>x[0]==='shopCaller')!;s.elapsed=4;s.distanceM=20;const later:Array<[string,number,number,number,boolean|undefined]>=[];tekenVluchten({...rc,sprite:(id,x,y,h,left)=>{later.push([id,x,y,h,left]);return true;}},s);expect(later.find(x=>x[0]==='shopCaller')![1]).toBeGreaterThan(caller[1]);});
- it('tekent busted overlay en behoudt zessterren politieopstelling',()=>{const texts:string[]=[];const ids:string[]=[];const rc:RenderContext={text:(v)=>texts.push(v),circle:vi.fn(),rect:vi.fn(),emoji:vi.fn(),gradientRect:vi.fn(),polygon:vi.fn(),line:vi.fn(),sprite:(id)=>{ids.push(id);return true;}};const s=nieuweStatus();s.elapsed=40;s.fase='gepakt';s.stars=6;tekenVluchten(rc,s);expect(texts).toContain('BUSTED!');expect(ids.filter(x=>x==='car')).toHaveLength(3);});
+ it('tekent busted overlay en behoudt zessterren politieopstelling',()=>{const texts:string[]=[];const ids:string[]=[];const rc:RenderContext={text:(v)=>texts.push(v),circle:vi.fn(),rect:vi.fn(),emoji:vi.fn(),gradientRect:vi.fn(),polygon:vi.fn(),line:vi.fn(),sprite:(id)=>{ids.push(id);return true;}};const s=nieuweStatus();s.elapsed=40;s.fase='gepakt';s.stars=6;s.gapM=0;tekenVluchten(rc,s);expect(texts).toContain('BUSTED!');expect(ids.filter(x=>x==='car')).toHaveLength(3);});
 });
 
 it('verplaatst de openingssprites direct met de weg en niet met de klok', () => {
@@ -99,3 +99,23 @@ it('toont bij inrekening uitsluitend de gecentreerde BUSTED-tekst', () => {
   expect(text).toHaveBeenCalledWith('BUSTED!',360,232,44,'center');
   expect(text.mock.calls.some(c=>String(c[0]).includes('AANGEHOUDEN'))).toBe(false);
 });
+
+ it('laat politie met de afstand mee bewegen en verdwijnen bij 500 m', () => {
+  const s = nieuweStatus(); s.fase = 'achtervolging'; s.stars = 1;
+  const x = (gap: number) => {
+    s.gapM = gap; const positions: number[] = [];
+    tekenVluchten({text:vi.fn(),circle:vi.fn(),rect:vi.fn(),sprite:(id,x)=>{if(id==='police')positions.push(x);return true;}},s);
+    return positions[0];
+  };
+  expect(x(0)).toBeCloseTo(216); expect(x(100)).toBeGreaterThan(x(0)!);
+  expect(x(500)).toBeUndefined();
+ });
+ it('animeert toetreden en vertrekken van eenheden op de spelklok', () => {
+  const s = nieuweStatus(); s.fase='achtervolging'; s.stars=3; s.gapM=30;
+  s.unitTransitions[3]={at:10,from:0,to:1};
+  const x = (t:number) => { s.elapsed=t; const positions:number[]=[];
+    tekenVluchten({text:vi.fn(),circle:vi.fn(),rect:vi.fn(),sprite:(id,x)=>{if(id==='car')positions.push(x);return true;}},s); return positions[0]; };
+  expect(x(10)).toBeUndefined(); expect(x(12.5)).toBeGreaterThan(x(15)!);
+  s.stars=2; s.unitTransitions[3]={at:15,from:1,to:0};
+  expect(x(17.5)).toBeGreaterThan(x(15)!); expect(x(20)).toBeUndefined();
+ });

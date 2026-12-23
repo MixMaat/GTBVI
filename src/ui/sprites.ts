@@ -59,10 +59,12 @@ const partsUrls = {
  };
 const parts = new Map<keyof typeof partsUrls, HTMLImageElement>();
 function ready(im: HTMLImageElement | undefined): im is HTMLImageElement { return !!im?.complete && !!im.naturalWidth && !!im.naturalHeight; }
-let motion = 0, vehicleSpeed = 0, vehicleLast = 0;
+let motion = 0, vehicleSpeed = 0, vehicleLast = 0, rotorTime = 0, vehicleMoving = false;
 export function setVehicleSpeed(speed: number, active: boolean): void {
   const now = performance.now();
   motion = active ? (motion + Math.min(250, Math.max(0, now-vehicleLast))*vehicleSpeed/3600/0.65) % (2*Math.PI) : 0;
+  if (vehicleMoving) rotorTime += Math.min(250, Math.max(0, now-vehicleLast))/1000;
+  vehicleMoving = active && speed > 0;
   vehicleSpeed = active && Number.isFinite(speed) ? Math.max(0,speed) : 0; vehicleLast = now;
 }
 function drawVehicle(g: CanvasRenderingContext2D, id: SpriteId, h: number): boolean {
@@ -74,7 +76,7 @@ function drawVehicle(g: CanvasRenderingContext2D, id: SpriteId, h: number): bool
     const body=parts.get('carBody'), front=parts.get('front'), rear=parts.get('rear');
     if (!ready(body)||!ready(front)||!ready(rear)) return false;
     const w=h*2.35, bh=w*555/1520, d=w*.176;
-    wheel(rear,-w*.284,-d/2,d,angle); wheel(front,w*.301,-d/2,d,angle);
+    wheel(rear,-w*.284,-d*.64,d,angle); wheel(front,w*.301,-d*.64,d,angle);
     g.drawImage(body,-w/2,-h,w,bh); return true;
   }
   if (id === 'helicopter') {
@@ -82,7 +84,7 @@ function drawVehicle(g: CanvasRenderingContext2D, id: SpriteId, h: number): bool
     if (!ready(body)||!ready(main)||!ready(tail)) return false;
     const w=h*1.95, bh=w*620/1444, top=-bh;
     g.drawImage(body,-w/2,top,w,bh);
-    const t=performance.now()/1000, rotorW=w*1.2*(.45+.55*Math.abs(Math.cos(t*23)));
+    const t=rotorTime+(vehicleMoving ? Math.min(250, Math.max(0, performance.now()-vehicleLast))/1000 : 0), rotorW=w*1.2*(.45+.55*Math.abs(Math.cos(t*23)));
     g.drawImage(main,w*.125-rotorW/2,top+h*.035,rotorW,h*.09);
     wheel(tail,-w*.436,top+bh*.49,h*.24,t*30); return true;
   }

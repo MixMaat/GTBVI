@@ -38,6 +38,7 @@ export interface VluchtenStatus {
   distanceM: number;
   gapM: number;
   stars: number;
+  unitTransitions: Record<number, { at: number; from: number; to: number }>;
   starProgress: number;
   energy: number;
   policeEnergy: number;
@@ -70,7 +71,7 @@ export interface StapResultaat {
 export function nieuweStatus(): VluchtenStatus {
   return {
     powerWindow: [], powerSum: 0, cadenceSum: 0, usedPowerUps: 0, starsLost: 0, effectSerial: 0, lastEffect: null, fase: 'op-de-vlucht', gear: 12, cooldown: 0, policeCooldown: 0, filteredPower: 0, gradeOffset: 0, strongTime: 0, elapsed: 0, chaseElapsed: 0, distanceM: 0, gapM: VLUCHTEN_CONFIG.startGapM,
-    stars: 0, starProgress: 0, energy: VLUCHTEN_CONFIG.energy.start, policeEnergy: 100,
+    stars: 0, unitTransitions: {}, starProgress: 0, energy: VLUCHTEN_CONFIG.energy.start, policeEnergy: 100,
     playerSpeedKmh: 0, policeSpeedKmh: 0, power: 0, cadence: 0, activeEffects: [],
     message: 'Je bent op de vlucht! De politie is nog niet onderweg.', messageRemaining: 5,
     smokeRemaining: 0, roadblockRemaining: 0, roadblockPassed: 0, roadblockSuccess: null,
@@ -110,6 +111,7 @@ function effectTijd(status: VluchtenStatus, id: Hulpmiddel): number {
 function startAchtervolging(status: VluchtenStatus, events: Gebeurtenis[]): void {
   status.fase = 'achtervolging';
   status.stars = 1;
+  status.unitTransitions[1] = { at: status.elapsed, from: 0, to: 1 };
   status.maxStars = 1;
   status.starProgress = 0;
   status.chaseElapsed = 0;
@@ -231,6 +233,7 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   while (status.starProgress >= VLUCHTEN_CONFIG.secondsPerStar && status.stars < VLUCHTEN_CONFIG.maxStars) {
     status.starProgress -= VLUCHTEN_CONFIG.secondsPerStar;
     status.stars += 1;
+    status.unitTransitions[status.stars] = { at: status.elapsed, from: unitPresence(status, status.stars, 0), to: 1 };
     status.maxStars = Math.max(status.maxStars, status.stars);
     const tekst = status.stars === 2 ? 'Een tweede politiefietser sluit aan.' : status.stars === 3 ? 'Een politieauto sluit aan.' : status.stars === 5 ? 'Er is een helikopter onderweg.' : `Politie-inzet verhoogd naar ${status.stars} sterren.`;
     status.message = tekst;
@@ -239,7 +242,7 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   }
 
   status.strongTime = ratio >= 1.1 ? status.strongTime + dt : 0;
-  if (status.strongTime >= 30 && status.stars > 1) { status.stars--; status.starsLost++; status.starProgress=0; status.strongTime=0; events.push({kind:'ster',sterren:status.stars}); }
+  if (status.strongTime >= 30 && status.stars > 1) { status.unitTransitions[status.stars] = { at: status.elapsed, from: unitPresence(status, status.stars), to: 0 }; status.stars--; status.starsLost++; status.starProgress=0; status.strongTime=0; events.push({kind:'ster',sterren:status.stars}); }
   status.policeSpeedKmh = policeSpeed;
   const previousGap = status.gapM;
   status.gapM = Math.max(VLUCHTEN_CONFIG.minGapM, status.gapM+(status.playerSpeedKmh-policeSpeed)/3.6*dt);
@@ -267,4 +270,12 @@ export function trainerInstelling(status: VluchtenStatus, settings: Instellingen
 export function achtervolgingsIntensiteit(s: VluchtenStatus): number {
   if (s.fase !== "achtervolging") return 0;
   return Math.min(1, .12 + .48 * Math.max(0, Math.min(1, s.policeNear)) + .30 * Math.max(0, Math.min(1, s.stars / 6)) + (s.activeEffects.some(e => e.id === "sirene") ? .10 : 0));
+}
+
+/** Visual transition only; simulation time freezes on pause and capture. */
+export function unitPresence(s: VluchtenStatus, level: number, fallback = Number(s.stars >= level)): number {
+  const t = s.unitTransitions[level];
+  if (!t) return fallback;
+  const u = Math.max(0, Math.min(1, (s.elapsed - t.at) / 5));
+  return t.from + (t.to - t.from) * u * u * (3 - 2 * u);
 }
