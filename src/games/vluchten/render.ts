@@ -81,12 +81,12 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
   if (unitPresence(s, 4) > 0) units.push({ kind: 'car', x: entryX(4, anchor + 115), bottom: 359, h: 88, phase: 3.1 });
   if (unitPresence(s, 6) > 0) units.push({ kind: 'car', x: entryX(6, anchor + 175), bottom: 367, h: 94, phase: 4.2, front: true });
   units.sort((a, b) => Number(!!a.front) - Number(!!b.front) || a.bottom - b.bottom);
-  for (const unit of units) {
+  const tekenEenheid = (unit: typeof units[number]): void => {
     const drift = Math.sin(s.elapsed * 1.35 + unit.phase) * 5;
     const bob = Math.sin(s.elapsed * 2.1 + unit.phase) * 2.5;
     const x = Math.max(px, unit.x + drift);
     const bottom = unit.bottom + bob;
-    if (x > W + (unit.kind === 'bike' ? unit.h / 2 : unit.h * 2.35 / 2)) continue;
+    if (x > W + (unit.kind === 'bike' ? unit.h / 2 : unit.h * 2.35 / 2)) return;
     if (unit.kind === 'bike') {
       if (!rc.sprite?.('police', x, bottom, unit.h, true)) icon('🚲', x, bottom - 30, 54);
       // Kleine rood/blauwe lampjes bij stuur/helm; behouden de politiefiets-silhouet.
@@ -104,7 +104,10 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
       rc.rect(lx - 12, ly - 3, 11, 6, phase ? '#ff304f' : '#a9eaff');
       rc.rect(lx + 1, ly - 3, 11, 6, phase ? '#a9eaff' : '#168cff');
     }
-  }
+  };
+  // Vaste dieptelaag op basis van de wielpositie, zonder wisselen door bobbing.
+  const spelerBottom = gy + 30;
+  for (const unit of units.filter(u => u.bottom < spelerBottom)) tekenEenheid(unit);
   if (unitPresence(s, 5) > 0) {
     const heliX = entryX(5, anchor + 130 + Math.sin(s.elapsed * .55) * 7);
     const heliY = 143 + Math.sin(s.elapsed * 1.1) * 4;
@@ -127,7 +130,9 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
     for (let i = 0; i < 9; i++) rc.line?.(240 + (s.elapsed * 160 + i * 37) % 120, 235 + i * 17, 360 + (s.elapsed * 160 + i * 37) % 120, 235 + i * 17, '#ffe066', 3);
     rc.line?.(195, 275, 225, 250, '#fff5a0', 5); rc.line?.(225, 250, 211, 284, '#fff5a0', 5); rc.line?.(211, 284, 245, 268, '#fff5a0', 5);
   }
-  if (!countdown && !rc.sprite?.('fugitive', px, gy + 30, 82, true)) icon('🚴', px, gy, 76);
+  if (!countdown && !rc.sprite?.('fugitive', px, spelerBottom, 82, true)) icon('🚴', px, gy, 76);
+  // Eenheden op de voorste weghelft bedekken de vluchter bij overlap.
+  for (const unit of units.filter(u => u.bottom >= spelerBottom)) tekenEenheid(unit);
 
   if (druk > 0) {
     const level = Math.max(0, Math.min(1, (s.stars - 1) / 5));

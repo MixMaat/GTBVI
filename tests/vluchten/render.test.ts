@@ -119,3 +119,22 @@ it('toont bij inrekening uitsluitend de gecentreerde BUSTED-tekst', () => {
   s.stars=2; s.unitTransitions[3]={at:15,from:1,to:0};
   expect(x(17.5)).toBeGreaterThan(x(15)!); expect(x(20)).toBeUndefined();
  });
+
+
+it('tekent politie op de voorste weghelft voor de vluchter bij inrekening', () => {
+  const ids: string[] = [];
+  const s = nieuweStatus(); s.fase = 'gepakt'; s.stars = 6; s.gapM = 0; s.elapsed = 40;
+  tekenVluchten({text:vi.fn(),circle:vi.fn(),rect:vi.fn(),sprite:(id)=>{ids.push(id);return true;}},s);
+  const rider = ids.indexOf('fugitive');
+  expect(rider).toBeGreaterThan(-1);
+  expect(ids.slice(0,rider).filter(id=>id==='police')).toHaveLength(1);
+  expect(ids.slice(rider+1).filter(id=>id==='police')).toHaveLength(1);
+  expect(ids.slice(rider+1).filter(id=>id==='car')).toHaveLength(3);
+});
+
+it('tekent ook de eerste politiefietser voor de vluchter in de emoji-fallback', () => {
+  const ids: string[] = [];
+  const s = nieuweStatus(); s.fase = 'achtervolging'; s.stars = 1; s.gapM = 0;
+  tekenVluchten({text:vi.fn(),circle:vi.fn(),rect:vi.fn(),emoji:(id)=>{ids.push(id);}},s);
+  expect(ids).toEqual(['🚴','🚲']);
+});

@@ -1,3 +1,5 @@
+import { streetBuildings, streetProps, visibleStreetTiles, type StreetTile } from './scenery-variation';
+
 // Shared visual-only parallax scene. Classic rendering remains available until all layers load.
 const urls = [
   new URL('../assets/scenery/vice-city-sky.webp', import.meta.url).href,
@@ -43,14 +45,28 @@ export function drawScenery(g: CanvasRenderingContext2D, w: number, h: number, r
       ids.forEach((id,i) => { const width = widths[i]!; g.drawImage(ims[id]!, x, bottom-height, width+0.5, height); x += width; });
     }
   };
+  // Only Vluchten uses the varied street; Sprint 8 retains its approved strips.
+  // Wait for every asset of a varied layer before using its fixed geometry.
+  const variedStrip = (plan: readonly StreetTile[], ids: number[], bottom: number, height: number, speed: number) => {
+    if (!ids.every(ready)) { strip(ids, bottom, height, speed); return; }
+    for (const tile of visibleStreetTiles(plan, id => height * ims[id]!.naturalWidth / ims[id]!.naturalHeight,
+      height, d * speed, w)) {
+      g.drawImage(ims[tile.id]!, tile.x, bottom-height, tile.width+.5, height);
+    }
+  };
   g.save();
   g.beginPath(); g.rect(0,0,w,h); g.clip();
   g.fillStyle = '#241034'; g.fillRect(0,0,w,h);
   if (ready(0)) g.drawImage(ims[0]!,0,0,w,roadTop);
   g.fillStyle = '#21182e'; g.fillRect(0,roadTop,w,roadBottom-roadTop);
   strip([1],roadTop,roadTop*.72,.12);
-  strip([2,3],roadTop,roadTop*.83,.32);
-  strip([6,9,7,10,8],roadTop,roadTop*.68,.55);
+  if (crowd) {
+    strip([2,3],roadTop,roadTop*.83,.32);
+    strip([6,9,7,10,8],roadTop,roadTop*.68,.55);
+  } else {
+    variedStrip(streetBuildings,[2,3],roadTop,roadTop*.83,.32);
+    variedStrip(streetProps,[6,9,7,10,8],roadTop,roadTop*.68,.55);
+  }
   if (crowd) strip([11,12,13],roadTop,roadTop*.37,.8);
   strip([4],roadTop+ h*.025,h*.075,1);
   strip([5],roadBottom,roadBottom-roadTop,1);
