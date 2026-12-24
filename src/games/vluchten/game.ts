@@ -1,6 +1,7 @@
 import type { ControlLeaseHandle, GameContext, GameInstance, GameMeta, GameModule, GameResult, HudModel, RenderContext, RideSample, StopReason } from '../../types/game';
 import { MOEILIJKHEID, VLUCHTEN_CONFIG, type Moeilijkheid, type VluchtenMode } from './config';
 import * as M from './model';
+import { newTraffic, stepTraffic } from './traffic';
 import { tekenVluchten } from './render';
 
 interface Params { readonly mode: VluchtenMode; readonly moeilijkheid: Moeilijkheid; readonly ftp: number; readonly kg: number; readonly duur?: number }
@@ -53,6 +54,7 @@ const vluchtenModule: GameModule = {
   create(ctx: GameContext): GameInstance {
     let params = parseParams(undefined);
     let status = M.nieuweStatus();
+    let traffic = newTraffic();
     let lease: ControlLeaseHandle | null = null;
     let phase: 'prepared' | 'running' | 'paused' | 'stopped' | 'disposed' = 'prepared';
     let startedAt = 0;
@@ -78,6 +80,7 @@ const vluchtenModule: GameModule = {
       prepare(p: unknown) { params = parseParams(p); phase = 'prepared'; },
       start(startAt: number) {
         status = M.nieuweStatus();
+        traffic = newTraffic();
         samples = []; sampleTimer = 0; sendTimer = -Infinity; lastTrainerValue = Number.NaN; done = false; bustedAwaitingConfirm = false;
         startedAt = startAt;
         lease = ctx.device.requestControl(params.mode);
@@ -94,7 +97,9 @@ const vluchtenModule: GameModule = {
       },
       update(dt: number, frame) {
         if (phase !== 'running' || done || bustedAwaitingConfirm) return;
+        const previousElapsed = status.elapsed, previousDistance = status.distanceM;
         const result = M.stap(status, dt, { power: frame.power, cadence: frame.cadence, speedKmh: frame.speed }, params);
+        stepTraffic(traffic, status.elapsed - previousElapsed, (status.distanceM - previousDistance) * 5);
         for (const event of result.events) {
           if (event.kind === 'bericht') ctx.log('info', `[Vluchten] ${event.tekst}`);
           if (event.kind === 'ster') ctx.log('info', `[Vluchten] ${event.sterren} ster(ren)`);
@@ -114,7 +119,7 @@ const vluchtenModule: GameModule = {
           });
         }
       },
-      render(rc: RenderContext) { tekenVluchten(rc, status, phase !== 'running' && phase !== 'paused'); },
+      render(rc: RenderContext) { tekenVluchten(rc, status, phase !== 'running' && phase !== 'paused', traffic.cars); },
       hud(): HudModel {
         return { fields: [
           { key: 'time', value: tijd(status.elapsed) },

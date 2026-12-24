@@ -1426,7 +1426,7 @@ export function createApp(opts: AppOptions): App {
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
       },
       scenery: (w,h,top,bottom,offset,crowd) => ctx ? drawScenery(ctx,w,h,top,bottom,offset,crowd) : false,
-      sprite: (id, x, y, height, left) => ctx ? drawSprite(ctx, id, x, y, height, left) : false,
+      sprite: (id, x, y, height, left, wheelAngle) => ctx ? drawSprite(ctx, id, x, y, height, left, wheelAngle) : false,
       emoji: (v, x, y, size) => { if (!ctx) return; ctx.font = `${Math.round(size)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(v, x, y); },
     };
   }

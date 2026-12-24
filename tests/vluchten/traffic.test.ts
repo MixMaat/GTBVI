@@ -1,0 +1,30 @@
+import { describe, expect, it, vi } from 'vitest';
+import { newTraffic, stepTraffic, TRAFFIC_WIDTH, TRAFFIC_GAP } from '../../src/games/vluchten/traffic';
+import { tekenVluchten } from '../../src/games/vluchten/render';
+import { nieuweStatus } from '../../src/games/vluchten/model';
+describe('civilian traffic', () => {
+  it('moves independently, adds road movement, and freezes without elapsed time', () => {
+    const s = newTraffic(); stepTraffic(s, 2, 0);
+    const car = s.cars[0]!; const x = car.x;
+    stepTraffic(s, .1, 0); expect(car.x).toBeGreaterThan(x);
+    const angle = car.angle; const before = car.x;
+    stepTraffic(s, 0, 100); expect(car.x).toBe(before); expect(car.angle).toBe(angle);
+    stepTraffic(s, .1, 10); expect(car.x - before).toBeCloseTo(10 + 35 / 3.6 * 5 * .1);
+  });
+  it('prevents faster followers from overtaking even with multiple cars enabled', () => {
+    const s = newTraffic();
+    s.cars = [{x: 400, speedKmh: 10, desiredKmh: 10, angle: 0}, {x: 100, speedKmh: 80, desiredKmh: 80, angle: 0}];
+    for (let i = 0; i < 100; i++) {
+      stepTraffic(s, .1, 2, 3);
+      for (let j = 1; j < s.cars.length; j++) expect(s.cars[j-1]!.x - s.cars[j]!.x).toBeGreaterThanOrEqual(TRAFFIC_WIDTH + TRAFFIC_GAP - 1e-8);
+    }
+  });
+  it('draws traffic behind all pursuit units, only after countdown', () => {
+    const ids: string[] = []; const s = nieuweStatus(); s.stars = 6; s.elapsed = 20;
+    const rc = { text: vi.fn(), circle: vi.fn(), rect: vi.fn(), sprite: (id: string) => { ids.push(id); return true; } };
+    const cars = [{x: 200, speedKmh: 35, desiredKmh: 35, angle: 1}];
+    tekenVluchten(rc, s, true, cars); expect(ids).not.toContain('civilianSportcar');
+    ids.length = 0; tekenVluchten(rc, s, false, cars);
+    for (const id of ['fugitive', 'police', 'car', 'helicopter']) { expect(ids.indexOf(id)).toBeGreaterThan(ids.indexOf('civilianSportcar')); }
+  });
+});

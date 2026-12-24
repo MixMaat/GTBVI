@@ -1,6 +1,7 @@
 import { advanceCycle, PedalClock, animationLoop } from './animation-clock';
 // Side-view sprites. Coordinates refer to the centre of the bottom edge.
 const urls = {
+  civilianSportcar: new URL('../assets/sprites/civilian-sportcar-turquoise.webp', import.meta.url).href,
   adrenaline: new URL('../assets/sprites/powerup-adrenaline.webp', import.meta.url).href,
   smoke: new URL('../assets/sprites/powerup-smoke.webp', import.meta.url).href,
   siren: new URL('../assets/sprites/powerup-siren.webp', import.meta.url).href,
@@ -50,6 +51,9 @@ export function setPlayerCadence(value: number, active: boolean, moving = active
   }
 }
 const partsUrls = {
+  civilianBody: new URL('../assets/sprites/civilian-sportcar-turquoise-body.webp', import.meta.url).href,
+  civilianFront: new URL('../assets/sprites/civilian-sportcar-turquoise-wheel-front.webp', import.meta.url).href,
+  civilianRear: new URL('../assets/sprites/civilian-sportcar-turquoise-wheel-rear.webp', import.meta.url).href,
   carBody: new URL('../assets/sprites/police-car-body.webp', import.meta.url).href,
   front: new URL('../assets/sprites/police-car-wheel-front.webp', import.meta.url).href,
   rear: new URL('../assets/sprites/police-car-wheel-rear.webp', import.meta.url).href,
@@ -67,11 +71,20 @@ export function setVehicleSpeed(speed: number, active: boolean): void {
   vehicleMoving = active && speed > 0;
   vehicleSpeed = active && Number.isFinite(speed) ? Math.max(0,speed) : 0; vehicleLast = now;
 }
-function drawVehicle(g: CanvasRenderingContext2D, id: SpriteId, h: number): boolean {
+function drawVehicle(g: CanvasRenderingContext2D, id: SpriteId, h: number, wheelAngle: number): boolean {
   const angle = motion + Math.min(250, Math.max(0, performance.now()-vehicleLast))*vehicleSpeed/3600/0.65;
   const wheel = (im: HTMLImageElement, x: number, y: number, d: number, a: number) => {
     g.save(); g.translate(x,y); g.rotate(a); g.drawImage(im,-d/2,-d/2,d,d); g.restore();
   };
+  if (id === 'civilianSportcar') {
+    const body = parts.get('civilianBody'), front = parts.get('civilianFront'), rear = parts.get('civilianRear');
+    if (!ready(body) || !ready(front) || !ready(rear)) return false;
+    const k = h / 480, w = 1536 * k;
+    wheel(rear, (308 - 768) * k, (634 - 775) * k, 296 * k, wheelAngle);
+    wheel(front, (1203 - 768) * k, (634 - 775) * k, 296 * k, wheelAngle);
+    g.drawImage(body, 0, 295, 1536, 480, -w / 2, -h, w, h);
+    return true;
+  }
   if (id === 'car') {
     const body=parts.get('carBody'), front=parts.get('front'), rear=parts.get('rear');
     if (!ready(body)||!ready(front)||!ready(rear)) return false;
@@ -108,14 +121,16 @@ export function preloadSprites(): void {
     const im = new Image(); images.set(id, im); im.src = urls[id];
   }
 }
-export function drawSprite(g: CanvasRenderingContext2D, id: SpriteId, x: number, bottom: number, height: number, left = false): boolean {
+export function drawSprite(g: CanvasRenderingContext2D, id: SpriteId, x: number, bottom: number, height: number, left = false, wheelAngle = 0): boolean {
   preloadSprites();
   const cyclist = id === 'opponent' ? 'maya' : id as CyclistId;
   const sheet = pedals.get(cyclist);
   const im = images.get(id as keyof typeof urls) ?? (pedalUrls[cyclist] ? images.get('opponent') : undefined);
   g.save(); g.translate(x, bottom); if (left) g.scale(-1, 1);
-  if (drawVehicle(g,id,height)) { g.restore(); return true; }
-  if (ready(sheet) && sheet.naturalWidth === 1536 && sheet.naturalHeight === 768) {
+  if (drawVehicle(g,id,height,wheelAngle)) { g.restore(); return true; }
+  if (id === 'civilianSportcar' && ready(im)) {
+    g.drawImage(im, 0, 295, 1536, 480, -height * 1536 / 960, -height, height * 1536 / 480, height);
+  } else if (ready(sheet) && sheet.naturalWidth === 1536 && sheet.naturalHeight === 768) {
     const state = phases.get(cyclist);
     const frame = state ? state.frame(performance.now()) : 0;
     g.drawImage(sheet,(frame%4)*384,Math.floor(frame/4)*384,384,384,-height/2,-height,height,height);

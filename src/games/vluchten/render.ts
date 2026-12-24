@@ -1,3 +1,4 @@
+import { TRAFFIC_WIDTH, type TrafficCar } from './traffic';
 import type { RenderContext } from '../../types/game';
 import { achtervolgingsIntensiteit, unitPresence, type VluchtenStatus } from './model';
 
@@ -33,7 +34,7 @@ function tekenWinkelIntro(rc: RenderContext, elapsed: number, x: number): void {
   }
 }
 
-export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = false): void {
+export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = false, traffic: readonly TrafficCar[] = []): void {
   const W = 720, H = 440, horizon = 190;
   const txt = (v: string, x: number, y: number): void => rc.text(v, x, y, 22);
   const worldOffset = s.distanceM * 5;
@@ -60,6 +61,10 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
 
   // Winkelintro wordt boven de gewone omgeving getekend en schuift als één geheel weg.
   if (intro) tekenWinkelIntro(rc, s.elapsed, worldOffset);
+
+  if (!countdown) for (const car of traffic) {
+    rc.sprite?.('civilianSportcar', car.x, 304, TRAFFIC_WIDTH * 480 / 1536, false, car.angle);
+  }
 
   const gy = 320, px = 216;
   const icon = (value: string, x: number, y: number, size: number): void => {
