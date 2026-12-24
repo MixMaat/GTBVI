@@ -9,3 +9,12 @@ export function riderGap(own: number, rival: number, sprint: boolean): number {
 export function pedalFrame(previous: number, cadence: number, dt: number): number {
   return (previous + Math.max(0, cadence) / 60 * 8 * dt) % 8;
 }
+
+export function recoveryGap(initial: number, seconds: number): number {
+  const t = Math.max(0, Math.min(1, seconds / 4));
+  return initial * (1 - t*t*(3-2*t));
+}
+export function clockText(seconds: number): string {
+  const s = Math.max(0, Math.ceil(seconds - 1e-8));
+  return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+}

@@ -43,7 +43,7 @@ begin
    if jsonb_typeof(p_command->'ready') is distinct from 'boolean' or (p_command->>'ready'='true' and (me->>'trainer'='none' or (me->>'trainer'='simulator' and r->'settings'->>'simulator'='false'))) then err := 'Verbind een toegestane trainer.';
    else select jsonb_agg(case when x->>'id'=uid then jsonb_set(x,'{ready}',p_command->'ready') else x end) into players from jsonb_array_elements(players) x; r := jsonb_set(r,'{startsAt}','null'); end if;
  elsif t='start' then
-   if r->>'host'<>uid or jsonb_array_length(players)<>2 or exists(select 1 from jsonb_array_elements(players) x where x->>'ready' is distinct from 'true') then err := 'Beide spelers moeten gereed zijn.'; else r := jsonb_set(r,'{startsAt}',to_jsonb(n+5000)); end if;
+   if r->>'host'<>uid or jsonb_array_length(players)<>2 or exists(select 1 from jsonb_array_elements(players) x where x->>'ready' is distinct from 'true') then err := 'Beide spelers moeten gereed zijn.'; else r := jsonb_set(r,'{startsAt}',to_jsonb(n+8000)); end if;
  else err := 'Onbekend commando.'; end if;
  if err is not null then return jsonb_build_object('room',null,'now',n,'error',err); end if;
  if t in ('create','join','leave','trainer','settings') then

@@ -1,32 +1,38 @@
+import { prijzen, dollars } from '../games/sprint8/geld';
 import { MATCH_SECONDS, phaseAt, type MatchExchange, type MatchSample, type MatchPlayer } from '../services/multiplayer/sprint-match';
 import type { Room } from '../services/multiplayer/lobby';
 import { riderBadge, riderSheet, riderId } from './rider-choice';
 import { drawScenery } from './scenery';
-import { scenerySpeed, riderGap, pedalFrame } from './multiplayer-sprint-motion';
+import { scenerySpeed, riderGap, pedalFrame, recoveryGap, clockText } from './multiplayer-sprint-motion';
 import './multiplayer-sprint.css';
 import './routes.css';
 import './ritscherm.css';
 
 // Own animation clocks and sprite sheets: no shared mutable singleplayer state.
-export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string, exchange: MatchExchange, sample: () => MatchSample | null, serverNow: () => number, onAbort: () => void, simulator?: () => HTMLElement, appearance?: string): () => void {
+export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string, exchange: MatchExchange, sample: () => MatchSample | null, serverNow: () => number, onAbort: () => void, simulator?: () => HTMLElement, appearance?: string, trainer?: () => string): () => void {
   const start = room.startsAt!;
   const me = room.players.find(p => p.id === id)!;
   const rival = room.players.find(p => p.id !== id)!;
   let syncedAt = serverNow(), syncedLocal = performance.now();
   let stopped = false, timer: ReturnType<typeof setTimeout> | undefined, players: MatchPlayer[] = [], lastOk = performance.now();
-  let raf = 0, lastFrame = performance.now(), offset = 0, ownPhase = 0, rivalPhase = 0, gap = 0;
+  let raf = 0, lastFrame = performance.now(), offset = 0, ownPhase = 0, rivalPhase = 0, gap = 0, exitGap = 0, wasSprint = false, recoveryAt = 0;
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
   const view = el('div','sprint8-view mp-sprint-view'), race = el('div','s8-race');
   const canvas = el('canvas','s8-scene'); canvas.width = 1280; canvas.height = 720;
   const links = el('div','s8-links'), title = el('div','s8-fase-groot'), status = el('div','s8-fase-klein'); status.setAttribute('role','status'); links.append(title,status);
   const tiles = el('div','s8-tegels');
   const tile = (name: string) => { const t = el('div','s8-tegel'), v = el('b','','—'); t.append(el('span','',name),v); tiles.append(t); return v; };
-  const score = tile('SPRINTAFSTAND · JIJ / TEGENSTANDER'), time = tile('FASE'), power = tile('VERMOGEN'), target = tile(`DOEL % FTP · FTP ${me.ftp}`), cadence = tile('CADANS');
+  const score = tile('GELD · JIJ / TEGENSTANDER'), time = tile('FASE'), power = tile('VERMOGEN'), target = tile(`DOEL % FTP · FTP ${me.ftp}`), cadence = tile('CADANS');
   const opponent = el('div','s8-verhaal'), message = el('div','s8-msg'), timeline = el('div','s8-tijdlijn'), marker = el('div','s8-mark');
   const segment = (kind: string, length: number) => { const d = el('div',`s8seg s8-${kind}`); d.style.flex = String(length); timeline.append(d); };
   segment('w',150); for(let i=0;i<8;i++){segment('s',30); if(i<7) segment('r',90);} segment('c',150); timeline.append(marker);
-  race.append(canvas,links,tiles,message,opponent,timeline); view.append(race); root.replaceChildren(view);
-  if(simulator) { const controls = el('div','s8-radio'); const details = el('details','gtb-simulator-tools'); details.append(el('summary','','SIMULATORBEDIENING'),simulator()); controls.append(details); race.append(controls); }
+  const countdown = el('div','gtb-start-countdown');
+  const payout = el('div','s8-uitbetaling'), payoutTitle=el('div','s8-uitbetaling-titel'), payoutMoney=el('div','s8-uitbetaling-geld'), payoutInfo=el('div','s8-uitbetaling-info'), bills=el('div','s8-biljetten');
+  payout.hidden=true; payout.append(payoutTitle,payoutMoney,payoutInfo,bills); tiles.append(payout);
+  const results = new Map<number, ReturnType<typeof prijzen>>();
+  race.append(countdown,canvas,links,tiles,message,opponent,timeline); view.append(race); root.replaceChildren(view);
+  let simControls: HTMLElement | undefined;
+  if(simulator && trainer?.() === 'simulator') { const controls = el('div','s8-radio'); const details = el('details','gtb-simulator-tools'); details.append(el('summary','','SIMULATORBEDIENING'),simulator()); controls.append(details); race.append(controls); simControls=controls; }
   const ownSheet = new Image(), rivalSheet = new Image(); ownSheet.src = riderSheet(appearance ?? me.rider); rivalSheet.src = riderSheet(riderId(rival.rider,'maya'));
   const ownInfo=el('span',''), rivalInfo=el('span',''); opponent.append(riderBadge(appearance ?? me.rider),ownInfo,riderBadge(riderId(rival.rider,'maya')),rivalInfo);
   const stop = () => { stopped = true; if(timer !== undefined) clearTimeout(timer); cancelAnimationFrame(raf); };
@@ -34,22 +40,41 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
   const draw = (now: number) => {
     if(stopped) return;
     const dt = Math.min(.1,Math.max(0,(now-lastFrame)/1000)); lastFrame=now;
-    const elapsed = Math.max(0,(syncedAt+now-syncedLocal-start)/1000), phase = phaseAt(elapsed);
+    const raw = (syncedAt+now-syncedLocal-start)/1000, elapsed = Math.max(0,raw), phase = phaseAt(elapsed);
+    if(simControls) simControls.hidden = trainer?.() !== 'simulator';
+    countdown.hidden = raw >= .8;
+    if(!countdown.hidden){ const text = ['GTBVI','TBV','BIV','III','II','I','START!'][Math.max(0,Math.min(6,6-Math.ceil(-raw)))]!; if(countdown.textContent!==text) countdown.replaceChildren(...Array.from(text,c=>el('span',text==='START!'?'cstart':'GTB'.includes(c)?'cgtb':'civ',c))); }
     const a = players.find(p=>p.id===id), b = players.find(p=>p.id===rival.id), local = sample();
     const watts = local?.power ?? a?.power ?? 0, rpm = local?.cadence ?? a?.cadence ?? 0;
     const round = Math.max(0,Math.min(7,phase.round ? phase.round-1 : Math.floor((elapsed-150)/120)));
     const da = a?.distances[round] ?? 0, db = b?.distances[round] ?? 0;
     title.textContent = phase.round ? `RONDE ${phase.round}/8 · ${phase.label.toUpperCase()}` : phase.label.toUpperCase();
-    time.textContent = `${Math.ceil(phase.remaining)} s`; power.textContent = `${Math.round(watts)} W`; cadence.textContent = `${Math.round(rpm)} rpm`;
+    time.textContent = clockText(phase.remaining); power.textContent = `${Math.round(watts)} W`; cadence.textContent = `${Math.round(rpm)} rpm`;
     target.textContent = `${phase.label==='Sprint'||phase.label==='Voorbereiden' ? Math.round(150+35*(Math.max(1,phase.round)-1)/7) : phase.label==='Warming-up'?57:50}%`;
-    score.textContent = `${da.toFixed(1)} / ${db.toFixed(1)} m`; ownInfo.textContent = `${me.name} · ${watts} W · `; rivalInfo.textContent = `${rival.name}: ${b?.power ?? 0} W · ${b?.cadence ?? 0} rpm`;
-    marker.style.left = `${Math.min(100,elapsed/MATCH_SECONDS*100)}%`; message.textContent = phase.label==='Voorbereiden' ? `START OVER ${Math.ceil(phase.remaining)} s` : '';
+    let ownMoney=0, rivalMoney=0;
+    for(const r of results.values()){ownMoney+=r.score;rivalMoney+=r.tegen;}
+    score.textContent = `${dollars(ownMoney)} / ${dollars(rivalMoney)}`;
+    const latest = Math.max(0,...results.keys());
+    payout.hidden = !latest || elapsed >= 180+(latest-1)*120+15;
+    if(phase.label==='Afgelopen'){payout.hidden=false;payoutTitle.textContent='TRAINING VOLTOOID';payoutMoney.textContent=score.textContent;payoutInfo.textContent=ownMoney===rivalMoney?'GELIJKSPEL':ownMoney>rivalMoney?'GEWONNEN!':`${rival.name} WINT`;}
+     ownInfo.textContent = `${me.name} · ${watts} W · `; rivalInfo.textContent = `${rival.name}: ${b?.power ?? 0} W · ${b?.cadence ?? 0} rpm`;
+    marker.style.left = `${Math.min(100,elapsed/MATCH_SECONDS*100)}%`; message.textContent = phase.label==='Voorbereiden' ? phase.remaining<=3?String(Math.ceil(phase.remaining)):`STARTLIJN KOMT · ${clockText(phase.remaining)}` : phase.label==='Sprint' && (elapsed-150)%120<1?'START!':'';
     const sprint = phase.label === 'Sprint';
     offset += dt*scenerySpeed(rpm,sprint); ownPhase=pedalFrame(ownPhase,rpm,dt); rivalPhase=pedalFrame(rivalPhase,b?.cadence??0,dt);
     power.style.color = watts >= me.ftp*Number.parseInt(target.textContent ?? '0')/100 ? '#5dff7a' : '#ff4d4d';
     cadence.style.color = rpm >= (sprint?95:phase.label==='Herstel'?75:phase.label==='Cooling-down'?80:85) ? '#5dff7a' : '#ff4d4d';
-    gap += (riderGap(da,db,sprint)-gap)*Math.min(1,dt*5);
+    if(sprint){gap += (riderGap(da,db,true)-gap)*Math.min(1,dt*5);}
+    else {if(wasSprint){exitGap=gap;recoveryAt=now;} gap=recoveryGap(exitGap,(now-recoveryAt)/1000);}
+    wasSprint=sprint;
     const g=canvas.getContext('2d'); if(g){ const w=1280,h=720,ty=h*.43,th=h*.34; g.clearRect(0,0,w,h); if(!drawScenery(g,w,h,ty,ty+th,offset,true)){g.fillStyle='#190b32';g.fillRect(0,0,w,h);g.fillStyle='#41434c';g.fillRect(0,ty,w,th);}
+      const front=640-150*(379/384-.5);
+      const within=(elapsed-150)%120;
+      let rest: number | undefined;
+      if(phase.label==='Voorbereiden' && phase.remaining<=5) rest=phase.remaining;
+      else if(sprint && within<1) rest=-within;
+      else if(sprint && within>=25) rest=30-within;
+      else if(elapsed>=180 && within>=30 && within<31) rest=30-within;
+      if(rest!==undefined){const x=front-(front+40)*rest/5-8;for(let j=0;j<6;j++)for(let i=0;i<2;i++){g.fillStyle=(i+j)%2?'#fff':'#000';g.fillRect(x+i*8,ty+j*th/6,8,th/6);}}
       const rider=(im:HTMLImageElement,x:number,y:number,frame:number)=>{if(im.complete&&im.naturalWidth===1536&&im.naturalHeight===768){const f=Math.floor(frame);g.save();g.translate(x,y);g.scale(-1,1);g.drawImage(im,(f%4)*384,Math.floor(f/4)*384,384,384,-75,-150,150,150);g.restore();}};
       rider(rivalSheet,640+gap,ty+th*.38,rivalPhase);rider(ownSheet,640,ty+th*.91,ownPhase);
     }
@@ -57,14 +82,25 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
   };
   const tick = async () => {
     if(stopped) return;
+    if(serverNow()<start){timer=setTimeout(()=>void tick(),Math.max(10,start-serverNow()));return;}
     const current=sample();
     try {
       const reply=await exchange(room.code,start,current??{power:0,cadence:null,speed:null}); if(stopped)return;
       syncedAt=reply.now; syncedLocal=performance.now(); players=reply.players; lastOk=performance.now();
+      const own=players.find(p=>p.id===id), opponentSample=players.find(p=>p.id===rival.id);
+      for(let n=1;n<=8;n++){const end=start+(180+(n-1)*120)*1000;
+        if(results.has(n)||!own||!opponentSample||own.at<end||opponentSample.at<end)continue;
+        const r=prijzen(n,own.distances[n-1]??0,opponentSample.distances[n-1]??0);results.set(n,r);
+        try{localStorage.setItem(`gtbvi.mp.reward.${id}.${room.code}.${start}.${n}`,JSON.stringify(r));}catch{/* match remains playable */}
+        payoutTitle.textContent=`SPRINT ${n} · ${r.winnaar==='jij'?'GEWONNEN!':r.winnaar==='gelijk'?'GELIJKSPEL':rival.name+' WINT'}`;
+        payoutMoney.textContent=`JIJ +${dollars(r.score)} · TEGEN +${dollars(r.tegen)}`;
+        payoutInfo.textContent=`JIJ ${r.afstand.toFixed(1)} m · TEGEN ${r.tegenAfstand.toFixed(1)} m`;
+        bills.replaceChildren();for(let i=0;i<Math.min(24,Math.ceil(r.score/100));i++){const bill=el('span','s8-biljet',i%2?'$':'💵');bill.style.left=`${i*37%95}%`;bill.style.animationDelay=`${i*.045}s`;bills.append(bill);}
+      }
       const other=players.find(p=>p.id===rival.id);
       status.textContent=!current?'Wachten op trainergegevens…':!other||reply.now-other.at>10000?'Wachten op tegenstander…':'Online · live wedstrijd';
       if(reply.now-(other?.at??start)>30000){abort('Tegenstander niet meer verbonden.');return;}
-      if(reply.now>=start+MATCH_SECONDS*1000){stop();status.textContent='Training voltooid.';return;}
+      if(reply.now>=start+MATCH_SECONDS*1000){status.textContent='Training voltooid.';return;}
     } catch(e){if(stopped)return;status.textContent=String(e);if(performance.now()-lastOk>30000){abort('Wedstrijdverbinding verloren: '+String(e));return;}}
     timer=setTimeout(()=>void tick(),500);
   };

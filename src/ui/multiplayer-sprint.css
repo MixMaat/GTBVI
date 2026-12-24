@@ -6,3 +6,5 @@
 .mp-sprint-view .gtb-simulator-tools summary { cursor: pointer; color: #ffe066; font-size: 11px; }
 .mp-sprint-view .gtb-simulator-tools .sim { display: grid; gap: 4px; }
 .mp-sprint-view .gtb-simulator-tools input { width: 100%; min-width: 0; min-height: 24px; }
+
+.mp-sprint-view .gtb-start-countdown[hidden], .mp-sprint-view .s8-radio[hidden] { display:none !important; }
