@@ -1,0 +1,8 @@
+/* Only the online race; keep the approved singleplayer layout untouched. */
+.screen.gtb-lobby.game[data-spel="sprint8"] { max-width: none; width: 100%; box-sizing: border-box; }
+.screen.gtb-lobby.game[data-spel="sprint8"] > div:has(> .mp-sprint-view) { width: 100%; min-width: 0; }
+.screen.game[data-spel="sprint8"] .mp-sprint-view .s8-verhaal { min-height: 0; height: auto; }
+.mp-sprint-view .gtb-simulator-tools { width: 100%; box-sizing: border-box; border: 1px solid #ffe06666; padding: 6px; }
+.mp-sprint-view .gtb-simulator-tools summary { cursor: pointer; color: #ffe066; font-size: 11px; }
+.mp-sprint-view .gtb-simulator-tools .sim { display: grid; gap: 4px; }
+.mp-sprint-view .gtb-simulator-tools input { width: 100%; min-width: 0; min-height: 24px; }
