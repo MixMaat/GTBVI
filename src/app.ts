@@ -329,7 +329,8 @@ export function createApp(opts: AppOptions): App {
     if (game !== 'sprint8' && game !== 'vluchten') return;
     router.push(lobbyScreen({ game, name: activeProfile?.name ?? 'Speler', ftp: activeProfile?.ftp ?? 200,
       trainer: () => device.connection !== 'connected' ? 'none' : opts.adapter.kind === 'simulator' ? 'simulator' : 'real',
-      connect: () => device.connect(), back: () => void router.pop(), ...(invite ? { invite } : {}) }), undefined);
+      connect: () => device.connect(), sample: () => { const s = device.snapshot(); return s.power === null ? null : { power: s.power, cadence: s.cadence, speed: s.speed }; },
+      ...(opts.adapter.kind === 'simulator' ? { simulator: simulatorPanel } : {}), back: () => void router.pop(), ...(invite ? { invite } : {}) }), undefined);
   }
 
   const gameChoiceScreen = (module: GameModule): Screen<void> => ({
@@ -354,7 +355,7 @@ export function createApp(opts: AppOptions): App {
       multi.append(el('span', 'gtb-choice-placeholder', '1V1'), el('span', undefined, 'TEGEN ELKAAR'));
       multi.disabled = !['sprint8', 'vluchten'].includes(module.meta.id);
       multi.addEventListener('click', () => openLobby(module.meta.id));
-      multiWrap.append(multi, el('small', 'gtb-choice-help', 'Speel met twee trainers op verschillende locaties'), el('em', 'gtb-choice-soon', multi.disabled ? 'BINNENKORT BESCHIKBAAR' : 'ONLINE LOBBY · TEST'));
+      multiWrap.append(multi, el('small', 'gtb-choice-help', 'Speel met twee trainers op verschillende locaties'), el('em', 'gtb-choice-soon', multi.disabled ? 'BINNENKORT BESCHIKBAAR' : module.meta.id === 'sprint8' ? 'ONLINE WEDSTRIJD' : 'ONLINE LOBBY · TEST'));
       page.append(soloWrap, multiWrap);
       const back = el('button', 'gtb-back', '← TERUG NAAR MENU');
       back.addEventListener('click', () => void router.pop()); page.append(back);

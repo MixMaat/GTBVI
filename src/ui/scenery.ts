@@ -1,4 +1,4 @@
-import { streetBuildings, streetProps, visibleStreetTiles, type StreetTile } from './scenery-variation';
+import { streetBuildings, streetProps, prepareStreetTiles, type StreetTile } from './scenery-variation';
 
 // Shared visual-only parallax scene. Classic rendering remains available until all layers load.
 const urls = [
@@ -17,6 +17,7 @@ const urls = [
   new URL('../assets/scenery/crowd-02.webp', import.meta.url).href,
   new URL('../assets/scenery/crowd-03.webp', import.meta.url).href,
 ];
+const preparedLayers = new Map<readonly StreetTile[], { height: number; place: ReturnType<typeof prepareStreetTiles> }>();
 let images: HTMLImageElement[] | undefined;
 export function preloadScenery(): void {
   if (typeof Image === 'undefined' || images) return;
@@ -42,15 +43,19 @@ export function drawScenery(g: CanvasRenderingContext2D, w: number, h: number, r
     const total = widths.reduce((a,b) => a+b,0);
     let x = ((d * speed % total) + total) % total - total;
     while (x < w) {
-      ids.forEach((id,i) => { const width = widths[i]!; g.drawImage(ims[id]!, x, bottom-height, width+0.5, height); x += width; });
+      ids.forEach((id,i) => { const width = widths[i]!; if (x + width + .5 > 0 && x < w) g.drawImage(ims[id]!, x, bottom-height, width+0.5, height); x += width; });
     }
   };
   // Only Vluchten uses the varied street; Sprint 8 retains its approved strips.
   // Wait for every asset of a varied layer before using its fixed geometry.
   const variedStrip = (plan: readonly StreetTile[], ids: number[], bottom: number, height: number, speed: number) => {
     if (!ids.every(ready)) { strip(ids, bottom, height, speed); return; }
-    for (const tile of visibleStreetTiles(plan, id => height * ims[id]!.naturalWidth / ims[id]!.naturalHeight,
-      height, d * speed, w)) {
+    let layer = preparedLayers.get(plan);
+    if (!layer || layer.height !== height) {
+      layer = { height, place: prepareStreetTiles(plan, id => height * ims[id]!.naturalWidth / ims[id]!.naturalHeight, height) };
+      preparedLayers.set(plan, layer);
+    }
+    for (const tile of layer.place(d * speed, w)) {
       g.drawImage(ims[tile.id]!, tile.x, bottom-height, tile.width+.5, height);
     }
   };

@@ -19,21 +19,29 @@ export const streetProps: readonly StreetTile[] = [
   { id: 9 }, { id: 7, gapAfter: .5 }, ...props, ...props, ...props,
 ];
 
+export function prepareStreetTiles(plan: readonly StreetTile[], widthFor: (id: number) => number,
+  height: number): (offset: number, viewport: number) => StreetPlacement[] {
+  if (!Number.isFinite(height) || height <= 0) return () => [];
+  const tiles = plan.map(tile => ({ id: tile.id, width: widthFor(tile.id), gap: (tile.gapAfter ?? 0) * height }));
+  if (tiles.some(tile => !Number.isFinite(tile.width) || tile.width <= 0 || !Number.isFinite(tile.gap) || tile.gap < 0)) return () => [];
+  const total = tiles.reduce((sum, tile) => sum + tile.width + tile.gap, 0);
+  if (!Number.isFinite(total) || total <= 0) return () => [];
+  return (offset, viewport) => {
+    if (!Number.isFinite(viewport) || viewport <= 0) return [];
+    const d = Number.isFinite(offset) ? offset : 0;
+    let x = ((d % total) + total) % total - total;
+    const visible: StreetPlacement[] = [];
+    while (x < viewport) {
+      for (const tile of tiles) {
+        if (x + tile.width + .5 > 0 && x < viewport) visible.push({ id: tile.id, x, width: tile.width });
+        x += tile.width + tile.gap;
+      }
+    }
+    return visible;
+  };
+}
+
 export function visibleStreetTiles(plan: readonly StreetTile[], widthFor: (id: number) => number,
   height: number, offset: number, viewport: number): StreetPlacement[] {
-  if (!Number.isFinite(height) || height <= 0 || !Number.isFinite(viewport) || viewport <= 0) return [];
-  const tiles = plan.map(tile => ({ id: tile.id, width: widthFor(tile.id), gap: (tile.gapAfter ?? 0) * height }));
-  if (tiles.some(tile => !Number.isFinite(tile.width) || tile.width <= 0)) return [];
-  const total = tiles.reduce((sum, tile) => sum + tile.width + tile.gap, 0);
-  if (!Number.isFinite(total) || total <= 0) return [];
-  const d = Number.isFinite(offset) ? offset : 0;
-  let x = ((d % total) + total) % total - total;
-  const visible: StreetPlacement[] = [];
-  while (x < viewport) {
-    for (const tile of tiles) {
-      if (x + tile.width + .5 > 0 && x < viewport) visible.push({ id: tile.id, x, width: tile.width });
-      x += tile.width + tile.gap;
-    }
-  }
-  return visible;
+  return prepareStreetTiles(plan, widthFor, height)(offset, viewport);
 }

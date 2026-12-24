@@ -65,6 +65,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
 
   if (!countdown) for (const car of traffic) {
     const v = civilianVehicles[car.kind];
+    if (car.x + v.width / 2 <= 0 || car.x - v.width / 2 >= W) continue;
     rc.sprite?.(car.kind, car.x, car.bottom, v.width * (v.ground - v.top) / 1536, false, car.angle);
   }
 

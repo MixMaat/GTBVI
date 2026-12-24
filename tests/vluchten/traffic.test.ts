@@ -45,6 +45,13 @@ describe('civilian traffic', () => {
       expect(s.spawnGap).toBeLessThan(720);
     }
   });
+  it('skips fully offscreen traffic but draws partially visible cars', () => {
+    const xs: number[] = [];
+    const rc = { text: vi.fn(), circle: vi.fn(), rect: vi.fn(), sprite: (id: string, x: number) => { if (id === 'civilianSportcar') xs.push(x); return true; } };
+    const cars = [-100, -80, 800, 810].map(x => ({kind: 'civilianSportcar' as const, bottom: 290, x, speedKmh: 35, desiredKmh: 35, angle: 1}));
+    tekenVluchten(rc, nieuweStatus(), false, cars);
+    expect(xs).toEqual([-80, 800]);
+  });
   it('draws traffic behind all pursuit units, only after countdown', () => {
     const ids: string[] = []; const s = nieuweStatus(); s.stars = 6; s.elapsed = 20;
     const rc = { text: vi.fn(), circle: vi.fn(), rect: vi.fn(), sprite: (id: string) => { ids.push(id); return true; } };

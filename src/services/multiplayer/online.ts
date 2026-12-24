@@ -1,3 +1,4 @@
+import type { MatchExchange, MatchReply } from './sprint-match';
 import { validCode, type Command, type GameId, type LobbyBackend, type Reply } from './lobby';
 import { MULTIPLAYER_PROTOCOL } from './protocol';
 
@@ -86,7 +87,17 @@ export function onlineLobby(game: GameId, onWatchError: (error: unknown) => void
   };
 
   const accessToken = async () => (await ensureSession()).access_token;
-  return {
+  const exchange: MatchExchange = async (code, start, sample) => {
+    const response = await fetch(new URL('/rest/v1/rpc/gtb_sprint_match_v1', url), {
+      method: 'POST', headers: { apikey: publicKey, Authorization: `Bearer ${await accessToken()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_code: code, p_start: start, p_sample: sample }), signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) throw Error(`Wedstrijdverbinding (${response.status})`);
+    const reply = await response.json() as MatchReply;
+    if (!Number.isFinite(reply.now) || !Array.isArray(reply.players)) throw Error('Ongeldig wedstrijdantwoord.');
+    return reply;
+  };
+  return { exchange,
     backend: new SupabaseLobby({ url, publicKey, accessToken, game, onWatchError }),
     identify: async () => (await ensureSession()).user.id,
   };

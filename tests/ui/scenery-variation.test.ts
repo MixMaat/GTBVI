@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { streetBuildings, streetProps, visibleStreetTiles } from '../../src/ui/scenery-variation';
+import { streetBuildings, streetProps, prepareStreetTiles, visibleStreetTiles } from '../../src/ui/scenery-variation';
 
 describe('Vluchten street variation', () => {
   const width = (id: number) => 80 + id * 3;
   const frame = (d: number) => visibleStreetTiles(streetProps, width, 100, d, 720);
+  it('reuses prepared geometry without recalculating widths', () => {
+    let calls = 0;
+    const place = prepareStreetTiles(streetProps, id => { calls++; return width(id); }, 100);
+    for (const d of [0, 100, -500, 123456]) expect(place(d, 720)).toEqual(frame(d));
+    expect(calls).toBe(streetProps.length);
+  });
   it('is deterministic, including after a large distance or a return to the start', () => {
     const start = frame(0);
     expect(frame(123456)).toEqual(frame(123456));
