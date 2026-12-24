@@ -173,3 +173,13 @@
 .screen.game[data-spel="sprint8"] .s8-verhaal { height:auto; min-height:5.8em; overflow:visible; font-family:system-ui,sans-serif; line-height:1.35; }
 .screen.game[data-spel="sprint8"] .s8-verhaal .s8-regel { display:block; overflow:visible; overflow-wrap:anywhere; white-space:normal; -webkit-line-clamp:unset; }
 .screen.game[data-spel="vluchten"] .vlucht-chat { min-height:5.8em; height:auto; overflow:visible; white-space:normal; font-family:system-ui,sans-serif; line-height:1.35; }
+
+/* 6.15a.3d: speed occupies its own normal-flow HUD row in both Sprint 8 modes. */
+.screen.game[data-spel="sprint8"] .s8-tegels > .s8-speed {
+  grid-column:1/-1; position:static; width:100%; min-width:0;
+  height:auto; min-height:clamp(32px,7vh,58px); box-sizing:border-box;
+  transform:none; margin:0;
+}
+.screen.game[data-spel="sprint8"] .s8-speed b {
+  white-space:normal; overflow-wrap:anywhere; line-height:1.2;
+}

@@ -1,3 +1,4 @@
+import { speedText } from './sprint8-speed';
 // Sprint 8 in de v1-indeling (GTBVI v1.7.0): startscherm (logo, welkomstekst, moeilijkheid, modus, START) en
 // het schermvullende racescherm (scène, HUD-tegels rechts, faselabel links, niveauknoppen, tijdlijn onderaan,
 // verhaalregels). Alleen weergave: alle waarden komen uit de HUD van de spelmodule.
@@ -150,6 +151,8 @@ export function createSprint8View(opts: {
   const vermW = tegel('VERMOGEN');
   const pctW = tegel('DOEL % FTP · FTP');
   const cadW = tegel('CADANS');
+  const speedW = tegel('SNELHEID');
+  speedW.t.classList.add('s8-speed');
   scoreW.w.classList.add('s8-score');
   // midden: boodschap (v1 #msg)
   const boodschap = el('div', 's8-msg', '');
@@ -339,6 +342,7 @@ export function createSprint8View(opts: {
       pctW.w.innerHTML = `${get('pct') ?? 0} <i>%</i>`;
       pctW.t.querySelector('span')!.textContent = `DOEL % FTP · FTP ${get('ftp') ?? opts.ftp}`;
       cadW.w.innerHTML = `${Math.round(cad)} <i>rpm</i>`;
+      speedW.w.textContent = speedText(get('speed'));
       cadW.w.style.color = cad >= zl ? '#5dff7a' : '#ff4d4d';
       // niveau (v1 #s8lvl)
       for (const b of bedBalk.querySelectorAll<HTMLElement>('[data-groep=versnelling]')) b.hidden = Number(get('_erg')) === 1;

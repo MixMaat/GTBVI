@@ -1,3 +1,4 @@
+import { onlineSpeed, speedText } from './sprint8-speed';
 import { prijzen, dollars } from '../games/sprint8/geld';
 import { MATCH_SECONDS, phaseAt, type MatchExchange, type MatchSample, type MatchPlayer } from '../services/multiplayer/sprint-match';
 import type { Room } from '../services/multiplayer/lobby';
@@ -23,6 +24,7 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
   const tiles = el('div','s8-tegels');
   const tile = (name: string) => { const t = el('div','s8-tegel'), v = el('b','','—'); t.append(el('span','',name),v); tiles.append(t); return v; };
   const score = tile('GELD · JIJ / TEGENSTANDER'), time = tile('FASE'), power = tile('VERMOGEN'), target = tile(`DOEL % FTP · FTP ${me.ftp}`), cadence = tile('CADANS');
+  const speed = tile('SNELHEID'); speed.parentElement!.classList.add('s8-speed');
   const opponent = el('div','s8-verhaal'), message = el('div','s8-msg'), timeline = el('div','s8-tijdlijn'), marker = el('div','s8-mark');
   const segment = (kind: string, length: number) => { const d = el('div',`s8seg s8-${kind}`); d.style.flex = String(length); timeline.append(d); };
   segment('w',150); for(let i=0;i<8;i++){segment('s',30); if(i<7) segment('r',90);} segment('c',150); timeline.append(marker);
@@ -50,6 +52,7 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
     const da = a?.distances[round] ?? 0, db = b?.distances[round] ?? 0;
     title.textContent = phase.round ? `RONDE ${phase.round}/8 · ${phase.label.toUpperCase()}` : phase.label.toUpperCase();
     time.textContent = clockText(phase.remaining); power.textContent = `${Math.round(watts)} W`; cadence.textContent = `${Math.round(rpm)} rpm`;
+    speed.textContent = speedText(local ? onlineSpeed(local.speed, local.cadence) : null);
     target.textContent = `${phase.label==='Sprint'||phase.label==='Voorbereiden' ? Math.round(150+35*(Math.max(1,phase.round)-1)/7) : phase.label==='Warming-up'?57:50}%`;
     let ownMoney=0, rivalMoney=0;
     for(const r of results.values()){ownMoney+=r.score;rivalMoney+=r.tegen;}
