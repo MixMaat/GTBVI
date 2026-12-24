@@ -152,8 +152,15 @@ it('houdt de randgloed zichtbaar en laat deze bij zes sterren en kleine afstand 
   const rect = vi.fn();
   const frame = () => { rect.mockClear(); tekenVluchten({text:vi.fn(),circle:vi.fn(),rect,scenery:()=>true},s); return rect.mock.calls.filter(c=>String(c[4]).startsWith('rgba(255,0,65,')); };
   const low = frame(); expect(low).toHaveLength(32);
-  expect(Number(String(low[0][4]).split(',')[3].replace(')',''))).toBeGreaterThan(.1);
+  const first = low[0];
+  if (!first) throw new Error('Eerste gloedlaag ontbreekt');
+  const alpha = String(first[4]).split(',')[3];
+  if (alpha === undefined) throw new Error('Alfawaarde van gloed ontbreekt');
+  expect(Number(alpha.replace(')',''))).toBeGreaterThan(.1);
   s.stars = 6; s.gapM = 3;
-  const high = frame(); expect(high[31][0]+high[31][2]).toBeGreaterThan(360);
+  const high = frame(); expect(high).toHaveLength(32);
+  const last = high[31];
+  if (!last) throw new Error('Laatste gloedlaag ontbreekt');
+  expect(last[0]+last[2]).toBeGreaterThan(360);
   s.fase = 'gepakt'; expect(frame()).toHaveLength(0);
 });
