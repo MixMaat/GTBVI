@@ -1,4 +1,5 @@
-import { TRAFFIC_WIDTH, type TrafficCar } from './traffic';
+import { civilianVehicles } from '../../ui/civilian-vehicles';
+import { type TrafficCar } from './traffic';
 import type { RenderContext } from '../../types/game';
 import { achtervolgingsIntensiteit, unitPresence, type VluchtenStatus } from './model';
 
@@ -63,7 +64,8 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
   if (intro) tekenWinkelIntro(rc, s.elapsed, worldOffset);
 
   if (!countdown) for (const car of traffic) {
-    rc.sprite?.('civilianSportcar', car.x, 304, TRAFFIC_WIDTH * 480 / 1536, false, car.angle);
+    const v = civilianVehicles[car.kind];
+    rc.sprite?.(car.kind, car.x, car.bottom, v.width * (v.ground - v.top) / 1536, false, car.angle);
   }
 
   const gy = 320, px = 216;

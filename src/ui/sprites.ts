@@ -1,6 +1,12 @@
+import { civilianVehicles, isCivilian } from './civilian-vehicles';
 import { advanceCycle, PedalClock, animationLoop } from './animation-clock';
 // Side-view sprites. Coordinates refer to the centre of the bottom edge.
 const urls = {
+  civilianConvertible: new URL('../assets/sprites/civilian-convertible-red.webp', import.meta.url).href,
+  civilianSedan: new URL('../assets/sprites/civilian-sedan-darkblue.webp', import.meta.url).href,
+  civilianSuv: new URL('../assets/sprites/civilian-suv-white.webp', import.meta.url).href,
+  civilianTaxi: new URL('../assets/sprites/civilian-taxi-yellow.webp', import.meta.url).href,
+  civilianMusclecar: new URL('../assets/sprites/civilian-musclecar-purple.webp', import.meta.url).href,
   civilianSportcar: new URL('../assets/sprites/civilian-sportcar-turquoise.webp', import.meta.url).href,
   adrenaline: new URL('../assets/sprites/powerup-adrenaline.webp', import.meta.url).href,
   smoke: new URL('../assets/sprites/powerup-smoke.webp', import.meta.url).href,
@@ -51,6 +57,21 @@ export function setPlayerCadence(value: number, active: boolean, moving = active
   }
 }
 const partsUrls = {
+  civilianConvertibleBody: new URL('../assets/sprites/civilian-convertible-red-body.webp', import.meta.url).href,
+  civilianConvertibleFront: new URL('../assets/sprites/civilian-convertible-red-wheel-front.webp', import.meta.url).href,
+  civilianConvertibleRear: new URL('../assets/sprites/civilian-convertible-red-wheel-rear.webp', import.meta.url).href,
+  civilianSedanBody: new URL('../assets/sprites/civilian-sedan-darkblue-body.webp', import.meta.url).href,
+  civilianSedanFront: new URL('../assets/sprites/civilian-sedan-darkblue-wheel-front.webp', import.meta.url).href,
+  civilianSedanRear: new URL('../assets/sprites/civilian-sedan-darkblue-wheel-rear.webp', import.meta.url).href,
+  civilianSuvBody: new URL('../assets/sprites/civilian-suv-white-body.webp', import.meta.url).href,
+  civilianSuvFront: new URL('../assets/sprites/civilian-suv-white-wheel-front.webp', import.meta.url).href,
+  civilianSuvRear: new URL('../assets/sprites/civilian-suv-white-wheel-rear.webp', import.meta.url).href,
+  civilianTaxiBody: new URL('../assets/sprites/civilian-taxi-yellow-body.webp', import.meta.url).href,
+  civilianTaxiFront: new URL('../assets/sprites/civilian-taxi-yellow-wheel-front.webp', import.meta.url).href,
+  civilianTaxiRear: new URL('../assets/sprites/civilian-taxi-yellow-wheel-rear.webp', import.meta.url).href,
+  civilianMusclecarBody: new URL('../assets/sprites/civilian-musclecar-purple-body.webp', import.meta.url).href,
+  civilianMusclecarFront: new URL('../assets/sprites/civilian-musclecar-purple-wheel-front.webp', import.meta.url).href,
+  civilianMusclecarRear: new URL('../assets/sprites/civilian-musclecar-purple-wheel-rear.webp', import.meta.url).href,
   civilianBody: new URL('../assets/sprites/civilian-sportcar-turquoise-body.webp', import.meta.url).href,
   civilianFront: new URL('../assets/sprites/civilian-sportcar-turquoise-wheel-front.webp', import.meta.url).href,
   civilianRear: new URL('../assets/sprites/civilian-sportcar-turquoise-wheel-rear.webp', import.meta.url).href,
@@ -76,13 +97,16 @@ function drawVehicle(g: CanvasRenderingContext2D, id: SpriteId, h: number, wheel
   const wheel = (im: HTMLImageElement, x: number, y: number, d: number, a: number) => {
     g.save(); g.translate(x,y); g.rotate(a); g.drawImage(im,-d/2,-d/2,d,d); g.restore();
   };
-  if (id === 'civilianSportcar') {
-    const body = parts.get('civilianBody'), front = parts.get('civilianFront'), rear = parts.get('civilianRear');
+  if (isCivilian(id)) {
+    const prefix = id === 'civilianSportcar' ? 'civilian' : id;
+    const body = parts.get(`${prefix}Body` as keyof typeof partsUrls);
+    const front = parts.get(`${prefix}Front` as keyof typeof partsUrls);
+    const rear = parts.get(`${prefix}Rear` as keyof typeof partsUrls);
     if (!ready(body) || !ready(front) || !ready(rear)) return false;
-    const k = h / 480, w = 1536 * k;
-    wheel(rear, (308 - 768) * k, (634 - 775) * k, 296 * k, wheelAngle);
-    wheel(front, (1203 - 768) * k, (634 - 775) * k, 296 * k, wheelAngle);
-    g.drawImage(body, 0, 295, 1536, 480, -w / 2, -h, w, h);
+    const v = civilianVehicles[id], k = h / (v.ground - v.top), w = 1536 * k;
+    wheel(rear, (v.rearX - 768) * k, (v.axleY - v.ground) * k, v.wheelCanvas * k, wheelAngle);
+    wheel(front, (v.frontX - 768) * k, (v.axleY - v.ground) * k, v.wheelCanvas * k, wheelAngle);
+    g.drawImage(body, 0, v.top, 1536, v.ground - v.top, -w / 2, -h, w, h);
     return true;
   }
   if (id === 'car') {
@@ -128,8 +152,9 @@ export function drawSprite(g: CanvasRenderingContext2D, id: SpriteId, x: number,
   const im = images.get(id as keyof typeof urls) ?? (pedalUrls[cyclist] ? images.get('opponent') : undefined);
   g.save(); g.translate(x, bottom); if (left) g.scale(-1, 1);
   if (drawVehicle(g,id,height,wheelAngle)) { g.restore(); return true; }
-  if (id === 'civilianSportcar' && ready(im)) {
-    g.drawImage(im, 0, 295, 1536, 480, -height * 1536 / 960, -height, height * 1536 / 480, height);
+  if (isCivilian(id) && ready(im)) {
+    const v = civilianVehicles[id], width = height * 1536 / (v.ground - v.top);
+    g.drawImage(im, 0, v.top, 1536, v.ground - v.top, -width / 2, -height, width, height);
   } else if (ready(sheet) && sheet.naturalWidth === 1536 && sheet.naturalHeight === 768) {
     const state = phases.get(cyclist);
     const frame = state ? state.frame(performance.now()) : 0;

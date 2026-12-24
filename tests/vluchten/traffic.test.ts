@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { newTraffic, stepTraffic, TRAFFIC_WIDTH, TRAFFIC_GAP } from '../../src/games/vluchten/traffic';
+import { newTraffic, stepTraffic, trafficWidth, TRAFFIC_GAP } from '../../src/games/vluchten/traffic';
 import { tekenVluchten } from '../../src/games/vluchten/render';
 import { nieuweStatus } from '../../src/games/vluchten/model';
 describe('civilian traffic', () => {
   it('moves independently, adds road movement, and freezes without elapsed time', () => {
-    const s = newTraffic(); stepTraffic(s, 2, 0);
+    const s = newTraffic(); stepTraffic(s, 2, 0, 3, () => 0);
     const car = s.cars[0]!; const x = car.x;
     stepTraffic(s, .1, 0); expect(car.x).toBeGreaterThan(x);
     const angle = car.angle; const before = car.x;
@@ -13,16 +13,26 @@ describe('civilian traffic', () => {
   });
   it('prevents faster followers from overtaking even with multiple cars enabled', () => {
     const s = newTraffic();
-    s.cars = [{x: 400, speedKmh: 10, desiredKmh: 10, angle: 0}, {x: 100, speedKmh: 80, desiredKmh: 80, angle: 0}];
+    s.cars = [{kind: "civilianSuv", bottom: 290, x: 400, speedKmh: 10, desiredKmh: 10, angle: 0}, {kind: "civilianConvertible", bottom: 295, x: 100, speedKmh: 80, desiredKmh: 80, angle: 0}];
     for (let i = 0; i < 100; i++) {
       stepTraffic(s, .1, 2, 3);
-      for (let j = 1; j < s.cars.length; j++) expect(s.cars[j-1]!.x - s.cars[j]!.x).toBeGreaterThanOrEqual(TRAFFIC_WIDTH + TRAFFIC_GAP - 1e-8);
+      for (let j = 1; j < s.cars.length; j++) expect(s.cars[j-1]!.x - s.cars[j]!.x).toBeGreaterThanOrEqual((trafficWidth(s.cars[j-1]!) + trafficWidth(s.cars[j]!)) / 2 + TRAFFIC_GAP - 1e-8);
     }
+  });
+  it('cycles through all six models with stable lane offsets', () => {
+    const s = newTraffic(); const kinds = new Set<string>();
+    for (let i = 0; i < 6; i++) {
+      s.cars = []; s.wait = 0; stepTraffic(s, .1, 0, 3, () => i / 6);
+      const car = s.cars[0]!; kinds.add(car.kind); const bottom = car.bottom;
+      stepTraffic(s, .1, 0); expect(car.bottom).toBe(bottom);
+      expect(bottom).toBeGreaterThanOrEqual(284); expect(bottom).toBeLessThan(298);
+    }
+    expect(kinds.size).toBe(6);
   });
   it('draws traffic behind all pursuit units, only after countdown', () => {
     const ids: string[] = []; const s = nieuweStatus(); s.stars = 6; s.elapsed = 20;
     const rc = { text: vi.fn(), circle: vi.fn(), rect: vi.fn(), sprite: (id: string) => { ids.push(id); return true; } };
-    const cars = [{x: 200, speedKmh: 35, desiredKmh: 35, angle: 1}];
+    const cars = [{kind: "civilianSportcar" as const, bottom: 290, x: 200, speedKmh: 35, desiredKmh: 35, angle: 1}];
     tekenVluchten(rc, s, true, cars); expect(ids).not.toContain('civilianSportcar');
     ids.length = 0; tekenVluchten(rc, s, false, cars);
     for (const id of ['fugitive', 'police', 'car', 'helicopter']) { expect(ids.indexOf(id)).toBeGreaterThan(ids.indexOf('civilianSportcar')); }
