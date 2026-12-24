@@ -1,5 +1,6 @@
 import { MATCH_SECONDS, phaseAt, type MatchExchange, type MatchSample, type MatchPlayer } from '../services/multiplayer/sprint-match';
 import type { Room } from '../services/multiplayer/lobby';
+import { riderBadge, riderSheet, riderId } from './rider-choice';
 import { drawScenery } from './scenery';
 import { scenerySpeed, riderGap, pedalFrame } from './multiplayer-sprint-motion';
 import './multiplayer-sprint.css';
@@ -7,7 +8,7 @@ import './routes.css';
 import './ritscherm.css';
 
 // Own animation clocks and sprite sheets: no shared mutable singleplayer state.
-export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string, exchange: MatchExchange, sample: () => MatchSample | null, serverNow: () => number, onAbort: () => void, simulator?: () => HTMLElement): () => void {
+export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string, exchange: MatchExchange, sample: () => MatchSample | null, serverNow: () => number, onAbort: () => void, simulator?: () => HTMLElement, appearance?: string): () => void {
   const start = room.startsAt!;
   const me = room.players.find(p => p.id === id)!;
   const rival = room.players.find(p => p.id !== id)!;
@@ -25,8 +26,9 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
   const segment = (kind: string, length: number) => { const d = el('div',`s8seg s8-${kind}`); d.style.flex = String(length); timeline.append(d); };
   segment('w',150); for(let i=0;i<8;i++){segment('s',30); if(i<7) segment('r',90);} segment('c',150); timeline.append(marker);
   race.append(canvas,links,tiles,message,opponent,timeline); view.append(race); root.replaceChildren(view);
-  if(simulator && me.trainer === 'simulator') { const controls = el('div','s8-radio'); const details = el('details','gtb-simulator-tools'); details.append(el('summary','','SIMULATORBEDIENING'),simulator()); controls.append(details); race.append(controls); }
-  const ownSheet = new Image(), rivalSheet = new Image(); ownSheet.src = new URL('../assets/sprites/cyclist-player-pedals.webp',import.meta.url).href; rivalSheet.src = new URL('../assets/sprites/cyclist-maya-pedals.webp',import.meta.url).href;
+  if(simulator) { const controls = el('div','s8-radio'); const details = el('details','gtb-simulator-tools'); details.append(el('summary','','SIMULATORBEDIENING'),simulator()); controls.append(details); race.append(controls); }
+  const ownSheet = new Image(), rivalSheet = new Image(); ownSheet.src = riderSheet(appearance ?? me.rider); rivalSheet.src = riderSheet(riderId(rival.rider,'maya'));
+  const ownInfo=el('span',''), rivalInfo=el('span',''); opponent.append(riderBadge(appearance ?? me.rider),ownInfo,riderBadge(riderId(rival.rider,'maya')),rivalInfo);
   const stop = () => { stopped = true; if(timer !== undefined) clearTimeout(timer); cancelAnimationFrame(raf); };
   const abort = (text: string) => { stop(); status.textContent = text; onAbort(); };
   const draw = (now: number) => {
@@ -40,7 +42,7 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
     title.textContent = phase.round ? `RONDE ${phase.round}/8 · ${phase.label.toUpperCase()}` : phase.label.toUpperCase();
     time.textContent = `${Math.ceil(phase.remaining)} s`; power.textContent = `${Math.round(watts)} W`; cadence.textContent = `${Math.round(rpm)} rpm`;
     target.textContent = `${phase.label==='Sprint'||phase.label==='Voorbereiden' ? Math.round(150+35*(Math.max(1,phase.round)-1)/7) : phase.label==='Warming-up'?57:50}%`;
-    score.textContent = `${da.toFixed(1)} / ${db.toFixed(1)} m`; opponent.textContent = `${me.name} · ${rival.name}: ${b?.power ?? 0} W · ${b?.cadence ?? 0} rpm`;
+    score.textContent = `${da.toFixed(1)} / ${db.toFixed(1)} m`; ownInfo.textContent = `${me.name} · ${watts} W · `; rivalInfo.textContent = `${rival.name}: ${b?.power ?? 0} W · ${b?.cadence ?? 0} rpm`;
     marker.style.left = `${Math.min(100,elapsed/MATCH_SECONDS*100)}%`; message.textContent = phase.label==='Voorbereiden' ? `START OVER ${Math.ceil(phase.remaining)} s` : '';
     const sprint = phase.label === 'Sprint';
     offset += dt*scenerySpeed(rpm,sprint); ownPhase=pedalFrame(ownPhase,rpm,dt); rivalPhase=pedalFrame(rivalPhase,b?.cadence??0,dt);
@@ -48,8 +50,8 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
     cadence.style.color = rpm >= (sprint?95:phase.label==='Herstel'?75:phase.label==='Cooling-down'?80:85) ? '#5dff7a' : '#ff4d4d';
     gap += (riderGap(da,db,sprint)-gap)*Math.min(1,dt*5);
     const g=canvas.getContext('2d'); if(g){ const w=1280,h=720,ty=h*.43,th=h*.34; g.clearRect(0,0,w,h); if(!drawScenery(g,w,h,ty,ty+th,offset,true)){g.fillStyle='#190b32';g.fillRect(0,0,w,h);g.fillStyle='#41434c';g.fillRect(0,ty,w,th);}
-      const rider=(im:HTMLImageElement,x:number,y:number,frame:number,name:string)=>{if(im.complete&&im.naturalWidth===1536&&im.naturalHeight===768){const f=Math.floor(frame);g.save();g.translate(x,y);g.scale(-1,1);g.drawImage(im,(f%4)*384,Math.floor(f/4)*384,384,384,-75,-150,150,150);g.restore();}g.font='bold 24px sans-serif';g.textAlign='center';g.textBaseline='top';g.lineWidth=5;g.strokeStyle='#10091b';g.strokeText(name,x,y+3,220);g.fillStyle='#fff';g.fillText(name,x,y+3,220);};
-      rider(rivalSheet,640+gap,ty+th*.38,rivalPhase,rival.name);rider(ownSheet,640,ty+th*.91,ownPhase,me.name);
+      const rider=(im:HTMLImageElement,x:number,y:number,frame:number)=>{if(im.complete&&im.naturalWidth===1536&&im.naturalHeight===768){const f=Math.floor(frame);g.save();g.translate(x,y);g.scale(-1,1);g.drawImage(im,(f%4)*384,Math.floor(f/4)*384,384,384,-75,-150,150,150);g.restore();}};
+      rider(rivalSheet,640+gap,ty+th*.38,rivalPhase);rider(ownSheet,640,ty+th*.91,ownPhase);
     }
     raf=requestAnimationFrame(draw);
   };

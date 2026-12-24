@@ -31,6 +31,7 @@ export interface Profile {
   readonly ftp: number;
   readonly createdAt: number;
   readonly photo?: string;
+  readonly rider?: string;
   readonly maxHr?: number;
   readonly restHr?: number;
 }
@@ -68,7 +69,7 @@ export async function listRides(rides: Repo<RideRecord, string>, profileId: stri
 export const profileRepo = (db: IDBDatabase) => new Repo<Profile>(db, 'profiles');
 export const settingsRepo = (db: IDBDatabase) => new Repo<{ key: string; value: unknown }, string>(db, 'settings');
 
-export async function createProfile(db: IDBDatabase, input: { name: string; kg: number; ftp: number; photo?: string; maxHr?: number; restHr?: number }, existing?: Profile): Promise<Profile> {
+export async function createProfile(db: IDBDatabase, input: { name: string; kg: number; ftp: number; photo?: string; rider?: string; maxHr?: number; restHr?: number }, existing?: Profile): Promise<Profile> {
   const name = input.name.trim();
   if (name.length === 0 || name.length > 30) throw new Error('Naam moet tussen 1 en 30 tekens zijn.');
   if (!(input.kg >= 30 && input.kg <= 200)) throw new Error('Gewicht moet tussen 30 en 200 kg zijn.');

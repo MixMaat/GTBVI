@@ -11,6 +11,7 @@
 import './ui/v1-stijl.css';
 import './ui/premium.css';
 import { drawScenery } from './ui/scenery';
+import { riderId, riderIds, riderBadge } from './ui/rider-choice';
 import { drawSprite, preloadSprites, setPlayerCadence, setVehicleSpeed, spriteLoop } from './ui/sprites';
 preloadSprites();
 import { lobbyScreen } from './ui/lobby-screen';
@@ -233,6 +234,7 @@ export function createApp(opts: AppOptions): App {
         ? `${activeProfile.name}  ·  ${activeProfile.kg} kg  ·  FTP ${activeProfile.ftp} W`
         : (opts.db ? 'MAAK EERST EEN PROFIEL AAN' : 'SIMULATIEMODUS');
       if (activeProfile?.photo) { const avatar = el('img', 'gtb-avatar'); avatar.src = activeProfile.photo; avatar.alt = ''; profileBar.append(avatar); }
+      if (activeProfile) profileBar.append(riderBadge(activeProfile.rider));
       profileBar.append(el('span', undefined, profileText));
       if (opts.db) {
         const profileButton = el('button', 'gtb-small-button', activeProfile ? 'PROFIEL WISSELEN' : 'PROFIEL AANMAKEN');
@@ -327,7 +329,7 @@ export function createApp(opts: AppOptions): App {
 
   function openLobby(game: string, invite?: string): void {
     if (game !== 'sprint8' && game !== 'vluchten') return;
-    router.push(lobbyScreen({ game, name: activeProfile?.name ?? 'Speler', ftp: activeProfile?.ftp ?? 200,
+    router.push(lobbyScreen({ game, name: activeProfile?.name ?? 'Speler', ftp: activeProfile?.ftp ?? 200, rider: riderId(activeProfile?.rider),
       trainer: () => device.connection !== 'connected' ? 'none' : opts.adapter.kind === 'simulator' ? 'simulator' : 'real',
       connect: () => device.connect(), sample: () => { const s = device.snapshot(); return s.power === null ? null : { power: s.power, cadence: s.cadence, speed: s.speed }; },
       ...(opts.adapter.kind === 'simulator' ? { simulator: simulatorPanel } : {}), back: () => void router.pop(), ...(invite ? { invite } : {}) }), undefined);
@@ -521,10 +523,13 @@ export function createApp(opts: AppOptions): App {
           const row = el('div', 'gtb-profile-row');
           if (profile.photo) { const avatar = el('img', 'gtb-avatar'); avatar.src = profile.photo; avatar.alt = ''; row.append(avatar); }
           const edit = el('button', undefined, 'BEWERKEN');
-          edit.addEventListener('click', () => { if (photoBusy) return; editing = profile; name.value = profile.name; kg.value = String(profile.kg); ftp.value = String(profile.ftp); maxHr.value = String(profile.maxHr ?? ''); restHr.value = String(profile.restHr ?? ''); photo = profile.photo; preview.hidden = !photo; preview.src = photo ?? ''; heading.textContent = 'PROFIEL BEWERKEN'; removeProfile.hidden = false; });
-          row.append(button, edit); existing.append(row);
+          edit.addEventListener('click', () => { if (photoBusy) return; editing = profile; choice.value=riderId(profile.rider); updateRider(); name.value = profile.name; kg.value = String(profile.kg); ftp.value = String(profile.ftp); maxHr.value = String(profile.maxHr ?? ''); restHr.value = String(profile.restHr ?? ''); photo = profile.photo; preview.hidden = !photo; preview.src = photo ?? ''; heading.textContent = 'PROFIEL BEWERKEN'; removeProfile.hidden = false; });
+          row.append(riderBadge(profile.rider), button, edit); existing.append(row);
         }
       }).catch((e) => overlays.toast(String(e), 3500));
+      const choice = el('select'); choice.setAttribute('aria-label','Jouw fietser');
+      for (const id of riderIds) { const option=el('option',undefined,id === 'player' ? 'Wielrenner' : id === 'fugitive' ? 'Vluchter' : id); option.value=id; choice.append(option); }
+      const riderPreview=el('div'); const updateRider=()=>riderPreview.replaceChildren(riderBadge(choice.value)); choice.onchange=updateRider; updateRider();
       const heading = el('h2', undefined, 'NIEUW PROFIEL'); s.append(heading);
       const name = el('input'); name.placeholder = 'Naam'; name.maxLength = 30;
       const kg = el('input'); kg.type = 'number'; kg.placeholder = 'Gewicht (kg)'; kg.value = '75';
@@ -536,7 +541,7 @@ export function createApp(opts: AppOptions): App {
       const removePhoto = el('button', undefined, 'FOTO VERWIJDEREN');
       removePhoto.addEventListener('click', () => { if (photoBusy) return; photo = undefined; preview.hidden = true; preview.removeAttribute('src'); upload.value = ''; });
       const fresh = el('button', undefined, 'NIEUW PROFIEL');
-      fresh.addEventListener('click', () => { if (photoBusy) return; editing = undefined; photo = undefined; name.value = ''; kg.value = '75'; ftp.value = '200'; maxHr.value = ''; restHr.value = ''; upload.value = ''; preview.hidden = true; preview.removeAttribute('src'); heading.textContent = 'NIEUW PROFIEL'; removeProfile.hidden = true; });
+      fresh.addEventListener('click', () => { if (photoBusy) return; editing = undefined; choice.value='player'; updateRider(); photo = undefined; name.value = ''; kg.value = '75'; ftp.value = '200'; maxHr.value = ''; restHr.value = ''; upload.value = ''; preview.hidden = true; preview.removeAttribute('src'); heading.textContent = 'NIEUW PROFIEL'; removeProfile.hidden = true; });
       upload.addEventListener('change', async () => {
         const file = upload.files?.[0]; if (!file || photoBusy) return;
         photoBusy = true; save.disabled = true;
@@ -565,14 +570,14 @@ export function createApp(opts: AppOptions): App {
       save.addEventListener('click', async () => {
         if (!opts.db) return;
         try {
-          const p = await createProfile(opts.db, { name: name.value, kg: Number(kg.value), ftp: Number(ftp.value), ...(photo ? { photo } : {}), ...(maxHr.value ? { maxHr: Number(maxHr.value) } : {}), ...(restHr.value ? { restHr: Number(restHr.value) } : {}) }, editing);
+          const p = await createProfile(opts.db, { name: name.value, rider: riderId(choice.value), kg: Number(kg.value), ftp: Number(ftp.value), ...(photo ? { photo } : {}), ...(maxHr.value ? { maxHr: Number(maxHr.value) } : {}), ...(restHr.value ? { restHr: Number(restHr.value) } : {}) }, editing);
           await setActiveProfile(opts.db, p.id);
           await refreshProfile();
           await router.setRoot(homeScreen, undefined);
         } catch (e) { overlays.toast(e instanceof Error ? e.message : String(e), 3500); }
       });
       back.addEventListener('click', () => void router.pop());
-      s.append(fresh, name, kg, ftp, maxHr, restHr, preview, upload, removePhoto, save, removeProfile, back);
+      s.append(fresh, name, el('label',undefined,'JOUW FIETSER'), choice, riderPreview, kg, ftp, maxHr, restHr, preview, upload, removePhoto, save, removeProfile, back);
       return s;
     },
   };
@@ -668,6 +673,7 @@ export function createApp(opts: AppOptions): App {
       if (module.meta.id === 'sprint8' && (!activeView || activeGame !== module)) {
         activeGame = module;
         activeView = createSprint8View({
+          rider: riderId(activeProfile?.rider),
           ftp: activeProfile?.ftp ?? 200,
           onStart: (diff, mode, schaal, breedte) => {
           if (opts.adapter.kind === 'ftms' && device.connection !== 'connected') {
@@ -893,6 +899,7 @@ export function createApp(opts: AppOptions): App {
     if (module.meta.id === 'sprint8') {
       // Sprint 8: eerst het v1-startscherm (logo, moeilijkheid, modus, START); de sessie start pas bij START
       activeView = createSprint8View({
+          rider: riderId(activeProfile?.rider),
         ftp: activeProfile?.ftp ?? 200,
         onStart: (diff, mode, schaal, breedte) => {
           if (opts.adapter.kind === 'ftms' && device.connection !== 'connected') {
@@ -948,7 +955,7 @@ export function createApp(opts: AppOptions): App {
   function beginRouteRide(route: RouteDef): void {
     const module = createRouteRideModule(route);
     activeView?.dispose();
-    activeView = createRouteRideView(route);
+    activeView = createRouteRideView(route, riderId(activeProfile?.rider));
     activeRouteId = route.id;
     activeGame = module;
     void beginRide(module, {});
@@ -1427,7 +1434,7 @@ export function createApp(opts: AppOptions): App {
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
       },
       scenery: (w,h,top,bottom,offset,crowd) => ctx ? drawScenery(ctx,w,h,top,bottom,offset,crowd) : false,
-      sprite: (id, x, y, height, left, wheelAngle) => ctx ? drawSprite(ctx, id, x, y, height, left, wheelAngle) : false,
+      sprite: (id, x, y, height, left, wheelAngle) => ctx ? drawSprite(ctx, id, x, y, height, left, wheelAngle, id === 'fugitive' ? riderId(activeProfile?.rider, 'fugitive') : undefined) : false,
       emoji: (v, x, y, size) => { if (!ctx) return; ctx.font = `${Math.round(size)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(v, x, y); },
     };
   }

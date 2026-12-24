@@ -24,7 +24,7 @@ begin
    if me is null then
      if jsonb_array_length(players)>=2 or r->>'startsAt' is not null then err := 'Kamer is vol of gestart.';
      elsif jsonb_typeof(p_command->'name') is distinct from 'string' or length(trim(p_command->>'name')) not between 1 and 40 or jsonb_typeof(p_command->'ftp') is distinct from 'number' then err := 'Ongeldig profiel.';
-     else ftp := (p_command->>'ftp')::numeric; if ftp not between 1 and 2000 then err := 'Ongeldig FTP.'; else players := players || jsonb_build_array(jsonb_build_object('id',uid,'name',trim(p_command->>'name'),'ftp',ftp,'trainer','none','ready',false)); end if; end if;
+     else ftp := (p_command->>'ftp')::numeric; if ftp not between 1 and 2000 then err := 'Ongeldig FTP.'; else players := players || jsonb_build_array(jsonb_build_object('id',uid,'name',trim(p_command->>'name'),'ftp',ftp,'rider',case when p_command->>'rider' in ('player','maya','axel','dante','kai','luna','sofia','victor','fugitive') then p_command->>'rider' else 'player' end,'trainer','none','ready',false)); end if; end if;
    end if;
  elsif me is null then err := 'Je bent geen deelnemer.';
  elsif t='read' then null;

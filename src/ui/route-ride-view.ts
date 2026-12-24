@@ -5,6 +5,7 @@
 import type { RouteDef } from '../services/routes/types';
 import { segmentenVan, type Segment } from '../services/routes/segmenten';
 import { formatTijd, resttijdSec } from '../services/routes/eind';
+import type { RiderId } from './rider-choice';
 import { drawSprite, spriteLoop } from './sprites';
 import './routes.css';
 import './ritscherm.css';
@@ -44,7 +45,7 @@ function wereldPx(lat: number, lon: number, z: number): { x: number; y: number }
 
 const fmtKm = (m: number) => `${(m / 1000).toFixed(m >= 10000 ? 0 : 2)} km`;
 
-export function createRouteRideView(route: RouteDef): RouteRideView {
+export function createRouteRideView(route: RouteDef, rider?: RiderId): RouteRideView {
   const segs: Segment[] = segmentenVan(route);
   const total = route.distanceM;
 
@@ -198,7 +199,7 @@ export function createRouteRideView(route: RouteDef): RouteRideView {
     const x2 = X(Math.min(tot, xPos + 30)), y2 = Y(profHoogte(Math.min(tot, xPos + 30)));
     const ang = Math.atan2(y2 - hy, x2 - hx);
     g.save(); g.translate(hx, hy - 6); g.rotate(ang);
-    if (!drawSprite(g, 'player', 0, 0, 26)) {
+    if (!drawSprite(g, 'player', 0, 0, 26, false, 0, rider)) {
       g.scale(-1, 1); g.font = '22px serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText('🚴', 0, 0);
     }
     g.restore();

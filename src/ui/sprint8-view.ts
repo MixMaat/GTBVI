@@ -6,6 +6,7 @@ import { dialogueEmoji } from './dialogue-profiles';
 import { schaalVoor, S8_TOT, type Diff } from '../games/sprint8/model';
 import { dollars } from '../games/sprint8/geld';
 import { drawScenery } from './scenery';
+import type { RiderId } from './rider-choice';
 import { drawSprite, spriteLoop, type SpriteId } from './sprites';
 import './routes.css';
 import './ritscherm.css';
@@ -61,6 +62,7 @@ const SEGMENTEN: { k: 'w' | 's' | 'r' | 'c'; lengte: number }[] = [
 
 export function createSprint8View(opts: {
   ftp: number;
+  rider?: RiderId;
   onStart: (diff: Diff, mode: 'erg' | 'sim', schaal: number, breedte: number) => boolean | void;
   onGewonnen?: () => void;
 }): Sprint8View {
@@ -235,7 +237,7 @@ export function createSprint8View(opts: {
     if ((fase === 'rest' || fase === 'cool') && f('_pt') < 1) lijn(-f('_pt'));
     // renners
     const rider = (x: number, face: string, col: string, id: SpriteId, bottom = yw + 6 * s, size = 1) => {
-      if (drawSprite(g, id, x, bottom, sprintRiderHeight(s) * size, true)) return;
+      if (drawSprite(g, id, x, bottom, sprintRiderHeight(s) * size, true, 0, id === 'player' ? opts.rider : undefined)) return;
       g.font = `${Math.round(sprintRiderHeight(s) * size)}px serif`; g.textAlign = 'center'; g.textBaseline = 'bottom';
       g.shadowColor = col; g.shadowBlur = 20; g.fillText(face, x, bottom); g.shadowBlur = 0;
     };

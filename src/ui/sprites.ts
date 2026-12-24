@@ -145,10 +145,10 @@ export function preloadSprites(): void {
     const im = new Image(); images.set(id, im); im.src = urls[id];
   }
 }
-export function drawSprite(g: CanvasRenderingContext2D, id: SpriteId, x: number, bottom: number, height: number, left = false, wheelAngle = 0): boolean {
+export function drawSprite(g: CanvasRenderingContext2D, id: SpriteId, x: number, bottom: number, height: number, left = false, wheelAngle = 0, appearance?: CyclistId): boolean {
   preloadSprites();
   const cyclist = id === 'opponent' ? 'maya' : id as CyclistId;
-  const sheet = pedals.get(cyclist);
+  const sheet = pedals.get(appearance ?? cyclist);
   const im = images.get(id as keyof typeof urls) ?? (pedalUrls[cyclist] ? images.get('opponent') : undefined);
   g.save(); g.translate(x, bottom); if (left) g.scale(-1, 1);
   if (drawVehicle(g,id,height,wheelAngle)) { g.restore(); return true; }
