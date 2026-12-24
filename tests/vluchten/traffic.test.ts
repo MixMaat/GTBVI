@@ -9,11 +9,11 @@ describe('civilian traffic', () => {
     stepTraffic(s, .1, 0); expect(car.x).toBeGreaterThan(x);
     const angle = car.angle; const before = car.x;
     stepTraffic(s, 0, 100); expect(car.x).toBe(before); expect(car.angle).toBe(angle);
-    stepTraffic(s, .1, 10); expect(car.x - before).toBeCloseTo(10 + 35 / 3.6 * 5 * .1);
+    stepTraffic(s, .1, 10); expect(car.x - before).toBeCloseTo(10 + 28 / 3.6 * 5 * .1);
   });
   it('prevents faster followers from overtaking even with multiple cars enabled', () => {
     const s = newTraffic();
-    s.cars = [{kind: "civilianSuv", bottom: 290, x: 400, speedKmh: 10, desiredKmh: 10, angle: 0}, {kind: "civilianConvertible", bottom: 295, x: 100, speedKmh: 80, desiredKmh: 80, angle: 0}];
+    s.cars = [{kind: "civilianSuv", bottom: 290, x: 550, speedKmh: 10, desiredKmh: 10, angle: 0}, {kind: "civilianConvertible", bottom: 295, x: 100, speedKmh: 80, desiredKmh: 80, angle: 0}];
     for (let i = 0; i < 100; i++) {
       stepTraffic(s, .1, 2, 3);
       for (let j = 1; j < s.cars.length; j++) expect(s.cars[j-1]!.x - s.cars[j]!.x).toBeGreaterThanOrEqual((trafficWidth(s.cars[j-1]!) + trafficWidth(s.cars[j]!)) / 2 + TRAFFIC_GAP - 1e-8);
@@ -28,6 +28,22 @@ describe('civilian traffic', () => {
       expect(bottom).toBeGreaterThanOrEqual(284); expect(bottom).toBeLessThan(298);
     }
     expect(kinds.size).toBe(6);
+  });
+  it('never repeats a model across shuffle boundaries and varies spawn settings', () => {
+    const s = newTraffic();
+    let previous: string | undefined;
+    for (let i = 0; i < 60; i++) {
+      s.cars = []; s.wait = 0;
+      stepTraffic(s, .1, 0, 2, () => i % 12 === 6 ? 0.999 : 0);
+      const car = s.cars[0]!;
+      expect(car.kind).not.toBe(previous); previous = car.kind;
+      expect(car.desiredKmh).toBeGreaterThanOrEqual(28);
+      expect(car.desiredKmh).toBeLessThan(62);
+      expect(s.wait).toBeGreaterThanOrEqual(5);
+      expect(s.wait).toBeLessThan(18);
+      expect(s.spawnGap).toBeGreaterThanOrEqual(240);
+      expect(s.spawnGap).toBeLessThan(720);
+    }
   });
   it('draws traffic behind all pursuit units, only after countdown', () => {
     const ids: string[] = []; const s = nieuweStatus(); s.stars = 6; s.elapsed = 20;
