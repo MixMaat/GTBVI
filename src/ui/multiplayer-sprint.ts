@@ -31,7 +31,7 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
   const tick = async () => {
     if (stopped) return;
     const current = sample();
-    if (!current || document.hidden) { abort('Wedstrijd afgebroken: trainer of scherm niet beschikbaar.'); return; }
+    if (!current) { status.textContent = 'Wachten op trainergegevens…'; if (performance.now()-lastOk > 10000) { abort('Wedstrijd afgebroken: geen trainergegevens.'); return; } timer = setTimeout(() => void tick(), 500); return; }
     try {
       const reply = await exchange(room.code,start,current); if (stopped) return;
       syncedAt = reply.now; syncedLocal = performance.now(); players = reply.players; lastOk = performance.now();

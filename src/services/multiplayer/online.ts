@@ -92,7 +92,7 @@ export function onlineLobby(game: GameId, onWatchError: (error: unknown) => void
       method: 'POST', headers: { apikey: publicKey, Authorization: `Bearer ${await accessToken()}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_code: code, p_start: start, p_sample: sample }), signal: AbortSignal.timeout(5000),
     });
-    if (!response.ok) throw Error(`Wedstrijdverbinding (${response.status})`);
+    if (!response.ok) { const detail = await response.json().catch(() => null) as { message?: string } | null; throw Error(`Wedstrijdverbinding (${response.status}): ${detail?.message ?? "Onbekende fout"}`); }
     const reply = await response.json() as MatchReply;
     if (!Number.isFinite(reply.now) || !Array.isArray(reply.players)) throw Error('Ongeldig wedstrijdantwoord.');
     return reply;
