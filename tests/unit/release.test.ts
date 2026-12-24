@@ -30,7 +30,7 @@ describe('deploy-workflow (GitHub Pages)', () => {
   const wf = read('.github/workflows/pages.yml');
 
   it('gebruikt de officiële Pages-acties en de juiste permissies', () => {
-    for (const a of ['actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd', 'actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444', 'actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b', 'actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa', 'actions/deploy-pages@f33f41b675f0ab2dc5a6863c9a170fe83af3571e']) {
+    for (const a of ['actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd', 'actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444', 'actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d', 'actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9', 'actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346']) {
       expect(wf).toContain(a);
     }
     // alle acties vastgepind op een commit-SHA, geen losse tags
@@ -51,7 +51,7 @@ describe('deploy-workflow (GitHub Pages)', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
-  it('gebruikt npm ci (reproduceerbaar via lockbestand) en Node 22', () => {
+  it('gebruikt npm ci (reproduceerbaar via lockbestand) en Node 24', () => {
     expect(wf).toContain('npm ci');
     expect(wf).toMatch(/node-version: '24'/);
     expect(wf).toContain('touch public/.nojekyll');
