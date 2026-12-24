@@ -37,6 +37,7 @@ import { createRouteRideModule } from './services/routes/ritmodule';
 import { profileRepo } from './services/storage/rides';
 import { ftpMuziekIntensiteit } from './games/ftp-test/model';
 import { createFtpView } from './ui/ftp-view';
+import { vluchtDialogue } from './ui/dialogue-profiles';
 import { createSprint8View } from './ui/sprint8-view';
 import { bouwSprint8Resultaat } from './ui/sprint8-resultaat';
 import { s8Intensiteit, type Fase } from './games/sprint8/model';
@@ -1365,7 +1366,7 @@ export function createApp(opts: AppOptions): App {
       const val = (key: string) => hud.fields.find(f=>f.key===key)?.value;
       const screen = hudEl.closest('.screen');
       const chat = screen?.querySelector('.vlucht-chat');
-      if (chat) chat.textContent = String(val('_bericht') ?? '');
+      if (chat) chat.textContent = vluchtDialogue(String(val('_bericht') ?? ''));
       const busted = val('_bustedReady') === 1;
       const power = screen?.querySelector<HTMLElement>('.vlucht-power-overlay');
       const ready = !busted && val('_powerReady') === 1;

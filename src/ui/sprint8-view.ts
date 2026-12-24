@@ -1,7 +1,8 @@
 // Sprint 8 in de v1-indeling (GTBVI v1.7.0): startscherm (logo, welkomstekst, moeilijkheid, modus, START) en
 // het schermvullende racescherm (scène, HUD-tegels rechts, faselabel links, niveauknoppen, tijdlijn onderaan,
 // verhaalregels). Alleen weergave: alle waarden komen uit de HUD van de spelmodule.
-import { S8_WELKOM, S8_NAMEN } from '../games/sprint8/data';
+import { S8_WELKOM_DELEN, S8_NAMEN } from '../games/sprint8/data';
+import { dialogueEmoji } from './dialogue-profiles';
 import { schaalVoor, S8_TOT, type Diff } from '../games/sprint8/model';
 import { dollars } from '../games/sprint8/geld';
 import { drawScenery } from './scenery';
@@ -74,7 +75,11 @@ export function createSprint8View(opts: {
   // ---- Startscherm (v1 #s8) ----
   const startPaneel = el('div', 's8-start');
   const logo = el('img', 's8-logo'); logo.src = new URL('../assets/wantedride/sprint8.jpg', import.meta.url).href; logo.alt = 'Sprint 8';
-  startPaneel.append(logo, el('div', 's8-sub', 'ACHT RONDES. ÉÉN KAMPIOEN.'), el('div', 's8-kaart', S8_WELKOM));
+  let welkomIndex = 0;
+  const welkom = el('div', 's8-kaart', `${dialogueEmoji('Verteller')} ${S8_WELKOM_DELEN[0]}`);
+  welkom.style.minHeight = '6em';
+  const welkomTimer = window.setInterval(() => { welkomIndex = (welkomIndex + 1) % S8_WELKOM_DELEN.length; welkom.textContent = `${dialogueEmoji('Verteller')} ${S8_WELKOM_DELEN[welkomIndex]}`; }, 10000);
+  startPaneel.append(logo, el('div', 's8-sub', 'ACHT RONDES. ÉÉN KAMPIOEN.'), welkom);
   const ftpRegel = el('div', 's8-info', '');
   const infoRegel = el('div', 's8-info', '8 sprints van 30 s · 90 s herstel · 2,5 min warming-up · 2,5 min cooling-down');
   startPaneel.append(ftpRegel, infoRegel);
@@ -108,6 +113,7 @@ export function createSprint8View(opts: {
     const akkoord = opts.onStart(diff, mode, schaal, 1280);
     if (akkoord === false) return;
     gestart = true;
+    window.clearInterval(welkomTimer);
     root.dataset.start = '0';
     startPaneel.hidden = true;
     race.hidden = false;
@@ -265,7 +271,7 @@ export function createSprint8View(opts: {
     verhaal.textContent = '';
     for (const r of regels.slice(-1)) {
       const regel = el('div', 's8-regel');
-      const naam = el('b', undefined, `${S8_NAMEN[r.k] ?? r.k}: `);
+      const naam = el('b', undefined, `${dialogueEmoji(r.k)} ${S8_NAMEN[r.k] ?? r.k}: `.trimStart());
       naam.style.color = S8_KLEUR[r.k] ?? '#fff';
       regel.append(naam, document.createTextNode(r.tekst));
       verhaal.append(regel);
@@ -371,6 +377,6 @@ export function createSprint8View(opts: {
       tekenScene();
       stopAnimation ??= spriteLoop(tekenScene);
     },
-    dispose() { stopAnimation?.(); },
+    dispose() { window.clearInterval(welkomTimer); stopAnimation?.(); },
   };
 }

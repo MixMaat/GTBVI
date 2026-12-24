@@ -149,7 +149,7 @@ export class Sprint8Sim {
   private sprintRegel(r: number, gebeurtenissen: Gebeurtenis[], i: number, zl: number, cad: number): void {
     const rival = sprintOpponent(this.sprint);
     if (cad < zl) gebeurtenissen.push({ kind: 'regel', regel: { k: 'jax', tekst: 'Cadans omhoog!' } });
-    else if (i % 2 && r > 1.05) gebeurtenissen.push({ kind: 'regel', regel: { k: 'jax', tekst: 'Sterk tempo, blijf erop!' } });
+    else if (i % 2 && r > 1.05) gebeurtenissen.push({ kind: 'regel', regel: { k: 'jax', tekst: 'Sterk tempo, ga zo door!' } });
     else gebeurtenissen.push({ kind: 'regel', regel: { k: rival, tekst: rivalLines[rival][1] } });
   }
 

@@ -14,7 +14,7 @@ export const rivalLines: Record<Rival, readonly [string,string,string,string]> =
   luna: ['Ik houd mijn tempo vast.','Constante kracht wint.','Netjes, je hield het vol.','Mijn tempo bleef overeind.'],
   axel: ['Probeer mijn start maar bij te houden!','Die eerste meters zijn van mij.','Je hebt me ingehaald, knap.','Explosiviteit, daar draait het om.'],
   sofia: ['Raad maar wanneer ik versnel.','Verrassing! Nog een versnelling.','Daar had ik niet op gerekend.','Je zag die versnelling niet aankomen.'],
-  kai: ['Bewaar wat voor de finish.','De finish komt dichterbij.','Sterk slot, respect.','Mijn eindsprint maakte het verschil.'],
-  victor: ['Dertig seconden druk, geen rust.','Blijf duwen als je kunt.','Jij hield de druk beter vast.','Kracht tot aan de streep.'],
-  dante: ['Nu begint het echte werk.','Je bent nog lang niet van me af.','Deze keer dan.','Ik zei toch dat ik zou winnen.'],
+  kai: ['Bewaar wat voor de finish.','De finish komt dichterbij...','Sterk slot, respect!','Mijn eindsprint maakte het verschil.'],
+  victor: ['Dertig seconden druk, geen rust.','Blijf doorgaan als je kunt.','Jij hield het tempo beter vast.','Krachtig tot aan de streep.'],
+  dante: ['Nu begint het echte werk.','Je bent nog lang niet van me af!!','Deze keer dan.','Ik zei toch dat ik zou winnen.'],
 };

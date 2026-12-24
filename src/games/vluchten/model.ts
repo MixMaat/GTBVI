@@ -115,7 +115,7 @@ function startAchtervolging(status: VluchtenStatus, events: Gebeurtenis[]): void
   status.maxStars = 1;
   status.starProgress = 0;
   status.chaseElapsed = 0;
-  status.message = 'Eenheid 12: verdachte in zicht! Achtervolging inzetten!';
+  status.message = 'Eenheid 912: verdachte in zicht! Achtervolging inzetten!';
   status.messageRemaining = 6;
   events.push({ kind: 'bericht', tekst: status.message }, { kind: 'ster', sterren: 1 });
 }
@@ -164,14 +164,14 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
 
   const verhaal: ReadonlyArray<{ tijd: number; tekst: string }> = [
     { tijd: 0, tekst: 'Je hebt net in Vice City een supermarkt overvallen.' },
-    { tijd: 4, tekst: 'Met een tas vol geld spring je op je fiets.' },
-    { tijd: 9, tekst: 'Politiecentrale: melding overval supermarkt. Signalement bekend.' },
-    { tijd: 14, tekst: 'Verdachte is op een wielrenfiets gesprongen en vertrokken in oostelijke richting.' },
+    { tijd: 4, tekst: 'Met een tas vol geld spring je op je fiets!' },
+    { tijd: 9, tekst: 'Centrale: "Melding overval supermarkt. Signalement bekend."' },
+    { tijd: 14, tekst: '"Verdachte is op een wielrenfiets gesprongen en vertrokken in oostelijke richting."' },
     { tijd: 19, tekst: 'Eenheid 912 vertrekt naar de locatie.' },
     { tijd: 24, tekst: 'Zoek rustig je ritme. Je hebt een kleine voorsprong.' },
     { tijd: 30, tekst: 'In de verte hoor je sirenes. Ze zijn nog ver weg.' },
     { tijd: 38, tekst: 'Zoek je cadans: tussen 85 en 105 omwentelingen per minuut houd je tempo.' },
-    { tijd: 52, tekst: 'De achtervolging is begonnen. Houd je voorsprong in de gaten!' },
+    { tijd: 52, tekst: 'De achtervolging is begonnen! Houd je voorsprong in de gaten!' },
   ];
   const volgend = verhaal[status.storyIndex];
   if (volgend && status.elapsed >= volgend.tijd) {
@@ -189,12 +189,12 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   // Korte, contextgevoelige meldingen zoals in de oorspronkelijke Wanted Ride-versie.
   // Vast ritme en vaste keuzes: geen willekeurige spam en goed reproduceerbaar in tests.
   if (status.chaseElapsed >= status.nextChatterAt) {
-    let tekst = 'Politiecentrale: blijf de verdachte volgen. Eenheden houden de route vrij.';
-    if (status.policeNear > 0.62) tekst = 'Eenheid 912: ik zit vlak achter je! Je komt er niet zomaar vanaf.';
-    else if (status.stars >= 5) tekst = 'Politiecentrale: helikopter is boven het gebied. Zoeklicht wordt ingeschakeld.';
-    else if (status.cadence < 70) tekst = 'Politiecentrale: verdachte vertraagt. Eenheid 912, maak snelheid!';
-    else if (status.cadence >= 85 && status.cadence <= 105) tekst = 'Je begeleider: goed ritme. Houd die cadans vast en blijf uit hun handen.';
-    else if (status.power > settings.ftp * 0.9) tekst = 'Politiecentrale: verdachte levert veel vermogen. Extra eenheid wordt opgeroepen.';
+    let tekst = 'Centrale: "Blijf de verdachte volgen. Eenheden houden de route vrij!"';
+    if (status.policeNear > 0.62) tekst = 'Eenheid 912: Ik zit vlak achter je! Je komt er niet weg!';
+    else if (status.stars >= 5) tekst = 'Centrale: "Helikopter is boven het gebied. Zoeklicht is ingeschakeld."';
+    else if (status.cadence < 70) tekst = 'Centrale: "Verdachte vertraagt. Eenheid 912, maak snelheid!"';
+    else if (status.cadence >= 85 && status.cadence <= 105) tekst = 'Goed ritme. Houd die cadans vast en blijf uit hun handen!';
+    else if (status.power > settings.ftp * 0.9) tekst = 'Centrale: "Verdachte levert veel vermogen. Extra eenheid wordt opgeroepen."';
     status.message = tekst;
     status.messageRemaining = 6;
     status.nextChatterAt += 24;
