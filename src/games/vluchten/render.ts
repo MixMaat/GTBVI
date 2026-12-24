@@ -68,7 +68,6 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
   const druk = achtervolgingsIntensiteit(s);
 
   // Zes vaste sterren rechtsboven: van links naar rechts rood zodra ze verdiend zijn.
-  for (let i = 0; i < 6; i++) tekenSter(rc, 574 + i * 25, 28, 10, i < s.stars ? '#f04462' : '#f5f5f8');
 
   // Politie-eenheden compact op de onderste weghelft. Dynamiek is visueel;
   // de modelmatige voorsprong blijft leidend en wordt niet door sprites beïnvloed.
@@ -107,7 +106,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
   };
   // Vaste dieptelaag op basis van de wielpositie, zonder wisselen door bobbing.
   const spelerBottom = gy + 30;
-  for (const unit of units.filter(u => u.bottom < spelerBottom)) tekenEenheid(unit);
+  for (const unit of units.filter(u => u.kind === 'bike' && u.bottom < spelerBottom)) tekenEenheid(unit);
   if (unitPresence(s, 5) > 0) {
     const heliX = entryX(5, anchor + 130 + Math.sin(s.elapsed * .55) * 7);
     const heliY = 143 + Math.sin(s.elapsed * 1.1) * 4;
@@ -132,21 +131,26 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
   }
   if (!countdown && !rc.sprite?.('fugitive', px, spelerBottom, 82, true)) icon('🚴', px, gy, 76);
   // Eenheden op de voorste weghelft bedekken de vluchter bij overlap.
-  for (const unit of units.filter(u => u.bottom >= spelerBottom)) tekenEenheid(unit);
+  for (const unit of units.filter(u => u.kind === 'bike' && u.bottom >= spelerBottom)) tekenEenheid(unit);
+  for (const unit of units.filter(u => u.kind === 'car')) tekenEenheid(unit);
 
-  if (druk > 0) {
+  if (s.fase === 'achtervolging' && s.stars > 0) {
     const level = Math.max(0, Math.min(1, (s.stars - 1) / 5));
-    const near = Math.exp(-Math.max(0, s.gapM) / 160);
-    const pulse = .65 + .35 * Math.sin(s.elapsed * 9);
-    const reach = 18 + 155 * level + 30 * near;
-    const strength = (.018 + .12 * level + .08 * near) * pulse;
-    for (let i = 0; i < 24; i++) {
-      const a = strength * (1 - i / 24);
-      const w = reach / 24;
-      rc.rect(i * w, 0, w, H, `rgba(255,0,65,${a})`);
-      rc.rect(W - (i + 1) * w, 0, w, H, `rgba(0,110,255,${a})`);
+    const near = 1 - Math.min(1, Math.max(0, s.gapM) / 200);
+    const urgency = .35 * level + .65 * near;
+    const reach = W * (.12 + .48 * urgency);
+    const strength = .22 + .48 * urgency;
+    // Smooth alternating pulses, never extinguished; cap at 1.5 Hz.
+    const pulse = Math.sin(s.elapsed * 2 * Math.PI * (.55 + .95 * urgency));
+    for (let i = 0; i < 32; i++) {
+      const fade = 1 - i / 32;
+      const w = reach / 32;
+      rc.rect(i * w, 0, w, H, `rgba(255,0,65,${strength * fade * (.78 + .22 * pulse)})`);
+      rc.rect(W - (i + 1) * w, 0, w, H, `rgba(0,110,255,${strength * fade * (.78 - .22 * pulse)})`);
     }
   }
+  // HUD stays readable above the glow.
+  for (let i = 0; i < 6; i++) tekenSter(rc, 574 + i * 25, 28, 10, i < s.stars ? '#f04462' : '#f5f5f8');
   s.activeEffects.forEach((e, i) => {
     const id = e.id === 'rookbom' ? 'smoke' : e.id === 'sirene' ? 'siren' : e.id === 'wegversperring' ? 'roadblock' : 'adrenaline';
     rc.sprite?.(id, 20, 214 + i * 28, 24);
