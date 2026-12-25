@@ -113,3 +113,24 @@ describe('Voorsprongfeedback',()=>{
   expect(s.fase).toBe('gepakt'); expect(s.maxStars).toBe(6);
  });
  });
+
+ describe('6.16d power-ups',()=>{
+ it('rookbom pauzeert escalatie 15 seconden maar niet de speeltijd',()=>{
+  const s=nieuweStatus(); s.fase='achtervolging'; s.stars=1; s.gapM=10000; s.energy=50; s.policeEnergy=0; s.chaseElapsed=s.starProgress=359;
+  expect(activeerHulpmiddel(s,'rookbom')).toBe(true);
+  for(let i=0;i<30;i++) stap(s,.5,input,settings);
+  expect(s.chaseElapsed).toBe(374); expect(s.starProgress).toBe(359); expect(s.stars).toBe(1); expect(s.cooldown).toBe(10);
+  stap(s,.5,input,settings); stap(s,.5,input,settings); expect(s.stars).toBe(2);
+ });
+ it('effecten wijzigen snelheid onafhankelijk van voorsprong',()=>{
+  for(const [id,player,police] of [['adrenaline',41.4,24],['rookbom',36,19],['sirene',36,29],['wegversperring',30.6,24]] as const){
+   const s=nieuweStatus(); s.fase='achtervolging'; s.stars=1; s.energy=50; s.gapM=1000;
+   expect(activeerHulpmiddel(s,id)).toBe(true); stap(s,.5,input,settings);
+   expect(s.playerSpeedKmh).toBeCloseTo(player); expect(s.policeSpeedKmh).toBeCloseTo(police);
+  }
+ });
+ it('rookbom verlengt de vaste speelduur niet',()=>{
+  const s=nieuweStatus(); s.fase='achtervolging'; s.stars=6; s.gapM=10000; s.energy=50; s.chaseElapsed=s.starProgress=299;
+  activeerHulpmiddel(s,'rookbom'); stap(s,.5,input,{...settings,duur:300}); stap(s,.5,input,{...settings,duur:300}); expect(s.fase).toBe('ontsnapt');
+ });
+ });

@@ -93,9 +93,10 @@ const eigen = (id: Hulpmiddel) => id === 'adrenaline' || id === 'rookbom';
 export function activeerHulpmiddel(s: VluchtenStatus, id: Hulpmiddel): boolean {
   const player = eigen(id);
   if (s.fase !== 'achtervolging' || s.activeEffects.some(e => eigen(e.id) === player)) return false;
-  if ((player ? s.energy : s.policeEnergy) < 50 || (player ? s.cooldown : s.policeCooldown) > 0) return false;
-  if (player) s.energy -= 50; else s.policeEnergy -= 50;
-  s.activeEffects.push({id, resterend: 15});
+  const {cost, duration} = VLUCHTEN_CONFIG.powerUps[id];
+  if ((player ? s.energy : s.policeEnergy) < cost || (player ? s.cooldown : s.policeCooldown) > 0) return false;
+  if (player) s.energy -= cost; else s.policeEnergy -= cost;
+  s.activeEffects.push({id, resterend: duration});
   if (player) s.usedPowerUps++;
   s.effectSerial++; s.lastEffect = id;
   s.message = `${naamHulpmiddel(id)} ingezet!`; s.messageRemaining = 3;
@@ -215,15 +216,10 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   // dat de sirene afhankelijk is van een onbedoeld zeer trage energiemeter.
   const policeEffectActive = status.activeEffects.some(e => !eigen(e.id));
   const crossed = (at: number) => Math.floor(status.chaseElapsed / at) !== Math.floor((status.chaseElapsed - dt) / at);
-  if (!policeEffectActive && status.policeEnergy >= 50 && status.gapM > 25 && status.chaseElapsed > 35 && crossed(42)) {
-    status.policeEnergy -= 50;
-    status.activeEffects.push({ id: 'sirene', resterend: 15 });
-    status.effectSerial++; status.lastEffect = 'sirene';
+  if (!policeEffectActive && status.gapM > 25 && status.chaseElapsed > 35 && crossed(42) && activeerHulpmiddel(status, 'sirene')) {
     status.message = 'De politie zet de sirenes aan en voert de druk op!'; status.messageRemaining = 4;
     events.push({ kind: 'hulpmiddel', hulpmiddel: 'sirene', actief: true }, { kind: 'bericht', tekst: status.message });
-  } else if (!policeEffectActive && status.policeEnergy >= 50 && status.gapM > 15 && status.chaseElapsed > 55 && crossed(67)) {
-    status.policeEnergy -= 50;
-    status.activeEffects.push({ id: 'wegversperring', resterend: 15 });
+  } else if (!policeEffectActive && status.gapM > 15 && status.chaseElapsed > 55 && crossed(67) && activeerHulpmiddel(status, 'wegversperring')) {
     status.message = 'Pas op! De politie zet een wegversperring op!'; status.messageRemaining = 4;
     events.push({ kind: 'hulpmiddel', hulpmiddel: 'wegversperring', actief: true }, { kind: 'bericht', tekst: status.message });
   }
@@ -233,11 +229,11 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   const target = (has('adrenaline')?-1.5:0)+(has('wegversperring')?1.5:0);
   status.gradeOffset += Math.max(-dt*.5,Math.min(dt*.5,target-status.gradeOffset));
   const effectSpeed = (has('sirene') ? 5 : 0) - (has('rookbom') ? 5 : 0);
+  // Rookbom pauzeert alleen de escalatieklok, niet de speelduur.
+  status.starProgress += dt - Math.min(dt, effectTijd(status, 'rookbom'));
   updateEffects(status,dt,events);
-  // Escalatie volgt uitsluitend de klok, nooit vermogen of voorsprong.
   const thresholds = sterMomenten(settings);
-  status.starProgress = status.chaseElapsed;
-  while (status.stars < VLUCHTEN_CONFIG.maxStars && status.chaseElapsed >= thresholds[status.stars - 1]!) {
+  while (status.stars < VLUCHTEN_CONFIG.maxStars && status.starProgress >= thresholds[status.stars - 1]!) {
     status.stars += 1;
     status.unitTransitions[status.stars] = { at: status.elapsed, from: unitPresence(status, status.stars, 0), to: 1 };
     status.maxStars = Math.max(status.maxStars, status.stars);
@@ -246,7 +242,7 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
     status.messageRemaining = 4;
     events.push({ kind: 'ster', sterren: status.stars }, { kind: 'bericht', tekst });
   }
-  const policeSpeed = Math.max(0, basisPolitieSnelheid(status.stars, settings.moeilijkheid, settings.duur) + survivalBonus(status.chaseElapsed, settings) + effectSpeed);
+  const policeSpeed = Math.max(0, basisPolitieSnelheid(status.stars, settings.moeilijkheid, settings.duur) + survivalBonus(status.starProgress, settings) + effectSpeed);
   const ratio = status.power / Math.max(1, settings.ftp);
   status.policeSpeedKmh = policeSpeed;
   const previousGap = status.gapM;
