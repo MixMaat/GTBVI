@@ -10,9 +10,10 @@
 // Een tijdelijke Bluetooth-onderbreking of het verbergen van de pagina wist nooit de ritgegevens.
 import './ui/v1-stijl.css';
 import './ui/premium.css';
-import { drawScenery } from './ui/scenery';
+import { CHASE_VIEW, renderFrame } from './ui/render-context';
+import './ui/chase-layout.css';
 import { riderId, riderIds, riderBadge } from './ui/rider-choice';
-import { drawSprite, preloadSprites, setPlayerCadence, setVehicleSpeed, spriteLoop } from './ui/sprites';
+import { preloadSprites, setPlayerCadence, setVehicleSpeed, spriteLoop } from './ui/sprites';
 preloadSprites();
 import { lobbyScreen } from './ui/lobby-screen';
 import { historyDashboard } from './ui/history-dashboard';
@@ -22,7 +23,7 @@ import { GameSession } from './core/session';
 import { systemClock, type Clock } from './core/clock';
 import { DeviceManager } from './services/device/manager';
 import type { TrainerAdapter } from './services/device/adapters/adapter';
-import type { GameModule, GameResult, HudModel, RenderContext } from './types/game';
+import type { GameModule, GameResult, HudModel } from './types/game';
 import { Repo } from './services/storage/db';
 import {
   saveRide, listProfiles, createProfile, deleteProfile, setActiveProfile, getActiveProfileId,
@@ -647,8 +648,8 @@ export function createApp(opts: AppOptions): App {
       gameCanvas = el('canvas');
       // Vluchten tekent in een vaste 720x440-scène. De oude 360x240-buffer sneed
       // de fietser, weg en verhaalmelding onderin volledig af.
-      gameCanvas.width = module.meta.id === 'vluchten' ? 720 : 360;
-      gameCanvas.height = module.meta.id === 'vluchten' ? 440 : 240;
+      gameCanvas.width = module.meta.id === 'vluchten' ? CHASE_VIEW.width : 360;
+      gameCanvas.height = module.meta.id === 'vluchten' ? CHASE_VIEW.height : 240;
       gameCanvas.setAttribute('aria-label', module.meta.id === 'vluchten' ? 'Animatie van de politieachtervolging' : 'Spelweergave');
       const controls = el('div', 'controls');
       for (const c of module.meta.controls ?? []) {
@@ -722,6 +723,7 @@ export function createApp(opts: AppOptions): App {
         if (module.meta.id === 'route-ride') routeView.el.querySelector('.rv-profile-wrap')?.append(radioEl);
         s.append(routeView.el, navRij, ...(['sprint8', 'ftp-test', 'route-ride'].includes(module.meta.id) ? [] : [radioEl]), pauseEl, gameCanvas, hudEl);   // beeld, dan navigatie onderaan
       } else if (module.meta.id === 'vluchten') {
+        s.classList.add('chase-layout');
         const header = el('div', 'vlucht-header');
         const left = el('div', 'vlucht-left');
         const nav = el('div', 'vlucht-nav');
@@ -1236,16 +1238,7 @@ export function createApp(opts: AppOptions): App {
     renderStartCountdown();
     if (session.state === 'running' || session.state === 'paused' || (session.state === 'countdown' && activeGame?.meta.id === 'vluchten')) {
       const ctx = gameCanvas?.getContext?.('2d') ?? null;
-      // Vluchten tekent in een logisch 360x240-coördinatenstelsel. Het canvas
-      // is 720x440 voor een scherper beeld; schaal de tekencontext zodat de
-      // volledige scène (inclusief fietser en dialoog) zichtbaar blijft.
-      if (ctx && activeGame?.meta.id === 'vluchten' && gameCanvas) {
-        ctx.setTransform(gameCanvas.width / 720, 0, 0, gameCanvas.height / 440, 0, 0);
-      } else if (ctx) {
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-      }
-      session.render(rc(ctx));
-      if (ctx) ctx.setTransform(1, 0, 0, 1, 0, 0);
+      renderFrame(ctx, context => session.render(context), activeGame?.meta.id === 'vluchten' ? CHASE_VIEW : undefined);
     }
     // Scherm aanhouden tijdens een rit (fallback: zonder Wake Lock gaat de rit gewoon door)
     if (session.state === 'running' && !wake.held && clock.now() - lastWakeTryT >= 5000) {
@@ -1437,32 +1430,6 @@ export function createApp(opts: AppOptions): App {
     }
   }
 
-  function rc(ctx: CanvasRenderingContext2D | null): RenderContext {
-    return {
-      text: (v, x, y, size = 10, align = 'left') => { if (!ctx) return; ctx.save(); ctx.font = `${size}px Orbitron, sans-serif`; ctx.fillStyle = '#ffffff'; ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 2; ctx.fillText(v, x, y); ctx.restore(); },
-      circle: (x, y, r, color) => { if (!ctx) return; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); },
-      rect: (x, y, w, h, color) => { if (!ctx) return; ctx.fillStyle = color; ctx.fillRect(x, y, w, h); },
-      gradientRect: (x, y, w, h, stops) => {
-        if (!ctx) return;
-        const g = ctx.createLinearGradient(0, y, 0, y + h);
-        for (const [o, c] of stops) g.addColorStop(o, c);
-        ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-      },
-      polygon: (pts, color) => {
-        if (!ctx || pts.length === 0) return;
-        ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(pts[0]![0], pts[0]![1]);
-        for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]);
-        ctx.closePath(); ctx.fill();
-      },
-      line: (x1, y1, x2, y2, color, width) => {
-        if (!ctx) return; ctx.strokeStyle = color; ctx.lineWidth = width;
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-      },
-      scenery: (w,h,top,bottom,offset,crowd) => ctx ? drawScenery(ctx,w,h,top,bottom,offset,crowd) : false,
-      sprite: (id, x, y, height, left, wheelAngle) => ctx ? drawSprite(ctx, id, x, y, height, left, wheelAngle, undefined) : false,
-      emoji: (v, x, y, size) => { if (!ctx) return; ctx.font = `${Math.round(size)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(v, x, y); },
-    };
-  }
 
   let timer: ReturnType<typeof setInterval> | null = null;
   if (opts.loopMs !== null) timer = setInterval(loopTick, opts.loopMs ?? 100);
@@ -1471,9 +1438,7 @@ export function createApp(opts: AppOptions): App {
     if (shuttingDown || activeGame?.meta.id !== 'vluchten' || session.state !== 'running' || !gameCanvas) return;
     const ctx = gameCanvas.getContext('2d');
     if (!ctx) return;
-    ctx.setTransform(gameCanvas.width / 720, 0, 0, gameCanvas.height / 440, 0, 0);
-    session.render(rc(ctx));
-    ctx.setTransform(1,0,0,1,0,0);
+    renderFrame(ctx, context => session.render(context), CHASE_VIEW);
   }) : () => {};
 
   // Start: profiel en concept-rit laden, dan het startscherm

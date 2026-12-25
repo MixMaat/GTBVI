@@ -1,3 +1,4 @@
+import { CHASE_VIEW } from '../../ui/chase-viewport';
 import { civilianVehicles } from '../../ui/civilian-vehicles';
 import { type TrafficCar } from './traffic';
 import type { RenderContext } from '../../types/game';
@@ -36,7 +37,8 @@ function tekenWinkelIntro(rc: RenderContext, elapsed: number, x: number): void {
 }
 
 export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = false, traffic: readonly TrafficCar[] = [], escapeProgress = 0): void {
-  const W = 720, H = 440, horizon = 190;
+  const { width: W, height: H } = CHASE_VIEW;
+  const horizon = 190;
   const escaped = s.fase === 'ontsnapt';
   const departure = escaped ? 850 * Math.max(0, Math.min(1, escapeProgress)) : 0;
   const worldOffset = s.distanceM * 5;
