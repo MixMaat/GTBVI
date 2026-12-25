@@ -1,0 +1,7 @@
+.mp-vault-heading,.mp-vault-status,.mp-vault-dialog { margin: .25rem 0; line-height: 1.35; overflow-wrap: anywhere; }
+.mp-vault-heading { font-weight: 700; font-variant-numeric: tabular-nums; }
+.mp-vault-status { font-variant-numeric: tabular-nums; }
+.mp-vault-dialog:empty { display: none; }
+.mp-vault-rider-label { position: absolute; top: 34%; width: 20%; text-align: center; color: white; text-shadow: 0 1px 4px black,0 1px 4px black; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(10px,1.5vw,16px); }
+.mp-vault-choices:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; }
+.mp-vault-choices button[aria-pressed=true] { outline: 2px solid #22d3ee; outline-offset: -2px; }
