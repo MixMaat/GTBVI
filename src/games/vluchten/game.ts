@@ -64,6 +64,7 @@ const vluchtenModule: GameModule = {
     let samples: RideSample[] = [];
     let done = false;
     let bustedAwaitingConfirm = false;
+    let escapeSeconds = 0;
 
     const sendTrainer = (force: boolean): void => {
       if (!lease?.active || phase !== 'running') return;
@@ -81,7 +82,7 @@ const vluchtenModule: GameModule = {
       start(startAt: number) {
         status = M.nieuweStatus();
         traffic = newTraffic();
-        samples = []; sampleTimer = 0; sendTimer = -Infinity; lastTrainerValue = Number.NaN; done = false; bustedAwaitingConfirm = false;
+        samples = []; sampleTimer = 0; sendTimer = -Infinity; lastTrainerValue = Number.NaN; done = false; bustedAwaitingConfirm = false; escapeSeconds = 0;
         startedAt = startAt;
         lease = ctx.device.requestControl(params.mode);
         if (!lease) {
@@ -97,6 +98,12 @@ const vluchtenModule: GameModule = {
       },
       update(dt: number, frame) {
         if (phase !== 'running' || done || bustedAwaitingConfirm) return;
+        if (status.fase === 'ontsnapt') {
+          escapeSeconds = Math.min(5, escapeSeconds + Math.max(0, Math.min(.5, dt)));
+          lease?.touch();
+          done = escapeSeconds >= 5;
+          return;
+        }
         const previousElapsed = status.elapsed, previousDistance = status.distanceM;
         const result = M.stap(status, dt, { power: frame.power, cadence: frame.cadence, speedKmh: frame.speed }, params);
         stepTraffic(traffic, status.elapsed - previousElapsed, (status.distanceM - previousDistance) * 5);
@@ -105,9 +112,9 @@ const vluchtenModule: GameModule = {
           if (event.kind === 'ster') ctx.log('info', `[Vluchten] ${event.sterren} ster(ren)`);
         }
         if (result.done && status.fase === 'gepakt') bustedAwaitingConfirm = true;
-        else done = result.done;
+        else if (result.done) { status.gradeOffset = 0; }
         lease?.touch();
-        sendTrainer(result.done && params.mode === 'erg');
+        sendTrainer(result.done);
         sampleTimer += dt;
         if (sampleTimer >= VLUCHTEN_CONFIG.sampleIntervalSeconds) {
           sampleTimer %= VLUCHTEN_CONFIG.sampleIntervalSeconds;
@@ -119,7 +126,7 @@ const vluchtenModule: GameModule = {
           });
         }
       },
-      render(rc: RenderContext) { tekenVluchten(rc, status, phase !== 'running' && phase !== 'paused', traffic.cars); },
+      render(rc: RenderContext) { tekenVluchten(rc, status, phase !== 'running' && phase !== 'paused', traffic.cars, escapeSeconds / 5); },
       hud(): HudModel {
         return { fields: [
           { key: 'time', value: tijd(status.elapsed) },
@@ -127,7 +134,8 @@ const vluchtenModule: GameModule = {
           { key: 'gap', value: Math.round(status.gapM), unit: 'm' },
           { key: '_gapTrend', value: status.gapTrend },
           { key: '_bustedReady', value: bustedAwaitingConfirm ? 1 : 0 },
-          { key: 'stars', value: status.stars, unit: '/ 6' },
+          { key: '_escaped', value: status.fase === 'ontsnapt' ? 1 : 0 },
+          { key: 'stars', value: status.fase === 'ontsnapt' ? 0 : status.stars, unit: '/ 6' },
           { key: 'power', value: Math.round(status.power), unit: 'W' },
           { key: 'cadence', value: Math.round(status.cadence), unit: 'rpm' },
           { key: 'speed', value: status.playerSpeedKmh.toFixed(1), unit: 'km/u' },
@@ -137,7 +145,7 @@ const vluchtenModule: GameModule = {
           { key: '_energy', value: Math.round(status.energy), unit: '%' },
           { key: '_bericht', value: status.message },
           { key: '_polNear', value: M.achtervolgingsIntensiteit(status) },
-          { key: '_stars', value: status.stars },
+          { key: '_stars', value: status.fase === 'ontsnapt' ? 0 : status.stars },
           { key: '_chaseElapsed', value: status.chaseElapsed },
           { key: '_gapExact', value: status.gapM },
           { key: '_intensity', value: Math.min(1, 0.2 + status.power / Math.max(1, params.ftp) * 0.45 + status.policeNear * 0.35) },
@@ -149,7 +157,7 @@ const vluchtenModule: GameModule = {
       },
       handle(action: string) {
         if (action === 'bekijk-resultaat' && phase === 'running' && bustedAwaitingConfirm) { done = true; bustedAwaitingConfirm = false; return; }
-        if (phase !== 'running' || bustedAwaitingConfirm) return;
+        if (phase !== 'running' || bustedAwaitingConfirm || status.fase === 'ontsnapt') return;
         if (action === 'gear-1' || action === 'gear+1') { if(params.mode==='sim') status.gear=Math.max(1,Math.min(24,status.gear+(action==='gear+1'?1:-1))); return; }
         if (action === 'adrenaline') {
           if (!M.activeerHulpmiddel(status, 'adrenaline')) ctx.log('info', 'Adrenaline niet beschikbaar: onvoldoende energie of een ander hulpmiddel is actief.');

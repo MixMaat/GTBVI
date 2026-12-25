@@ -35,9 +35,10 @@ function tekenWinkelIntro(rc: RenderContext, elapsed: number, x: number): void {
   }
 }
 
-export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = false, traffic: readonly TrafficCar[] = []): void {
+export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = false, traffic: readonly TrafficCar[] = [], escapeProgress = 0): void {
   const W = 720, H = 440, horizon = 190;
-  const txt = (v: string, x: number, y: number): void => rc.text(v, x, y, 22);
+  const escaped = s.fase === 'ontsnapt';
+  const departure = escaped ? 850 * Math.max(0, Math.min(1, escapeProgress)) : 0;
   const worldOffset = s.distanceM * 5;
   const intro = worldOffset < 900;
   const enhanced = rc.scenery?.(W, H, 248, 368, worldOffset) ?? false;
@@ -91,18 +92,20 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
   const tekenEenheid = (unit: typeof units[number]): void => {
     const drift = Math.sin(s.elapsed * 1.35 + unit.phase) * 5;
     const bob = Math.sin(s.elapsed * 2.1 + unit.phase) * 2.5;
-    const x = Math.max(px, unit.x + drift);
+    const x = Math.max(px, unit.x + drift + departure);
     const bottom = unit.bottom + bob;
     if (x > W + (unit.kind === 'bike' ? unit.h / 2 : unit.h * 2.35 / 2)) return;
     if (unit.kind === 'bike') {
-      if (!rc.sprite?.('police', x, bottom, unit.h, true)) icon('🚲', x, bottom - 30, 54);
+      if (!rc.sprite?.('police', x, bottom, unit.h, !escaped)) icon('🚲', x, bottom - 30, 54);
       // Kleine rood/blauwe lampjes bij stuur/helm; behouden de politiefiets-silhouet.
+      if (escaped) return;
       const blink = Math.floor(s.elapsed * 7 + unit.phase) % 2;
       rc.circle(x + 2, bottom - unit.h * .77, 5, blink ? '#ff365d' : '#1a8cff');
       rc.circle(x + 8, bottom - unit.h * .77, 4, blink ? '#1a8cff' : '#ff365d');
     } else {
-      if (!rc.sprite?.('car', x, bottom, unit.h, true)) icon('🚓', x, bottom - 30, 58);
+      if (!rc.sprite?.('car', x, bottom, unit.h, !escaped)) icon('🚓', x, bottom - 30, 58);
       // Daklichten liggen op de bovenrand van de carrosserie, niet midden in de auto.
+      if (escaped) return;
       const phase = Math.floor(s.elapsed * (5 + druk * 8) + unit.phase) % 2;
       const lx = x + 1, ly = bottom - unit.h * .91;
       const glow = .18 + druk * .42;
@@ -116,24 +119,24 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
   const spelerBottom = gy + 30;
   for (const unit of units.filter(u => u.kind === 'bike' && u.bottom < spelerBottom)) tekenEenheid(unit);
   if (unitPresence(s, 5) > 0) {
-    const heliX = entryX(5, anchor + 130 + Math.sin(s.elapsed * .55) * 7);
+    const heliX = entryX(5, anchor + 130 + Math.sin(s.elapsed * .55) * 7) + departure;
     const heliY = 143 + Math.sin(s.elapsed * 1.1) * 4;
     const target = px + Math.sin(s.elapsed * 1.2) * 25;
-    for (let j = 0; heliX < W + 94 && j < 5; j++) {
+    for (let j = 0; !escaped && heliX < W + 94 && j < 5; j++) {
       const spread = 38 - j * 5;
       rc.polygon?.([[heliX, heliY + 8], [target - spread, 312], [target + spread, 312]], 'rgba(255,240,180,.065)');
     }
-    if (heliX < W + 94 && !rc.sprite?.('helicopter', heliX, heliY + 30, 96, true)) icon('🚁', heliX, heliY, 62);
+    if (heliX < W + 94 && !rc.sprite?.('helicopter', heliX, heliY + 30, 96, !escaped)) icon('🚁', heliX, heliY, 62);
   }
 
-  if (s.roadblockRemaining > 0) {
+  if (!escaped && s.roadblockRemaining > 0) {
     if (!rc.sprite?.('roadblock', 105, gy + 30, 65)) icon('🚧', 105, gy, 65);
     if (Math.floor(s.elapsed * 4) % 2) icon('⚠️', 105, gy - 55, 30);
   }
-  if (s.smokeRemaining > 0) {
+  if (!escaped && s.smokeRemaining > 0) {
     for (let i = 0; i < 9; i++) rc.circle(245 + (i * 17 + s.elapsed * 24) % 160, 332 - (i % 3) * 15 - Math.sin(s.elapsed * 3 + i) * 12, 17 + (i % 3) * 5, i % 2 ? '#777184' : '#a9a0b7');
   }
-  if (s.activeEffects.some((e) => e.id === 'adrenaline')) {
+  if (!escaped && s.activeEffects.some((e) => e.id === 'adrenaline')) {
     for (let i = 0; i < 9; i++) rc.line?.(240 + (s.elapsed * 160 + i * 37) % 120, 235 + i * 17, 360 + (s.elapsed * 160 + i * 37) % 120, 235 + i * 17, '#ffe066', 3);
     rc.line?.(195, 275, 225, 250, '#fff5a0', 5); rc.line?.(225, 250, 211, 284, '#fff5a0', 5); rc.line?.(211, 284, 245, 268, '#fff5a0', 5);
   }
@@ -158,8 +161,8 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
     }
   }
   // HUD stays readable above the glow.
-  for (let i = 0; i < 6; i++) tekenSter(rc, 574 + i * 25, 28, 10, i < s.stars ? '#f04462' : '#f5f5f8');
-  s.activeEffects.forEach((e, i) => {
+  if (!escaped) for (let i = 0; i < 6; i++) tekenSter(rc, 574 + i * 25, 28, 10, i < s.stars ? '#f04462' : '#f5f5f8');
+  if (!escaped) s.activeEffects.forEach((e, i) => {
     const id = e.id === 'rookbom' ? 'smoke' : e.id === 'sirene' ? 'siren' : e.id === 'wegversperring' ? 'roadblock' : 'adrenaline';
     rc.sprite?.(id, 20, 214 + i * 28, 24);
     rc.text(`${e.id.toUpperCase()} ${Math.ceil(e.resterend)}s`, 38, 208 + i * 28, 20);
@@ -171,8 +174,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
     rc.rect(0, 0, W, H, 'rgba(5,5,12,.28)');
     rc.text('BUSTED!', 360, 232, 44, 'center');
   } else if (s.fase === 'ontsnapt') {
-    rc.rect(0, 0, W, H, 'rgba(5,20,35,.72)');
-    txt('ESCAPED!', 235, 210);
-    txt('DE ACHTERVOLGING IS VOORBIJ', 170, 244);
+    rc.text('ESCAPED!', 360, 90, 44, 'center');
+    rc.text('DE ACHTERVOLGING IS VOORBIJ', 360, 120, 18, 'center');
   }
 }

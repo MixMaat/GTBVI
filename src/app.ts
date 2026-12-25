@@ -810,8 +810,8 @@ export function createApp(opts: AppOptions): App {
         const banner = el('div', `vlucht-einde ${escaped?'escaped':'busted'}`, escaped?'ESCAPED!':'BUSTED!');
         if (sum.record && sum.saved.startsWith('Opgeslagen')) banner.append(el('small',undefined,'NIEUW PERSOONLIJK RECORD'));
         s.prepend(banner);
-        audio.playVluchtEffect(escaped?'escaped':'busted');
-        if (escaped) celebrate('ESCAPED!', 'big');
+        if (!escaped) audio.playVluchtEffect('busted');
+        else if (!escapeCelebrated) { audio.playVluchtEffect('escaped'); celebrate('ESCAPED!', 'big'); }
       }
       const ftpGroot = sum.result.metrics.find((m) => m.name === 'FTP')?.value;
       if (ftpGroot !== undefined && sum.result.gameId === 'ftp-test') {
@@ -991,6 +991,7 @@ export function createApp(opts: AppOptions): App {
     if (session.isActive || closingGame) return;
     session = makeSession();
     lastVluchtEffect = 0;
+    escapeCelebrated = false;
     powerReadySince = null;
     rideStartedAt = clock.now();
     rideId = `ride-${rideStartedAt}`;
@@ -1219,6 +1220,7 @@ export function createApp(opts: AppOptions): App {
 
   let closingGame = false;
   let lastVluchtEffect = 0;
+  let escapeCelebrated = false;
   let sireneMuted = false;
   let powerReadySince: number | null = null;
   function loopTick(): void {
@@ -1258,7 +1260,12 @@ export function createApp(opts: AppOptions): App {
       if (activeGame?.meta.id === 'vluchten' && session.state === 'running') {
         const fields = session.hud()?.fields ?? [];
         const serial = Number(fields.find(f=>f.key==='_effectSerial')?.value ?? 0);
-        if (serial > lastVluchtEffect) {
+        if (hudNumber('_escaped') === 1 && !escapeCelebrated) {
+          escapeCelebrated = true;
+          audio.playVluchtEffect('escaped');
+          celebrate('ESCAPED!', 'big');
+        }
+        if (serial > lastVluchtEffect && !hudNumber('_escaped')) {
           lastVluchtEffect = serial;
           const effect = String(fields.find(f=>f.key==='_effectName')?.value);
           if (effect !== 'sirene' || !sireneMuted) audio.playVluchtEffect(effect);
@@ -1405,8 +1412,8 @@ export function createApp(opts: AppOptions): App {
       if (resultButton) resultButton.hidden = !busted;
       for (const b of screen?.querySelectorAll<HTMLButtonElement>('.controls button') ?? []) {
         if (b.dataset.action === 'adrenaline' || b.dataset.action === 'rookbom') b.disabled = val('_powerReady') !== 1;
-        if (b.dataset.action === 'gear-1') b.disabled = Number(val('_gear')) <= 1;
-        if (b.dataset.action === 'gear+1') b.disabled = Number(val('_gear')) >= 24;
+        if (b.dataset.action === 'gear-1') b.disabled = val('_escaped') === 1 || Number(val('_gear')) <= 1;
+        if (b.dataset.action === 'gear+1') b.disabled = val('_escaped') === 1 || Number(val('_gear')) >= 24;
       }
       const gearRow = screen?.querySelector<HTMLElement>('.vlucht-gear');
       if (gearRow) {
@@ -1417,6 +1424,7 @@ export function createApp(opts: AppOptions): App {
     }
     for (const f of hud.fields) {
       // Velden met een "_" zijn een intern kanaal: nooit zichtbaar
+      if (activeGame?.meta.id === 'vluchten' && f.key === 'stars' && hud.fields.some(x => x.key === '_escaped' && x.value === 1)) continue;
       if (f.key.startsWith('_') && !(activeGame?.meta.id === 'vluchten' && f.key === '_energy')) continue;
       const tile = el('div', 'tile');
       tile.append(el('span', 'lbl', f.key === '_energy' ? 'ENERGIE' : LABELS[f.key] ?? f.key.toUpperCase()));

@@ -164,3 +164,14 @@ it('houdt de randgloed zichtbaar en laat deze bij zes sterren en kleine afstand 
   expect(last[0]+last[2]).toBeGreaterThan(360);
   s.fase = 'gepakt'; expect(frame()).toHaveLength(0);
 });
+
+it('laat bij ESCAPED politie rechts vertrekken zonder sterren of alarmgloed', () => {
+  const s = nieuweStatus(); s.fase='ontsnapt'; s.stars=6; s.gapM=0; s.elapsed=40;
+  const frame=(progress:number)=>{
+    const positions:number[]=[]; const polygon=vi.fn(); const rect=vi.fn(); const text=vi.fn();
+    tekenVluchten({text,rect,polygon,circle:vi.fn(),scenery:()=>true,sprite:(id,x)=>{if(id==='police'||id==='car'||id==='helicopter')positions.push(x);return true;}},s,false,[],progress);
+    expect(polygon).not.toHaveBeenCalled(); expect(rect.mock.calls.some(c=>String(c[4]).startsWith('rgba(255,0,65,'))).toBe(false);
+    expect(text).toHaveBeenCalledWith('ESCAPED!',360,90,44,'center'); return positions;
+  };
+  expect(frame(0).length).toBeGreaterThan(0); expect(frame(.2)[0]).toBeGreaterThan(frame(0)[0]!); expect(frame(1)).toHaveLength(0);
+});

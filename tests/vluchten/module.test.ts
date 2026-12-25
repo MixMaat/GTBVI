@@ -28,3 +28,19 @@ describe('Vluchten-module', () => {
     expect(released).toBe(true);
   });
 });
+
+it('viert ontsnapping vijf seconden zonder extra ritduur of verlies van max sterren', () => {
+  const frame: FrameInput = { power: 250, cadence: 90, speed: 30 };
+  const ctx: GameContext = { gameId:'vluchten', clock:{now:()=>0}, log(){}, device:{snapshot:()=>frame,requestControl:()=>({active:true,setTargetPower(){},setSimulation(){},touch(){},release(){}})} };
+  const game = vluchten.create(ctx);
+  game.prepare({duur:5,ftp:200}); game.start(0);
+  const val = (key:string) => game.hud().fields.find(f=>f.key===key)?.value;
+  for(let i=0;i<660;i++) game.update(.5,frame);
+  expect(val('_escaped')).toBe(1); expect(val('_done')).toBe(0); expect(val('stars')).toBe(0);
+  const time = val('time'); const distance = val('distance');
+  for(let i=0;i<9;i++) game.update(.5,frame);
+  expect(val('_done')).toBe(0); game.update(.5,frame); expect(val('_done')).toBe(1);
+  expect(val('time')).toBe(time); expect(val('distance')).toBe(distance);
+  const result=game.stop('finished'); expect(result?.durationS).toBe(330);
+  expect(result?.metrics.find(m=>m.name==='sterren')?.value).toBe(6);
+});
