@@ -220,6 +220,7 @@ export function createApp(opts: AppOptions): App {
 
 
 
+  const vaultPower = vaultPreviewScreen(() => void router.pop(), {ftp:()=>activeProfile?.ftp??200,sample:()=>device.snapshot(),lease:()=>device.requestControl('vault-power','sim')});
   const vaultDemo = vaultPreviewScreen(() => void router.pop());
   const homeScreen: Screen<void> = {
     id: 'home',
@@ -290,12 +291,13 @@ export function createApp(opts: AppOptions): App {
       const kluisGrid = el('div', 'gtb-game-grid game-list');
       for (const variant of ['vermogen', 'cadans', 'combinatie']) {
         const tile = el('button', 'gtb-game-card');
-        tile.disabled = true;
+        tile.disabled = variant !== 'vermogen';
+        if(variant==='vermogen')tile.onclick=()=>{if(device.connection!=='connected'){overlays.toast('Verbind eerst je trainer.',4000);return;}router.push(vaultPower,undefined);};
         const icon = el('span', 'gtb-game-icon');
         const image = el('img', 'gtb-game-artwork'); image.src = wantedArtwork(`kluis-${variant}`) ?? ''; image.alt = '';
         icon.append(image);
         const copy = el('span', 'gtb-game-copy');
-        copy.dataset.subtitle = variant === 'combinatie' ? 'LATER · CONCEPT' : 'BINNENKORT';
+        copy.dataset.subtitle = variant === 'vermogen' ? 'SPEEL SOLO' : variant === 'combinatie' ? 'LATER · CONCEPT' : 'BINNENKORT';
         copy.append(el('strong', undefined, variant.toUpperCase()));
         tile.append(icon, copy, el('span', 'gtb-arrow')); kluisGrid.append(tile);
       }
@@ -1473,7 +1475,7 @@ export function createApp(opts: AppOptions): App {
       if (shuttingDown) return;
       shuttingDown = true;
       pendingSummary = null;
-      vaultDemo.dispose();
+      vaultDemo.dispose();vaultPower.dispose();
       clearCelebrations();
       countdownEl?.remove(); countdownEl = null;
       if (timer !== null) clearInterval(timer);
