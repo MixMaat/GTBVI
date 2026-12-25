@@ -27,7 +27,7 @@ export function vaultPreviewScreen(back: () => void): Screen<void> & { dispose()
     const power = range('Vermogen (W)',500,185);
     const opening = range('Deur',100,0), cadence = range('Cadans (rpm)',130,85), alarm = range('Alarmen',3,0), loot = range('Buit (demo)',100,0);
     const choice = make('div'); choice.className='vault-preview-choices';
-    const bands=['50–70','70–80','86–94','102–108']; const openTimes=[15,20,25,30];
+    const bands=['50–70','70–80','86–94','102–108'] as const; const openTimes=[15,20,25,30];
     const choices = vaultDifficulties.map((name,i)=>{ const b=make('button'); b.append(make('strong',name),make('span',`${bands[i]}% FTP · ${vaultSeconds[i]} s`),make('span',`Openen: ${openTimes[i]} s`),make('span',`Cadans: ${i<2?3:5} × ${5+i} s (later)`)); b.onclick=()=>m.select(i as VaultDifficulty); choice.append(b); return b; });
     const same=make('button'); same.onclick=()=>m.select(m.difficulty); choice.append(same);
     const stage=make('div'); stage.className='vault-stage'; stage.append(canvas,choice);
@@ -55,7 +55,7 @@ export function vaultPreviewScreen(back: () => void): Screen<void> & { dispose()
       same.textContent=`Zelfde niveau: ${vaultDifficulties[m.difficulty]} (standaard) · gekozen: ${vaultDifficulties[m.next]}`;
       indicators.forEach((e,i)=>e.classList.toggle('active',i<m.alarms));
       const watts=bands[m.difficulty].split('–').map(v=>Math.round(Number(v)*2.5)).join('–');
-      [ `${Math.ceil(m.remaining)} s`, `${watts} W`, `${power.value} W`, `${cadence.value} rpm`, `$${m.money}` ].forEach((v,i)=>cells[i].textContent=v);
+      [ `${Math.ceil(m.remaining)} s`, `${watts} W`, `${power.value} W`, `${cadence.value} rpm`, `$${m.money}` ].forEach((v,i)=>{ const cell=cells[i]; if(cell) cell.textContent=v; });
       opening.disabled=alarm.disabled=loot.disabled=close.disabled=lootTest.disabled=m.phase!=='vault'; skip.disabled=stop.disabled=m.phase==='finished';
       phase=advanceCycle(phase,Number(cadence.value),dt);
       if(g){
