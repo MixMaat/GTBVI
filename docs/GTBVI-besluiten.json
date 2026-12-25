@@ -1,0 +1,161 @@
+{
+  "version": 2,
+  "decisions": [
+    {
+      "id": "V01",
+      "title": "Onafhankelijke politiesnelheid",
+      "status": "Akkoord met aanpassingen",
+      "note": "Politie versnelt met sterren, onafhankelijk van voorsprong."
+    },
+    {
+      "id": "V02",
+      "title": "Vermogen en cadans",
+      "status": "Akkoord",
+      "note": ""
+    },
+    {
+      "id": "V03",
+      "title": "Voorsprong",
+      "status": "Akkoord",
+      "note": "Geen maximale voorsprong en geen snelheidscorrectie op basis van afstand."
+    },
+    {
+      "id": "V04",
+      "title": "Spanningsboog per duur",
+      "status": "Akkoord met aanpassingen",
+      "note": "Geen sterverlies. Vaste duur: ESCAPED bij voltooiing, BUSTED bij eerder inhalen. Survival: uitsluitend BUSTED."
+    },
+    {
+      "id": "V05",
+      "title": "Energie en cadans",
+      "status": "Akkoord met aanpassingen",
+      "note": "Eenvoudige energieopbouw op basis van vermogen ten opzichte van FTP, zonder cadansbonus."
+    },
+    {
+      "id": "V06",
+      "title": "Power-ups",
+      "status": "Akkoord",
+      "note": ""
+    },
+    {
+      "id": "V07",
+      "title": "Actieve uitdagingen",
+      "status": "Uitstellen",
+      "note": ""
+    },
+    {
+      "id": "V08",
+      "title": "Combo",
+      "status": "Uitstellen",
+      "note": ""
+    },
+    {
+      "id": "V09",
+      "title": "ERG aanpassen",
+      "status": "Akkoord",
+      "note": ""
+    },
+    {
+      "id": "S01",
+      "title": "Rivalen individualiseren",
+      "status": "Akkoord",
+      "note": ""
+    },
+    {
+      "id": "S02",
+      "title": "Moeilijkheid testen",
+      "status": "Uitstellen",
+      "note": ""
+    },
+    {
+      "id": "F01",
+      "title": "Grafische achtervolging",
+      "status": "Akkoord",
+      "note": ""
+    },
+    {
+      "id": "F02",
+      "title": "Warming-up en cooling-down",
+      "status": "Akkoord met aanpassingen",
+      "note": "Geen limiet"
+    },
+    {
+      "id": "F03",
+      "title": "Sterren op basis van vorige FTP",
+      "status": "Akkoord",
+      "note": ""
+    },
+    {
+      "id": "F04",
+      "title": "Busted en stopcriteria",
+      "status": "Akkoord",
+      "note": ""
+    },
+    {
+      "id": "F05",
+      "title": "HUD en resultaat",
+      "status": "Akkoord",
+      "note": ""
+    },
+    {
+      "id": "R01",
+      "title": "Optionele routemissies",
+      "status": "Uitstellen",
+      "note": "Missies uitgesteld."
+    },
+    {
+      "id": "R02",
+      "title": "Free Ride als stadsverkenning",
+      "status": "Uitstellen",
+      "note": ""
+    },
+    {
+      "id": "M01",
+      "title": "Online Sprint 8 afronden",
+      "status": "Uitstellen",
+      "note": ""
+    },
+    {
+      "id": "G01",
+      "title": "Gedeelde grafische achtervolging",
+      "status": "Akkoord",
+      "note": ""
+    },
+    {
+      "id": "G02",
+      "title": "Snelheidsmodellen harmoniseren",
+      "status": "Akkoord",
+      "note": ""
+    },
+    {
+      "id": "G03",
+      "title": "Carrière en reputatie",
+      "status": "Uitstellen",
+      "note": ""
+    },
+    {
+      "id": "G04",
+      "title": "Praktijktesten",
+      "status": "Uitstellen",
+      "note": ""
+    },
+    {
+      "id": "K01",
+      "title": "Open de Kluis - Kracht",
+      "status": "Akkoord",
+      "note": "Eerst afzonderlijk ontwikkelen."
+    },
+    {
+      "id": "K02",
+      "title": "Open de Kluis - Combinatie",
+      "status": "Akkoord",
+      "note": "Eerst afzonderlijk ontwikkelen."
+    },
+    {
+      "id": "V10",
+      "title": "ESCAPED-afsluiting",
+      "status": "Akkoord",
+      "note": "Feest; politie geeft op en verdwijnt langzaam rechts uit beeld; sirenes, gloed en sterren verdwijnen."
+    }
+  ]
+}
