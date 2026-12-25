@@ -1,0 +1,508 @@
+{
+  "schemaVersion": 1,
+  "layout": {
+    "designCanvas": {
+      "width": 960,
+      "height": 800
+    },
+    "frame": {
+      "x": 0,
+      "y": 0
+    },
+    "opening": {
+      "radius": 267,
+      "centerY": 406,
+      "x": 0,
+      "y": 0,
+      "centerX": 441
+    },
+    "door": {
+      "radius": 326,
+      "frameCount": 17,
+      "centerY": 406,
+      "thickness": 46,
+      "canvasHeight": 800,
+      "pivotY": 406,
+      "stepDegrees": 5.625,
+      "canvasWidth": 960,
+      "sheet": {
+        "unusedCells": 3,
+        "rows": 5,
+        "columns": 4,
+        "width": 3840,
+        "height": 4000
+      },
+      "centerX": 441,
+      "pivotX": 853
+    },
+    "lockWheel": {
+      "centerX": 145,
+      "centerY": 145,
+      "projectedWidth": "290*cos(angle)",
+      "projectedCenterX": "853+(441-853)*cos(angle)",
+      "centerYOnDoor": 406,
+      "size": 290
+    },
+    "scene": {
+      "vaultY": 120,
+      "vaultScale": 0.805,
+      "referenceHeight": 936,
+      "vaultX": 649,
+      "referenceWidth": 1664,
+      "outputWidth": 1920,
+      "outputHeight": 1080,
+      "scaleFromConcept": 1.1538461538461537
+    },
+    "interior": {
+      "width": 544,
+      "x": 169,
+      "height": 544,
+      "layerOrder": [
+        "interior",
+        "frame",
+        "opening",
+        "door",
+        "lockWheel"
+      ],
+      "y": 134
+    },
+    "trainer": {
+      "referenceSprite": {
+        "sourcePixelVerification": false,
+        "estimatedWheelCenters": [
+          {
+            "y": 952,
+            "x": 274
+          },
+          {
+            "y": 952,
+            "x": 976
+          }
+        ],
+        "height": 1254,
+        "file": "cyclist-player.png",
+        "estimatedWheelRadius": 250,
+        "width": 1254
+      },
+      "base": {
+        "width": 1040,
+        "x": 115,
+        "height": 137,
+        "y": 1175
+      },
+      "rollers": {
+        "centerPositions": [
+          {
+            "y": 1232,
+            "x": 182
+          },
+          {
+            "y": 1232,
+            "x": 366
+          },
+          {
+            "y": 1232,
+            "x": 1068
+          }
+        ],
+        "positionsRelativeToBase": [
+          {
+            "y": 57,
+            "x": 67
+          },
+          {
+            "y": 57,
+            "x": 251
+          },
+          {
+            "y": 57,
+            "x": 953
+          }
+        ],
+        "pivotX": 52,
+        "radius": 45,
+        "pivotY": 52,
+        "height": 104,
+        "width": 104
+      }
+    },
+    "cadencePanels": {
+      "03": {
+        "width": 560,
+        "windowCenterY": 126,
+        "height": 254,
+        "approximateWindowCenters": [
+          132,
+          280,
+          428
+        ]
+      },
+      "05": {
+        "width": 856,
+        "windowCenterY": 126,
+        "height": 254,
+        "approximateWindowCenters": [
+          132,
+          280,
+          428,
+          576,
+          724
+        ]
+      }
+    },
+    "selection": {
+      "width": 1920,
+      "height": 1080,
+      "doors": [
+        {
+          "file": "vault-selection-door-01.png",
+          "width": 443,
+          "x": 59,
+          "height": 458,
+          "y": 394
+        },
+        {
+          "file": "vault-selection-door-02.png",
+          "width": 562,
+          "x": 567,
+          "height": 533,
+          "y": 319
+        },
+        {
+          "file": "vault-selection-door-03.png",
+          "width": 692,
+          "x": 1182,
+          "height": 623,
+          "y": 229
+        }
+      ]
+    }
+  },
+  "assets": {
+    "door-frames/vault-door-00.webp": {
+      "width": 960,
+      "height": 800,
+      "alpha": true,
+      "source": "vault-door-frames/vault-door-00.png"
+    },
+    "door-frames/vault-door-01.webp": {
+      "width": 960,
+      "height": 800,
+      "alpha": true,
+      "source": "vault-door-frames/vault-door-01.png"
+    },
+    "door-frames/vault-door-02.webp": {
+      "width": 960,
+      "height": 800,
+      "alpha": true,
+      "source": "vault-door-frames/vault-door-02.png"
+    },
+    "door-frames/vault-door-03.webp": {
+      "width": 960,
+      "height": 800,
+      "alpha": true,
+      "source": "vault-door-frames/vault-door-03.png"
+    },
+    "door-frames/vault-door-04.webp": {
+      "width": 960,
+      "height": 800,
+      "alpha": true,
+      "source": "vault-door-frames/vault-door-04.png"
+    },
+    "door-frames/vault-door-05.webp": {
+      "width": 960,
+      "height": 800,
+      "alpha": true,
+      "source": "vault-door-frames/vault-door-05.png"
+    },
+    "door-frames/vault-door-06.webp": {
+      "width": 960,
+      "height": 800,
+      "alpha": true,
+      "source": "vault-door-frames/vault-door-06.png"
+    },
+    "door-frames/vault-door-07.webp": {
+      "width": 960,
+      "height": 800,
+      "alpha": true,
+      "source": "vault-door-frames/vault-door-07.png"
+    },
+    "door-frames/vault-door-08.webp": {
+      "width": 960,
+      "height": 800,
+      "alpha": true,
+      "source": "vault-door-frames/vault-door-08.png"
+    },
+    "door-frames/vault-door-09.webp": {
+      "width": 960,
+      "height": 800,
+      "alpha": true,
+      "source": "vault-door-frames/vault-door-09.png"
+    },
+    "door-frames/vault-door-10.webp": {
+      "width": 960,
+      "height": 800,
+      "alpha": true,
+      "source": "vault-door-frames/vault-door-10.png"
+    },
+    "door-frames/vault-door-11.webp": {
+      "width": 960,
+      "height": 800,
+      "alpha": true,
+      "source": "vault-door-frames/vault-door-11.png"
+    },
+    "door-frames/vault-door-12.webp": {
+      "width": 960,
+      "height": 800,
+      "alpha": true,
+      "source": "vault-door-frames/vault-door-12.png"
+    },
+    "door-frames/vault-door-13.webp": {
+      "width": 960,
+      "height": 800,
+      "alpha": true,
+      "source": "vault-door-frames/vault-door-13.png"
+    },
+    "door-frames/vault-door-14.webp": {
+      "width": 960,
+      "height": 800,
+      "alpha": true,
+      "source": "vault-door-frames/vault-door-14.png"
+    },
+    "door-frames/vault-door-15.webp": {
+      "width": 960,
+      "height": 800,
+      "alpha": true,
+      "source": "vault-door-frames/vault-door-15.png"
+    },
+    "door-frames/vault-door-16.webp": {
+      "width": 960,
+      "height": 800,
+      "alpha": true,
+      "source": "vault-door-frames/vault-door-16.png"
+    },
+    "vault-alarm-blue.webp": {
+      "width": 420,
+      "height": 650,
+      "alpha": true,
+      "source": "vault-alarm-blue.png"
+    },
+    "vault-alarm-red.webp": {
+      "width": 420,
+      "height": 650,
+      "alpha": true,
+      "source": "vault-alarm-red.png"
+    },
+    "vault-bike-trainer-base.webp": {
+      "width": 1040,
+      "height": 137,
+      "alpha": true,
+      "source": "vault-bike-trainer-base.png"
+    },
+    "vault-bike-trainer-roller-01.webp": {
+      "width": 104,
+      "height": 104,
+      "alpha": true,
+      "source": "vault-bike-trainer-roller-01.png"
+    },
+    "vault-bike-trainer.webp": {
+      "width": 1040,
+      "height": 137,
+      "alpha": true,
+      "source": "vault-bike-trainer.png"
+    },
+    "vault-combination-panel-03.webp": {
+      "width": 560,
+      "height": 254,
+      "alpha": true,
+      "source": "vault-combination-panel-03.png"
+    },
+    "vault-combination-panel-05.webp": {
+      "width": 856,
+      "height": 254,
+      "alpha": true,
+      "source": "vault-combination-panel-05.png"
+    },
+    "vault-corridor.webp": {
+      "width": 1920,
+      "height": 1080,
+      "alpha": false,
+      "source": "vault-corridor.png"
+    },
+    "vault-frame.webp": {
+      "width": 960,
+      "height": 800,
+      "alpha": true,
+      "source": "vault-frame.png"
+    },
+    "vault-gold-bar.webp": {
+      "width": 535,
+      "height": 229,
+      "alpha": true,
+      "source": "vault-gold-bar.png"
+    },
+    "vault-interior-empty.webp": {
+      "width": 544,
+      "height": 544,
+      "alpha": true,
+      "source": "vault-interior-empty.png"
+    },
+    "vault-interior-full.webp": {
+      "width": 544,
+      "height": 544,
+      "alpha": true,
+      "source": "vault-interior-full.png"
+    },
+    "vault-lock-wheel.webp": {
+      "width": 290,
+      "height": 290,
+      "alpha": true,
+      "source": "vault-lock-wheel.png"
+    },
+    "vault-money-bag.webp": {
+      "width": 481,
+      "height": 465,
+      "alpha": true,
+      "source": "vault-money-bag.png"
+    },
+    "vault-money-bundle.webp": {
+      "width": 522,
+      "height": 212,
+      "alpha": true,
+      "source": "vault-money-bundle.png"
+    },
+    "vault-money-stack.webp": {
+      "width": 389,
+      "height": 413,
+      "alpha": true,
+      "source": "vault-money-stack.png"
+    },
+    "vault-opening.webp": {
+      "width": 960,
+      "height": 800,
+      "alpha": true,
+      "source": "vault-opening.png"
+    },
+    "vault-room-01.webp": {
+      "width": 1920,
+      "height": 1080,
+      "alpha": false,
+      "source": "vault-room-01.png"
+    },
+    "vault-room-02.webp": {
+      "width": 1920,
+      "height": 1080,
+      "alpha": false,
+      "source": "vault-room-02.png"
+    },
+    "vault-room-03.webp": {
+      "width": 1920,
+      "height": 1080,
+      "alpha": false,
+      "source": "vault-room-03.png"
+    },
+    "vault-selection-background.webp": {
+      "width": 1920,
+      "height": 1080,
+      "alpha": false,
+      "source": "vault-selection-background.png"
+    },
+    "vault-selection-door-01.webp": {
+      "width": 443,
+      "height": 458,
+      "alpha": true,
+      "source": "vault-selection-door-01.png"
+    },
+    "vault-selection-door-02.webp": {
+      "width": 562,
+      "height": 533,
+      "alpha": true,
+      "source": "vault-selection-door-02.png"
+    },
+    "vault-selection-door-03.webp": {
+      "width": 692,
+      "height": 623,
+      "alpha": true,
+      "source": "vault-selection-door-03.png"
+    },
+    "vault-selection-room.webp": {
+      "width": 1920,
+      "height": 1080,
+      "alpha": false,
+      "source": "vault-selection-room.png"
+    }
+  },
+  "sourceAliases": {
+    "vault-door-frames/vault-door-00.png": "door-frames/vault-door-00.webp",
+    "vault-door-frames/vault-door-01.png": "door-frames/vault-door-01.webp",
+    "vault-door-frames/vault-door-02.png": "door-frames/vault-door-02.webp",
+    "vault-door-frames/vault-door-03.png": "door-frames/vault-door-03.webp",
+    "vault-door-frames/vault-door-04.png": "door-frames/vault-door-04.webp",
+    "vault-door-frames/vault-door-05.png": "door-frames/vault-door-05.webp",
+    "vault-door-frames/vault-door-06.png": "door-frames/vault-door-06.webp",
+    "vault-door-frames/vault-door-07.png": "door-frames/vault-door-07.webp",
+    "vault-door-frames/vault-door-08.png": "door-frames/vault-door-08.webp",
+    "vault-door-frames/vault-door-09.png": "door-frames/vault-door-09.webp",
+    "vault-door-frames/vault-door-10.png": "door-frames/vault-door-10.webp",
+    "vault-door-frames/vault-door-11.png": "door-frames/vault-door-11.webp",
+    "vault-door-frames/vault-door-12.png": "door-frames/vault-door-12.webp",
+    "vault-door-frames/vault-door-13.png": "door-frames/vault-door-13.webp",
+    "vault-door-frames/vault-door-14.png": "door-frames/vault-door-14.webp",
+    "vault-door-frames/vault-door-15.png": "door-frames/vault-door-15.webp",
+    "vault-door-frames/vault-door-16.png": "door-frames/vault-door-16.webp",
+    "vault-alarm-blue.png": "vault-alarm-blue.webp",
+    "vault-alarm-red.png": "vault-alarm-red.webp",
+    "vault-bike-trainer-base.png": "vault-bike-trainer-base.webp",
+    "vault-bike-trainer-roller-01.png": "vault-bike-trainer-roller-01.webp",
+    "vault-bike-trainer-roller-02.png": "vault-bike-trainer-roller-01.webp",
+    "vault-bike-trainer-roller-03.png": "vault-bike-trainer-roller-01.webp",
+    "vault-bike-trainer.png": "vault-bike-trainer.webp",
+    "vault-combination-panel-03.png": "vault-combination-panel-03.webp",
+    "vault-combination-panel-05.png": "vault-combination-panel-05.webp",
+    "vault-combination-panel.png": "vault-combination-panel-05.webp",
+    "vault-corridor.png": "vault-corridor.webp",
+    "vault-door-25.png": "door-frames/vault-door-04.webp",
+    "vault-door-50.png": "door-frames/vault-door-08.webp",
+    "vault-door-75.png": "door-frames/vault-door-12.webp",
+    "vault-door-closed.png": "door-frames/vault-door-00.webp",
+    "vault-door-open.png": "door-frames/vault-door-16.webp",
+    "vault-frame.png": "vault-frame.webp",
+    "vault-gold-bar.png": "vault-gold-bar.webp",
+    "vault-interior-empty.png": "vault-interior-empty.webp",
+    "vault-interior-full.png": "vault-interior-full.webp",
+    "vault-interior.png": "vault-interior-full.webp",
+    "vault-lock-wheel.png": "vault-lock-wheel.webp",
+    "vault-money-bag.png": "vault-money-bag.webp",
+    "vault-money-bundle.png": "vault-money-bundle.webp",
+    "vault-money-stack.png": "vault-money-stack.webp",
+    "vault-opening.png": "vault-opening.webp",
+    "vault-room-01.png": "vault-room-01.webp",
+    "vault-room-02.png": "vault-room-02.webp",
+    "vault-room-03.png": "vault-room-03.webp",
+    "vault-selection-background.png": "vault-selection-background.webp",
+    "vault-selection-door-01.png": "vault-selection-door-01.webp",
+    "vault-selection-door-02.png": "vault-selection-door-02.webp",
+    "vault-selection-door-03.png": "vault-selection-door-03.webp",
+    "vault-selection-room.png": "vault-selection-room.webp"
+  },
+  "doorFrames": [
+    "door-frames/vault-door-00.webp",
+    "door-frames/vault-door-01.webp",
+    "door-frames/vault-door-02.webp",
+    "door-frames/vault-door-03.webp",
+    "door-frames/vault-door-04.webp",
+    "door-frames/vault-door-05.webp",
+    "door-frames/vault-door-06.webp",
+    "door-frames/vault-door-07.webp",
+    "door-frames/vault-door-08.webp",
+    "door-frames/vault-door-09.webp",
+    "door-frames/vault-door-10.webp",
+    "door-frames/vault-door-11.webp",
+    "door-frames/vault-door-12.webp",
+    "door-frames/vault-door-13.webp",
+    "door-frames/vault-door-14.webp",
+    "door-frames/vault-door-15.webp",
+    "door-frames/vault-door-16.webp"
+  ],
+  "trainerCalibration": "pending: reference sprite dimensions and wheel centers are estimates, not verified against game sprite"
+}
