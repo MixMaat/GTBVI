@@ -1,12 +1,12 @@
 import type { Screen } from '../core/router';
-import { VaultPreviewModel, doorFrame, vaultDifficulties, vaultSeconds, type VaultDifficulty } from '../games/vault/preview-model';
+import { VaultPreviewModel, doorFrame, vaultDifficulties, vaultSeconds, vaultScales, type VaultDifficulty } from '../games/vault/preview-model';
 import { advanceCycle } from './animation-clock';
 import './vault-preview.css';
 const riderUrl = new URL('../assets/sprites/cyclist-player-pedals.webp', import.meta.url).href;
 const root = `${import.meta.env.BASE_URL}assets/vault/`;
 const door = (n: number) => `door-frames/vault-door-${String(n).padStart(2, '0')}.webp`;
 const room = (n: number) => `vault-room-0${n}.webp`;
-const files = [...Array.from({length:17}, (_,i)=>door(i)), ...[1,2,3].map(room), ...['frame','opening','interior-full','interior-empty','lock-wheel','bike-trainer-base','bike-trainer-roller-01','alarm-red','alarm-blue','money-bundle','gold-bar','money-bag','corridor','selection-room'].map(n=>`vault-${n}.webp`)];
+const files = [...Array.from({length:17}, (_,i)=>door(i)), ...[1,2,3].map(room), ...['frame','opening','interior-full','interior-empty','lock-wheel','bike-trainer-base','bike-trainer-roller-01','money-bundle','gold-bar','money-bag','corridor','selection-room'].map(n=>`vault-${n}.webp`)];
 export function vaultPreviewScreen(back: () => void): Screen<void> & { dispose(): void } {
   let dispose = () => {};
   return { id: 'vault-preview', mount() {
@@ -17,7 +17,7 @@ export function vaultPreviewScreen(back: () => void): Screen<void> & { dispose()
     const info = make('p','Demo · FTP 250 W · geen trainer of ritopslag.');
     const hud = make('div'); hud.className = 'vault-preview-hud';
     const lamps = make('div'); lamps.className='vault-lamps';
-    const indicators = [1,2,3].map(n=>{const e=make('span',`ALARM ${n}`); lamps.append(e); return e;});
+    const indicators = [1,2,3].map(n=>{const e=make('span'); const icon=make('img'); icon.src=root+'vault-alarm-red.webp'; icon.alt=''; e.append(icon,make('small',`ALARM ${n}`)); e.setAttribute('role','img'); e.setAttribute('aria-label',`Alarm ${n}: uit`); lamps.append(e); return e;});
     const stats = make('div'); stats.className='vault-stats';
     const cells = ['TIJD','DOEL','ACTUEEL','CADANS','BUIT'].map(t=>{const e=make('div'); e.append(make('small',t),make('strong')); stats.append(e); return e.lastElementChild!;});
     const canvas = make('canvas'); canvas.width = 1920; canvas.height = 1080; canvas.setAttribute('aria-label','Grafische kluisdemonstratie');
@@ -28,7 +28,7 @@ export function vaultPreviewScreen(back: () => void): Screen<void> & { dispose()
     const opening = range('Deur',100,0), cadence = range('Cadans (rpm)',130,85), alarm = range('Alarmen',3,0), loot = range('Buit (demo)',100,0);
     const choice = make('div'); choice.className='vault-preview-choices';
     const bands=['50–70','70–80','86–94','102–108'] as const; const openTimes=[15,20,25,30];
-    const choices = vaultDifficulties.map((name,i)=>{ const b=make('button'); b.append(make('strong',name),make('span',`${bands[i]}% FTP · ${vaultSeconds[i]} s`),make('span',`Openen: ${openTimes[i]} s`),make('span',`Cadans: ${i<2?3:5} × ${5+i} s (later)`)); b.onclick=()=>m.select(i as VaultDifficulty); choice.append(b); return b; });
+    const choices = vaultDifficulties.map((name,i)=>{ const b=make('button'); const thumbnail=make('div'); thumbnail.className='vault-choice-thumbnail'; const picture=make('img'); picture.src=root+`vault-selection-door-0${i===0?1:i===1?2:3}.webp`; picture.alt=''; picture.style.height=`${vaultScales[i as VaultDifficulty]*100}%`; thumbnail.append(picture); b.append(thumbnail,make('strong',name),make('span',`${bands[i]}% FTP · ${vaultSeconds[i]} s`),make('span',`Openen: ${openTimes[i]} s`),make('span',`Cadans: ${i<2?3:5} × ${5+i} s (later)`)); b.onclick=()=>m.select(i as VaultDifficulty); choice.append(b); return b; });
     const same=make('button'); same.onclick=()=>m.select(m.difficulty); choice.append(same);
     const stage=make('div'); stage.className='vault-stage'; stage.append(canvas,choice);
     let lootStart=-Infinity; const lootTest=button('Test buit',()=>{lootStart=performance.now();m.money+=100;loot.value=String(Math.min(100,Number(loot.value)+20));});
@@ -53,7 +53,7 @@ export function vaultPreviewScreen(back: () => void): Screen<void> & { dispose()
       const selecting=m.phase==='recovery'; choice.hidden=!selecting;
       choices.forEach((b,i)=>{b.hidden=i===m.difficulty; b.setAttribute('aria-pressed',String(i===m.next));});
       same.textContent=`Zelfde niveau: ${vaultDifficulties[m.difficulty]} (standaard) · gekozen: ${vaultDifficulties[m.next]}`;
-      indicators.forEach((e,i)=>e.classList.toggle('active',i<m.alarms));
+      indicators.forEach((e,i)=>{const active=i<m.alarms; e.classList.toggle('active',active); e.setAttribute('aria-label',`Alarm ${i+1}: ${active?'aan':'uit'}`);});
       const watts=bands[m.difficulty].split('–').map(v=>Math.round(Number(v)*2.5)).join('–');
       [ `${Math.ceil(m.remaining)} s`, `${watts} W`, `${power.value} W`, `${cadence.value} rpm`, `$${m.money}` ].forEach((v,i)=>{ const cell=cells[i]; if(cell) cell.textContent=v; });
       opening.disabled=alarm.disabled=loot.disabled=close.disabled=lootTest.disabled=m.phase!=='vault'; skip.disabled=stop.disabled=m.phase==='finished';
@@ -61,10 +61,13 @@ export function vaultPreviewScreen(back: () => void): Screen<void> & { dispose()
       if(g){
         const img=(f:string,x:number,y:number,w:number,h:number)=>{const im=images.get(f);if(im?.complete&&im.naturalWidth)g.drawImage(im,x,y,w,h);};
         g.fillStyle='#101529';g.fillRect(0,0,1920,1080);
-        img(room(m.difficulty%3+1),0,0,1920,1080);
+        const displayedDifficulty=m.phase==='transition'?m.next:m.difficulty;
+        img(room(displayedDifficulty%3+1),0,0,1920,1080);
         if(m.phase!=='recovery') {
           g.save(); g.translate(m.phase==='exit'?1920*(1-m.remaining):m.phase==='transition'?1920*m.remaining:0,0);
-          g.save();g.translate(749,138);g.scale(.929,.929);
+          const vaultScale=.929*vaultScales[displayedDifficulty];
+          // Keep the bottom and horizontal centre fixed as the vault changes size.
+          g.save();g.translate(749+( .929-vaultScale)*480,138+(.929-vaultScale)*800);g.scale(vaultScale,vaultScale);
           img(Number(loot.value)>80?'vault-interior-empty.webp':'vault-interior-full.webp',169,134,544,544);
           img('vault-frame.webp',0,0,960,800);img('vault-opening.webp',0,0,960,800);
           const f=doorFrame(m.opening);img(door(f),0,0,960,800);
@@ -77,8 +80,7 @@ export function vaultPreviewScreen(back: () => void): Screen<void> & { dispose()
           img('vault-bike-trainer-base.webp',bx,by,1040*k,137*k);
           for(const pos of [67,251,953]){g.save();g.translate(bx+pos*k,by+57*k);g.rotate(-phase*Math.PI*2);img('vault-bike-trainer-roller-01.webp',-52*k,-52*k,104*k,104*k);g.restore();}
           const rider=images.get('rider'), frame=Math.floor(phase*8);if(rider?.complete&&rider.naturalWidth)g.drawImage(rider,frame%4*384,Math.floor(frame/4)*384,384,384,rx,ry,384*scale,384*scale);
-          if(m.alarms>0&&m.phase==='vault'){g.globalAlpha=.35+.35*Math.abs(Math.sin(now/180));img('vault-alarm-red.webp',0,0,420,650);img('vault-alarm-blue.webp',1500,0,420,650);g.globalAlpha=1;}
-          if(m.phase==='vault'&&now-lootStart<1200){for(let i=0;i<5;i++){const t=Math.max(0,Math.min(1,(now-lootStart-i*90)/800));if(t>0&&t<1)img('vault-money-bundle.webp',1160+650*t,550-500*t,150*(1-.5*t),61*(1-.5*t));}}
+          if(m.phase==='vault'&&now-lootStart<1200){for(let i=0;i<5;i++){const t=Math.max(0,Math.min(1,(now-lootStart-i*90)/800));if(t>0&&t<1){const vs=.929*vaultScales[displayedDifficulty];const x=749+(.929-vs)*480+441*vs;const y=138+(.929-vs)*800+444*vs;img('vault-money-bundle.webp',x+(1810-x)*t,y+(50-y)*t,150*(1-.5*t),61*(1-.5*t));}}}
         if(m.phase==='intro'||m.phase==='finished'){g.fillStyle='#101529bb';g.fillRect(0,0,1920,1080);g.fillStyle='#fff';g.font='bold 80px sans-serif';g.textAlign='center';g.fillText(labels[m.phase],960,540);}
       }
       handle=requestAnimationFrame(draw);

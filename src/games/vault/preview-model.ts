@@ -1,6 +1,7 @@
 // Visual prototype only: no trainer commands, scores or persisted rides.
 export const vaultDifficulties = ['Makkelijk', 'Normaal', 'Moeilijk', 'Extreem'] as const;
 export type VaultDifficulty = 0 | 1 | 2 | 3;
+export const vaultScales = [0.7, 0.8, 0.9, 1] as const;
 export const vaultSeconds = [60, 75, 90, 120] as const;
 export type VaultPhase = 'intro' | 'warmup' | 'vault' | 'closing' | 'exit' | 'recovery' | 'transition' | 'finished';
 export const doorFrame = (opening: number): number => Math.round(Math.max(0, Math.min(100, Number.isFinite(opening) ? opening : 0)) * 16 / 100);
