@@ -1,5 +1,5 @@
 // FTP-test afrondingsronde: trainermelding bij starten, voltooiing met celebratie en geluid, afbreken slaat niets op.
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { createApp, type App } from '../../src/app';
 import { SimulatorAdapter } from '../../src/services/device/adapters/simulator';
 import { ManualClock } from '../../src/core/clock';
@@ -81,12 +81,25 @@ describe('voltooiing: celebratie en geluid', () => {
     const geluid = new AudioEngine({ createContext: () => ctx, rng: () => 0.5, setIntervalFn: () => 1, clearIntervalFn: () => {} });
     const { clock, sim } = await setup({ geluid });
     await naarRunning(clock, sim);
-    for (let i = 0; i < 1550; i++) { sim.emit({ power: 150, cadence: 90 }); clock.advance(1000); app!.loopTick(); }
+    // De app ververst de simulator zelf elke 500 ms. Laat ook die metingen
+    // de gekozen testinspanning leveren, in plaats van de standaard 0 W.
+    let power = 100;
+    const emit = sim.emit.bind(sim);
+    const sensorSpy = vi.spyOn(sim, 'emit').mockImplementation(() => emit({ power, cadence: 90 }));
+    const advance = (seconds: number) => {
+      for (let i = 0; i < seconds * 2; i++) { clock.advance(500); app!.loopTick(); }
+    };
+    try {
+      advance(360); // 5 min warming-up + volledige stap van 100 W
+      power = 0;
+      advance(15);  // 5 s gewenning + 10 s onvoldoende vermogen
+      advance(180); // BUSTED en volledige cooling-down
+    } finally { sensorSpy.mockRestore(); }
     await waitUntil(() => !!document.querySelector('.celebrate'));
     expect(document.querySelector('.celebrate-banner')?.textContent).toBe('FTP-TEST VOLTOOID!');
     const rides = await new Repo<RideRecord, string>(db!, 'rideHistory').all();
     expect(rides.some((r) => r.gameId === 'ftp-test')).toBe(true);
-    expect(document.body.textContent!).toContain('FTP');
+    expect(document.querySelector('.ftp-res-waarde')?.textContent).toBe('75 W');
   });
 });
 
