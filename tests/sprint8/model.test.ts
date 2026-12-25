@@ -97,7 +97,13 @@ describe('fasen en overgangen (volledige run)', () => {
     expect(s.res.length).toBe(8);
     expect(tijd).toBe(1170);
     
-    expect(s.totalen().gehaald).toBe(4);
+    // Exact geintegreerde tegenstanderprofielen: ronde 4 is een gelijkspel.
+    expect(s.res.map(r => r.winnaar)).toEqual([
+      'jij', 'jij', 'jij', 'gelijk',
+      'tegenstander', 'tegenstander', 'tegenstander', 'tegenstander',
+    ]);
+    expect(s.res[3]!.afstand).toBe(s.res[3]!.tegenAfstand);
+    expect(s.totalen().gehaald).toBe(3);
   });
 
   it('voldoende vermogen wint alle acht sprints zonder wijziging van trainingsdoelen', () => {
