@@ -87,8 +87,7 @@ export function snelheidKmh(input: FietsInput, ftp: number): number {
 }
 
 export function energiePerSeconde(power: number, ftp: number): number {
-  const r = power / Math.max(1, ftp);
-  return r < .5 ? 0 : r < .7 ? .25 : r < .9 ? .5 : r < 1.1 ? 1 : r < 1.3 ? 1.5 : 2;
+  return Math.max(0, Number.isFinite(power) ? power : 0) / Math.max(1, Number.isFinite(ftp) ? ftp : 1);
 }
 const eigen = (id: Hulpmiddel) => id === 'adrenaline' || id === 'rookbom';
 export function activeerHulpmiddel(s: VluchtenStatus, id: Hulpmiddel): boolean {

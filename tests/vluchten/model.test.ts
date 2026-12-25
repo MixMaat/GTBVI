@@ -4,7 +4,8 @@ const settings:Instellingen={ftp:200,kg:75,mode:'sim',moeilijkheid:'normaal'};
 const input={power:200,cadence:90,speedKmh:30};
 describe('Vluchten',()=>{
  it('30 seconden zonder energie',()=>{const s=nieuweStatus();for(let i=0;i<60;i++)stap(s,.5,input,settings);expect(s.fase).toBe('achtervolging');expect(s.energy).toBe(0);expect(s.policeEnergy).toBeGreaterThanOrEqual(50);});
- it('energiegrenzen',()=>{expect([80,100,140,180,220,260].map(p=>energiePerSeconde(p,200))).toEqual([0,.25,.5,1,1.5,2]);});
+ it('energie groeit lineair met vermogen ten opzichte van FTP',()=>{expect([0,100,150,200,250,300].map(p=>energiePerSeconde(p,200))).toEqual([0,.5,.75,1,1.25,1.5]); expect(energiePerSeconde(-20,200)).toBe(0); expect(energiePerSeconde(NaN,200)).toBe(0);});
+ it('energie is onafhankelijk van cadans en begrensd op 100',()=>{const a=nieuweStatus(), b=nieuweStatus(); a.fase=b.fase='achtervolging'; a.gapM=b.gapM=10000; for(let i=0;i<100;i++){stap(a,.5,input,settings);stap(b,.5,{...input,cadence:60},settings);} expect(a.energy).toBe(50); expect(b.energy).toBe(50); for(let i=0;i<120;i++)stap(a,.5,input,settings); expect(a.energy).toBe(100);});
  it('snelheid onafhankelijk van trainer',()=>{expect(snelheidKmh(input,200)).toBe(36);expect(snelheidKmh({...input,speedKmh:80},200)).toBe(36);expect(snelheidKmh({...input,cadence:30},200)).toBeCloseTo(30.6);});
  it('50 energie, aparte rollen, cooldown',()=>{const s=nieuweStatus();s.fase='achtervolging';s.energy=100;s.policeEnergy=50;expect(activeerHulpmiddel(s,'adrenaline')).toBe(true);expect(s.energy).toBe(50);expect(activeerHulpmiddel(s,'rookbom')).toBe(false);expect(activeerHulpmiddel(s,'sirene')).toBe(true);for(let i=0;i<30;i++)stap(s,.5,input,settings);expect(s.cooldown).toBe(10);expect(activeerHulpmiddel(s,'rookbom')).toBe(false);for(let i=0;i<20;i++)stap(s,.5,input,settings);expect(activeerHulpmiddel(s,'rookbom')).toBe(true);});
  it('weerstand geleidelijk en ERG onveranderd',()=>{const s=nieuweStatus();s.fase='achtervolging';s.energy=50;activeerHulpmiddel(s,'adrenaline');for(let i=0;i<6;i++)stap(s,.5,input,settings);expect(trainerInstelling(s,settings).value).toBe(-1.5);expect(trainerInstelling(s,{...settings,mode:'erg'}).value).toBe(130);s.gear=13;expect(trainerInstelling(s,settings).value).toBeCloseTo(-1.15);});
@@ -50,9 +51,15 @@ describe('Vluchten-achtervolging en politie-AI', () => {
     expect(out.events.some(e => e.kind === 'hulpmiddel' && e.hulpmiddel === 'sirene' && e.actief)).toBe(true);
   });
   it('bouwt sterren op na verloop van achtervolgingstijd', () => {
-    const s = nieuweStatus(); s.fase = 'achtervolging'; s.stars = 1; s.gapM = 70;
-    for (let i = 0; i < 160; i++) stap(s, 0.5, { power: 150, cadence: 90, speedKmh: 25 }, settings);
-    expect(s.stars).toBeGreaterThan(1);
+    for (const [moeilijkheid, interval] of [['rustig',480],['normaal',360],['uitdagend',240]] as const) {
+      const s = nieuweStatus(); s.fase = 'achtervolging'; s.stars = 1; s.gapM = 10000;
+      const cfg = {...settings, moeilijkheid};
+      for (let i = 0; i < interval * 2 - 1; i++) stap(s, .5, input, cfg);
+      expect(s.stars).toBe(1);
+      const out = stap(s, .5, input, cfg);
+      expect(s.stars).toBe(2);
+      expect(out.events).toContainEqual({kind:'ster', sterren:2});
+    }
   });
 });
 
