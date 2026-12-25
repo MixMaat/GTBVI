@@ -37,8 +37,6 @@ async function setup(opts: { ftms?: boolean; geluid?: AudioEngine } = {}) {
 
 async function naarRunning(clock: ManualClock, sim: SimulatorAdapter): Promise<void> {
   btn('MOST WANTED – FTP SURVIVAL')!.click();
-  await waitUntil(() => !!btn('ALLEEN SPELEN'));
-  btn('ALLEEN SPELEN')!.click();
   await waitUntil(() => !!btn('▶ Start') || app!.session.state === 'countdown');
   if (btn('▶ Start')) btn('▶ Start')!.click();
   await waitUntil(() => app!.session.state === 'countdown');
@@ -48,16 +46,15 @@ async function naarRunning(clock: ManualClock, sim: SimulatorAdapter): Promise<v
 }
 
 describe('v1-startscherm van de FTP-test', () => {
-  it('toont uitleg, warming-up 5:00 en een Start-knop zonder extra poster', async () => {
+  it('toont uitleg, warming-up 5:00 zonder Start-knop zonder extra poster', async () => {
     await setup();
     btn('MOST WANTED – FTP SURVIVAL')!.click();
-  await waitUntil(() => !!btn('ALLEEN SPELEN'));
-  btn('ALLEEN SPELEN')!.click();
     await waitUntil(() => !!document.querySelector('.ftp-view'));
     expect(document.querySelector('.ftp-poster')).toBeNull();
     expect(document.querySelector('.ftp-sub')?.textContent).toContain('elke minuut met 20 W');
     expect(document.querySelector('.ftp-timer')?.textContent).toBe('5:00');
-    expect(btn('▶ Start')).toBeDefined();
+    expect(btn('▶ Start')).toBeUndefined();
+    expect(btn('TEGEN ELKAAR')).toBeUndefined();
   });
 });
 
@@ -65,10 +62,6 @@ describe('trainermelding bij starten zonder trainer', () => {
   it('geeft een duidelijke melding en start niet', async () => {
     await setup({ ftms: true });
     btn('MOST WANTED – FTP SURVIVAL')!.click();
-  await waitUntil(() => !!btn('ALLEEN SPELEN'));
-  btn('ALLEEN SPELEN')!.click();
-    await waitUntil(() => !!btn('▶ Start'));
-    btn('▶ Start')!.click();
     await waitUntil(() => document.body.textContent!.includes('Verbind eerst je trainer'));
     expect(app!.session.state).not.toBe('countdown');
     expect(app!.session.state).not.toBe('running');
@@ -93,7 +86,7 @@ describe('voltooiing: celebratie en geluid', () => {
       advance(360); // 5 min warming-up + volledige stap van 100 W
       power = 0;
       advance(15);  // 5 s gewenning + 10 s onvoldoende vermogen
-      advance(180); // BUSTED en volledige cooling-down
+      advance(185); // BUSTED en volledige cooling-down
     } finally { sensorSpy.mockRestore(); }
     await waitUntil(() => !!document.querySelector('.celebrate'));
     expect(document.querySelector('.celebrate-banner')?.textContent).toBe('FTP-TEST VOLTOOID!');

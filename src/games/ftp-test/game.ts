@@ -3,7 +3,9 @@
 // Resultaat alleen bij reason === 'finished' en een geldige voltooide ramp. Geen stopcommando in dispose():
 // het stopcommando komt via safeStop() bij lease-vrijgave.
 import type { ControlLeaseHandle, GameContext, GameInstance, GameMeta, GameModule, GameResult, HudModel, RenderContext, RideSample, StopReason } from '../../types/game';
-import { FTP_FACTOR, ftpUitStap, laatsteVoltooideStap, rampDoel, wattPerKg, WARMUP_S, COOLDOWN_S, MAX_TEST_W } from './model';
+import { FTP_FACTOR, ftpUitStap, laatsteVoltooideStap, rampDoel, wattPerKg, WARMUP_S, COOLDOWN_S, MAX_TEST_W, ftpStars, BUSTED_S } from './model';
+
+import { snelheidKmh } from '../vluchten/model';
 
 interface Params { kg: number; ftp: number }
 
@@ -37,6 +39,8 @@ const ftpTestModule: GameModule = {
     let lowPower = 0, rampTime = 0, recovery = 0, completedStep = 0, distance = 0;
     let phase: 'warm' | 'ramp' | 'busted' | 'cool' = 'warm';
     let stars = 0;
+    let visualDistance = 0, visualSpeed = 0;
+    let powerWindow: { power: number; dt: number }[] = [];
     const recoveryW = () => Math.max(50, Math.min(100, Math.round(params.ftp * .5)));
     const target = () => phase === 'ramp' ? rampDoel(rampTime) : recoveryW();                     // cadansteller (s)
     let verzondenDoel = -1;
@@ -56,6 +60,7 @@ const ftpTestModule: GameModule = {
       },
       start(startAt: number) {
         startedAt = startAt;
+        powerWindow = []; visualDistance = visualSpeed = 0;
         t = 0; laag = 0; lowPower = rampTime = recovery = completedStep = distance = stars = 0; phase = 'warm'; verzondenDoel = -1; eindBereikt = false; sampleAcc = 0; samples = [];
         lease = ctx.device.requestControl('erg');
         if (!lease) {
@@ -79,13 +84,23 @@ const ftpTestModule: GameModule = {
         lastHr = frame.heartRate ?? null;
         lastSpeed = frame.speed ?? 0;
         distance += Math.max(0, lastSpeed) * dt / 3.6;
+        visualSpeed = snelheidKmh({ power: frame.power, cadence: frame.cadence, speedKmh: frame.speed }, params.ftp);
+        visualDistance += visualSpeed * dt / 3.6;
+        powerWindow.push({ power: lastPower, dt });
+        let excess = powerWindow.reduce((sum, p) => sum + p.dt, 0) - 3;
+        while (excess > 0 && powerWindow.length) {
+          const first = powerWindow[0]!;
+          if (first.dt <= excess) { excess -= first.dt; powerWindow.shift(); }
+          else { first.dt -= excess; excess = 0; }
+        }
+        const avgPower = powerWindow.reduce((sum,p)=>sum+p.power*p.dt,0) / powerWindow.reduce((sum,p)=>sum+p.dt,0);
         if (phase === 'warm' && t >= WARMUP_S) phase = 'ramp';
         else if (phase === 'ramp') {
           const old = rampTime;
           const stepTarget = rampDoel(old);
           rampTime += dt;
           const eligible = Math.max(0, rampTime - Math.max(old, Math.floor(old / 60) * 60 + 5));
-          const onvoldoendeVermogen = lastPower < .9 * stepTarget;
+          const onvoldoendeVermogen = avgPower < .9 * stepTarget;
           laag = cad < 60 && onvoldoendeVermogen ? laag + eligible : 0;
           lowPower = onvoldoendeVermogen ? lowPower + eligible : 0;
           if (laag >= 5 || lowPower >= 10) { phase = 'busted'; recovery = 0; }
@@ -94,11 +109,11 @@ const ftpTestModule: GameModule = {
             laag = lowPower = 0;
             if (rampDoel(rampTime) > MAX_TEST_W) { phase = 'busted'; recovery = 0; }
           }
-          stars = Math.max(stars, Math.min(6, Math.max(1, Math.floor(6 * stepTarget / Math.max(100, params.ftp / .75)))));
+          stars = ftpStars(rampDoel(rampTime), params.ftp);
         } else if (phase === 'busted' || phase === 'cool') {
           recovery += dt;
-          if (recovery >= 5) phase = 'cool';
-          if (recovery >= COOLDOWN_S) eindBereikt = true;
+          if (recovery >= BUSTED_S) phase = 'cool';
+          if (recovery >= BUSTED_S + COOLDOWN_S) eindBereikt = true;
         }
         const doel = target();
         if (doel !== verzondenDoel) { lease.setTargetPower(doel); verzondenDoel = doel; }
@@ -124,8 +139,9 @@ const ftpTestModule: GameModule = {
           { key: 'hr', value: lastHr, unit: 'bpm' },
           { key: 'speed', value: lastSpeed, unit: 'km/u' },
           { key: 'verstreken', value: Math.round(t) },
-          { key: 'resterend', value: Math.ceil(phase === 'warm' ? Math.max(0, WARMUP_S-t) : phase === 'ramp' ? 60-rampTime%60 : Math.max(0, COOLDOWN_S-recovery)) },
-          { key: 'phase', value: phase }, { key: '_stars', value: phase === 'ramp' ? Math.max(1,stars) : 0 },
+          { key: 'resterend', value: Math.ceil(phase === 'warm' ? Math.max(0, WARMUP_S-t) : phase === 'ramp' ? 60-rampTime%60 : phase === 'busted' ? Math.max(0, BUSTED_S-recovery) : Math.max(0, BUSTED_S+COOLDOWN_S-recovery)) },
+          { key: 'phase', value: phase }, { key: '_stars', value: phase === 'ramp' ? Math.max(ftpStars(target(), params.ftp),stars) : 0 },
+          { key: '_visualDistance', value: visualDistance }, { key: '_visualSpeed', value: visualSpeed }, { key: '_visualElapsed', value: t },
           { key: 'distance', value: distance }, { key: 'estimate', value: ftpUitStap(completedStep) },
           { key: '_chaseElapsed', value: rampTime }, { key: '_polNear', value: phase === 'ramp' ? .7 : 0 },
           { key: '_done', value: eindBereikt ? 1 : 0 },     // de shell rondt af met reason 'finished'

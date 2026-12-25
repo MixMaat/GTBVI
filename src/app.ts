@@ -258,7 +258,7 @@ export function createApp(opts: AppOptions): App {
           sub: g.meta.id === 'vluchten' ? 'ONTKOM AAN DE POLITIE' : g.meta.id === 'sprint8' ? 'KORTE, KRACHTIGE SPRINT' : g.meta.id === 'ftp-test' ? 'TEST JE VERMOGEN' : 'FIETS JE VRIJ',
           // Free Ride is niet opgenomen in de productie-allowlist (main.ts), maar blijft
           // beschikbaar voor expliciete ontwikkel-/testinstanties. Het heeft geen multiplayerkeuze.
-          action: () => void (['vluchten', 'sprint8', 'ftp-test'].includes(g.meta.id) ? router.push(gameChoiceScreen(g), undefined) : openGame(g)),
+          action: () => void (['vluchten', 'sprint8'].includes(g.meta.id) ? router.push(gameChoiceScreen(g), undefined) : openGame(g)),
         })),
         { id: 'route', title: 'ROUTE RIJDEN', sub: 'EIGEN ROUTE · RIJD JE EIGEN GPX-ROUTE', action: () => void router.push(routeChoiceScreen, undefined) },
       ];
@@ -284,16 +284,17 @@ export function createApp(opts: AppOptions): App {
       page.append(grid);
 
       page.append(el('h2', 'gtb-section-title', 'OPEN DE KLUIS · IN ONTWIKKELING'));
-      const kluisGrid = el('div', 'gtb-game-grid');
+      const kluisGrid = el('div', 'gtb-game-grid game-list');
       for (const variant of ['vermogen', 'cadans', 'combinatie']) {
-        const tile = el('div', 'gtb-game-card');
+        const tile = el('button', 'gtb-game-card');
+        tile.disabled = true;
         const icon = el('span', 'gtb-game-icon');
         const image = el('img', 'gtb-game-artwork'); image.src = wantedArtwork(`kluis-${variant}`) ?? ''; image.alt = '';
         icon.append(image);
         const copy = el('span', 'gtb-game-copy');
         copy.dataset.subtitle = variant === 'combinatie' ? 'LATER · CONCEPT' : 'BINNENKORT';
         copy.append(el('strong', undefined, variant.toUpperCase()));
-        tile.append(icon, copy); kluisGrid.append(tile);
+        tile.append(icon, copy, el('span', 'gtb-arrow')); kluisGrid.append(tile);
       }
       page.append(kluisGrid);
 
@@ -934,9 +935,13 @@ export function createApp(opts: AppOptions): App {
       return;
     }
     if (module.meta.id === 'ftp-test') {
-      // FTP-test: eerst het v1-FTP-scherm (poster, uitleg, Start); de sessie start pas bij Start
-      activeView = createFtpView({ ftp: activeProfile?.ftp ?? 200, onStart: () => void beginRide(module, {}) });
-      await router.push(gameScreen(module), undefined);
+      // FTP is uitsluitend solo: start direct via de bestaande countdown.
+      if (opts.adapter.kind === 'ftms' && device.connection !== 'connected') {
+        overlays.toast('Geen fietstrainer verbonden. Verbind eerst je trainer.', 5000);
+        return;
+      }
+      activeView = createFtpView();
+      await beginRide(module, {});
       return;
     }
     if (module.meta.settings) { await router.push(settingsScreen(module), undefined); return; }
@@ -1234,7 +1239,7 @@ export function createApp(opts: AppOptions): App {
     const frozenChase = activeGame?.meta.id === 'vluchten' && Number(session.hud()?.fields.find(f => f.key === '_bustedReady')?.value ?? 0) === 1;
     const moving = session.state === 'running' && !frozenChase;
     setPlayerCadence(moving ? Number(session.hud()?.fields.find(f => f.key === 'cadence')?.value ?? 0) : 0, session.state === 'running' || session.state === 'paused', moving);
-    setVehicleSpeed(moving ? Number(session.hud()?.fields.find(f => f.key === 'speed')?.value ?? 0) : 0, session.state === 'running' || session.state === 'paused');
+    setVehicleSpeed(moving ? Number(session.hud()?.fields.find(f => f.key === (activeGame?.meta.id === 'ftp-test' ? '_visualSpeed' : 'speed'))?.value ?? 0) : 0, session.state === 'running' || session.state === 'paused');
     renderStartCountdown();
     if (session.state === 'running' || session.state === 'paused' || (session.state === 'countdown' && activeGame?.meta.id === 'vluchten')) {
       const ctx = gameCanvas?.getContext?.('2d') ?? null;

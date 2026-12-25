@@ -74,7 +74,7 @@ async function setup(modules: GameModule[]) {
 /** Start een spel tot 'running'. */
 async function start(clock: ManualClock, sim: SimulatorAdapter, naam: string): Promise<void> {
   btn(naam)!.click();
-  if (['FTP-TEST', 'SPRINT8', 'VLUCHTEN'].includes(naam)) {
+  if (['SPRINT8', 'VLUCHTEN'].includes(naam)) {
     await waitUntil(() => !!btn('ALLEEN SPELEN'));
     btn('ALLEEN SPELEN')!.click();
   }

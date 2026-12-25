@@ -69,3 +69,10 @@ export const WARMUP_S = 300;
 export const COOLDOWN_S = 180;
 // Conservative application ceiling; actual trainer capability is not exposed by the adapter.
 export const MAX_TEST_W = 800;
+
+/** Visual only: previous FTP never changes the ramp. */
+export function ftpStars(target: number, previousFtp: number): number {
+  const ratio = target / (previousFtp > 0 ? previousFtp : 200);
+  return ratio < .6 ? 1 : ratio < .8 ? 2 : ratio < 1 ? 3 : ratio < 1.15 ? 4 : ratio < 1.3 ? 5 : 6;
+}
+export const BUSTED_S = 5;

@@ -63,7 +63,7 @@ describe('stopgedrag en resultaat', () => {
     expect(speel(180, 90).g.stop('unfinished')).toBeNull();
   });
   it('vermogensplafond bereikt: voltooid met FTP uit de laatste stap', () => {
-    const { g } = speel(300 + 36*60 + 180, 90);
+    const { g } = speel(300 + 36*60 + 185, 90);
     expect(g.hud().fields.find((f) => f.key === '_done')?.value).toBe(1);
     const r = g.stop('finished');
     expect(r).not.toBeNull();
@@ -80,7 +80,7 @@ describe('stopgedrag en resultaat', () => {
     g.start(0);
     for (let i = 0; i < 361; i++) g.update(1, frame(90));
     for (let i = 0; i < 11; i++) g.update(1, frame(40, 100));
-    for (let i = 0; i < 180; i++) g.update(1, frame(90));
+    for (let i = 0; i < 185; i++) g.update(1, frame(90));
     expect(g.hud().fields.find((f) => f.key === '_done')?.value).toBe(1);
     expect(g.stop('finished')).not.toBeNull();
   });
@@ -93,7 +93,7 @@ describe('stopgedrag en resultaat', () => {
     expect(g.stop('finished')).toBeNull();
   });
   it('W/kg en de methode staan in het resultaat', () => {
-    const { g } = speel(300 + 36*60 + 180, 90, { kg: 75, ftp: 200 });
+    const { g } = speel(300 + 36*60 + 185, 90, { kg: 75, ftp: 200 });
     const r = g.stop('finished')!;
     expect(r.metrics.find((m) => m.name === 'W/kg')).toBeDefined();
     expect(r.metrics.some((m) => m.name.includes('ERG-RAMP'))).toBe(true);
@@ -118,7 +118,7 @@ it('vermogensstop na tien seconden onder 90%, gevolgd door cooling-down', () => 
   for(let i=0;i<360;i++) g.update(1,frame(90,120));
   for(let i=0;i<15;i++) g.update(1,frame(90,0));
   expect(g.hud().fields.find(f=>f.key==='phase')?.value).toBe('busted');
-  for(let i=0;i<180;i++) g.update(1,frame(90,50));
+  for(let i=0;i<185;i++) g.update(1,frame(90,50));
   expect(g.stop('finished')?.metrics.find(m=>m.name==='FTP')?.value).toBe(75);
 });
 
@@ -133,9 +133,25 @@ it('vermogensstop na tien seconden onder 90%, gevolgd door cooling-down', () => 
   const {ctx}=ctxMetLease(); const g=ftpTestModule.create(ctx); g.prepare({ftp:200}); g.start(0);
   for(let i=0;i<365;i++) g.update(1,frame(90,120));
   for(let i=0;i<4;i++) g.update(1,frame(55,100));
-  g.update(1,frame(55,120));
+  for(let i=0;i<3;i++) g.update(1,frame(55,120));
   for(let i=0;i<4;i++) g.update(1,frame(55,100));
   expect(g.hud().fields.find(f=>f.key==='phase')?.value).toBe('ramp');
   g.update(1,frame(55,100));
   expect(g.hud().fields.find(f=>f.key==='phase')?.value).toBe('busted');
+});
+
+it('visuele afstand groeit ook zonder trainersnelheid; BUSTED duurt apart vijf seconden', () => {
+  const { g } = speel(360, 90);
+  const get = (key: string) => g.hud().fields.find(f => f.key === key)?.value;
+  expect(Number(get('_visualDistance'))).toBeGreaterThan(0);
+  expect(get('distance')).toBe(0);
+  for (let i=0;i<25 && get('phase') === 'ramp';i++) g.update(1, frame(90, 0));
+  expect(get('phase')).toBe('busted');
+  for (let i=0;i<5;i++) g.update(1, frame(90,50));
+  expect(get('phase')).toBe('cool');
+  expect(get('resterend')).toBe(180);
+  for (let i=0;i<179;i++) g.update(1, frame(90,50));
+  expect(get('_done')).toBe(0);
+  g.update(1, frame(90,50));
+  expect(get('_done')).toBe(1);
 });
