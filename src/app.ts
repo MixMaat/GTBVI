@@ -1,3 +1,4 @@
+import { vaultPreviewScreen } from './ui/vault-preview';
 import { GameCues } from './services/audio/game-cues';
 // App-shell: koppelt router, overlays, Device Manager, GameSession, opslag en scherm-wake-lock.
 // Geen spelkennis hier. Spellen krijgen alleen hun contract; alles wat het scherm betreft staat hier.
@@ -219,6 +220,7 @@ export function createApp(opts: AppOptions): App {
 
 
 
+  const vaultDemo = vaultPreviewScreen(() => void router.pop());
   const homeScreen: Screen<void> = {
     id: 'home',
     mount() {
@@ -298,6 +300,9 @@ export function createApp(opts: AppOptions): App {
         tile.append(icon, copy, el('span', 'gtb-arrow')); kluisGrid.append(tile);
       }
       page.append(kluisGrid);
+      const vaultPreview = el('button', 'gtb-small-button', 'KLUIS · GRAFISCHE TEST');
+      vaultPreview.addEventListener('click', () => router.push(vaultDemo, undefined));
+      page.append(vaultPreview);
 
       // In simulator mode exposeerbare testbediening op het startscherm; bij een echte trainer verborgen.
       if (opts.adapter.kind === 'simulator') {
@@ -1468,6 +1473,7 @@ export function createApp(opts: AppOptions): App {
       if (shuttingDown) return;
       shuttingDown = true;
       pendingSummary = null;
+      vaultDemo.dispose();
       clearCelebrations();
       countdownEl?.remove(); countdownEl = null;
       if (timer !== null) clearInterval(timer);

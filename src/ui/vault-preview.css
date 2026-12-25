@@ -1,0 +1,7 @@
+.vault-preview { max-width: 1200px; margin: auto; padding: 12px; }
+.vault-preview canvas { display:block; width:100%; height:auto; aspect-ratio:16/9; background:#101529; }
+.vault-preview-hud { font-weight:bold; font-variant-numeric:tabular-nums; }
+.vault-preview-controls,.vault-preview-choices { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.vault-preview-controls label { display:flex; flex-direction:column; flex:1 1 130px; }
+.vault-preview button { padding:8px 12px; }
+.vault-preview button[aria-pressed=true] { outline:2px solid #35e5ef; }
