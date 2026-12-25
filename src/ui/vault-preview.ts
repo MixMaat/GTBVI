@@ -14,20 +14,29 @@ export function vaultPreviewScreen(back: () => void): Screen<void> & { dispose()
     const page = document.createElement('section'); page.className = 'screen vault-preview';
     const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '') => { const e = document.createElement(tag); e.textContent = text; return e; };
     const title = make('h2','OPEN DE KLUIS · GRAFISCHE TEST');
-    const info = make('p','Alleen demonstratie: geen trainerbesturing, echte inkomsten of ritopslag.');
-    const hud = make('p'); hud.className = 'vault-preview-hud';
+    const info = make('p','Demo · FTP 250 W · geen trainer of ritopslag.');
+    const hud = make('div'); hud.className = 'vault-preview-hud';
+    const lamps = make('div'); lamps.className='vault-lamps';
+    const indicators = [1,2,3].map(n=>{const e=make('span',`ALARM ${n}`); lamps.append(e); return e;});
+    const stats = make('div'); stats.className='vault-stats';
+    const cells = ['TIJD','DOEL','ACTUEEL','CADANS','BUIT'].map(t=>{const e=make('div'); e.append(make('small',t),make('strong')); stats.append(e); return e.lastElementChild!;});
     const canvas = make('canvas'); canvas.width = 1920; canvas.height = 1080; canvas.setAttribute('aria-label','Grafische kluisdemonstratie');
     const controls = make('div'); controls.className = 'vault-preview-controls';
     const button = (text: string, fn: () => void) => { const b = make('button',text); b.type='button'; b.onclick=fn; controls.append(b); return b; };
     const range = (name: string, max: number, value: number) => { const label = make('label',name); const input = make('input'); input.type='range'; input.min='0'; input.max=String(max); input.value=String(value); label.append(input); controls.append(label); return input; };
+    const power = range('Vermogen (W)',500,185);
     const opening = range('Deur',100,0), cadence = range('Cadans (rpm)',130,85), alarm = range('Alarmen',3,0), loot = range('Buit (demo)',100,0);
     const choice = make('div'); choice.className='vault-preview-choices';
-    const choices = vaultDifficulties.map((name,i)=>{ const b=make('button',`${name} · ${vaultSeconds[i]} s`); b.onclick=()=>m.select(i as VaultDifficulty); choice.append(b); return b; });
+    const bands=['50–70','70–80','86–94','102–108']; const openTimes=[15,20,25,30];
+    const choices = vaultDifficulties.map((name,i)=>{ const b=make('button'); b.append(make('strong',name),make('span',`${bands[i]}% FTP · ${vaultSeconds[i]} s`),make('span',`Openen: ${openTimes[i]} s`),make('span',`Cadans: ${i<2?3:5} × ${5+i} s (later)`)); b.onclick=()=>m.select(i as VaultDifficulty); choice.append(b); return b; });
+    const same=make('button'); same.onclick=()=>m.select(m.difficulty); choice.append(same);
+    const stage=make('div'); stage.className='vault-stage'; stage.append(canvas,choice);
+    let lootStart=-Infinity; const lootTest=button('Test buit',()=>{lootStart=performance.now();m.money+=100;loot.value=String(Math.min(100,Number(loot.value)+20));});
     const skip = button('Fase overslaan',()=>m.advance(m.remaining));
     const close = button('Kluis sluiten',()=>m.close());
     const stop = button('Stoppen',()=>m.stop());
     button('Terug',back);
-    page.append(title,info,hud,canvas,choice,controls);
+    page.append(title,info,hud,stats,lamps,stage,controls);
     const images = new Map<string,HTMLImageElement>();
     for (const f of [...files,'rider']) { const im = new Image(); im.src=f==='rider'?riderUrl:root+f; images.set(f,im); }
     const g = canvas.getContext('2d');
@@ -38,34 +47,38 @@ export function vaultPreviewScreen(back: () => void): Screen<void> & { dispose()
       if(previousRound!==m.round){ opening.value='0'; alarm.value='0'; loot.value='0'; previousRound=m.round; }
       if(m.phase==='vault'){ m.opening=Number(opening.value); m.alarms=Number(alarm.value); }
       const missing = [...images.values()].filter(im=>im.complete&&!im.naturalWidth).length;
-      info.textContent = missing ? `Grafische test: ${missing} asset(s) konden niet worden geladen.` : 'Alleen demonstratie: geen trainerbesturing, echte inkomsten of ritopslag.';
-      const labels={intro:'GTBVI',warmup:'WARMING-UP',vault:'KLUIS KRAKEN',recovery:'COOLING-DOWN · KIES VOLGENDE KLUIS',transition:'VOLGENDE KLUIS',finished:'DEMO AFGEROND'};
+      info.textContent = missing ? `Grafische test: ${missing} asset(s) konden niet worden geladen.` : 'Demo · FTP 250 W · geen trainer of ritopslag.';
+      const labels={intro:'GTBVI',warmup:'WARMING-UP',vault:'KLUIS KRAKEN',closing:'KLUIS SLUIT',exit:'KLUIS VERTREKT',recovery:'COOLING-DOWN · KIES VOLGENDE KLUIS',transition:'VOLGENDE KLUIS',finished:'DEMO AFGEROND'};
       hud.textContent=`${labels[m.phase]} · Kluis ${m.round} · ${Math.ceil(m.remaining)} s · ${vaultDifficulties[m.difficulty]} · Alarm ${m.alarms}/3`;
-      choices.forEach((b,i)=>{b.disabled=m.phase!=='recovery'&&m.phase!=='intro'; b.setAttribute('aria-pressed',String(i===m.next));});
-      opening.disabled=alarm.disabled=loot.disabled=close.disabled=m.phase!=='vault'; skip.disabled=stop.disabled=m.phase==='finished';
+      const selecting=m.phase==='recovery'; choice.hidden=!selecting;
+      choices.forEach((b,i)=>{b.hidden=i===m.difficulty; b.setAttribute('aria-pressed',String(i===m.next));});
+      same.textContent=`Zelfde niveau: ${vaultDifficulties[m.difficulty]} (standaard) · gekozen: ${vaultDifficulties[m.next]}`;
+      indicators.forEach((e,i)=>e.classList.toggle('active',i<m.alarms));
+      const watts=bands[m.difficulty].split('–').map(v=>Math.round(Number(v)*2.5)).join('–');
+      [ `${Math.ceil(m.remaining)} s`, `${watts} W`, `${power.value} W`, `${cadence.value} rpm`, `$${m.money}` ].forEach((v,i)=>cells[i].textContent=v);
+      opening.disabled=alarm.disabled=loot.disabled=close.disabled=lootTest.disabled=m.phase!=='vault'; skip.disabled=stop.disabled=m.phase==='finished';
       phase=advanceCycle(phase,Number(cadence.value),dt);
       if(g){
         const img=(f:string,x:number,y:number,w:number,h:number)=>{const im=images.get(f);if(im?.complete&&im.naturalWidth)g.drawImage(im,x,y,w,h);};
         g.fillStyle='#101529';g.fillRect(0,0,1920,1080);
-        if(m.phase==='recovery') img('vault-selection-room.webp',0,0,1920,1080);
-        else if(m.phase==='transition') { img('vault-corridor.webp',0,0,1920,1080); const x=1920*m.remaining/3; img(room(m.next%3+1),x,0,1920,1080); }
-        else {
-          img(room(m.difficulty%3+1),0,0,1920,1080);
+        img(room(m.difficulty%3+1),0,0,1920,1080);
+        if(m.phase!=='recovery') {
+          g.save(); g.translate(m.phase==='exit'?1920*(1-m.remaining):m.phase==='transition'?1920*m.remaining:0,0);
           g.save();g.translate(749,138);g.scale(.929,.929);
           img(Number(loot.value)>80?'vault-interior-empty.webp':'vault-interior-full.webp',169,134,544,544);
           img('vault-frame.webp',0,0,960,800);img('vault-opening.webp',0,0,960,800);
           const f=doorFrame(m.opening);img(door(f),0,0,960,800);
           const c=Math.cos(f*Math.PI/32);if(c>.01)img('vault-lock-wheel.webp',853-412*c-145*c,261,290*c,290);
-          g.restore();
+          g.restore(); g.restore();
+        }
           // Wheel centres measured approximately from the actual 384px pedal cell (82,301), (302,301).
           const scale=1.48, rx=110, ry=285, rear=rx+82*scale, front=rx+302*scale, axle=ry+301*scale;
           const k=(front-rear)/702, bx=rear-159*k, by=axle+87*scale-57*k;
           img('vault-bike-trainer-base.webp',bx,by,1040*k,137*k);
           for(const pos of [67,251,953]){g.save();g.translate(bx+pos*k,by+57*k);g.rotate(-phase*Math.PI*2);img('vault-bike-trainer-roller-01.webp',-52*k,-52*k,104*k,104*k);g.restore();}
           const rider=images.get('rider'), frame=Math.floor(phase*8);if(rider?.complete&&rider.naturalWidth)g.drawImage(rider,frame%4*384,Math.floor(frame/4)*384,384,384,rx,ry,384*scale,384*scale);
-          if(m.alarms>0){g.globalAlpha=.35+.35*Math.abs(Math.sin(now/180));img('vault-alarm-red.webp',0,0,420,650);img('vault-alarm-blue.webp',1500,0,420,650);g.globalAlpha=1;}
-          for(let i=0;i<Math.ceil(Number(loot.value)/20);i++)img('vault-money-bundle.webp',1100+i*100,930-(i%2)*30,150,61);
-        }
+          if(m.alarms>0&&m.phase==='vault'){g.globalAlpha=.35+.35*Math.abs(Math.sin(now/180));img('vault-alarm-red.webp',0,0,420,650);img('vault-alarm-blue.webp',1500,0,420,650);g.globalAlpha=1;}
+          if(m.phase==='vault'&&now-lootStart<1200){for(let i=0;i<5;i++){const t=Math.max(0,Math.min(1,(now-lootStart-i*90)/800));if(t>0&&t<1)img('vault-money-bundle.webp',1160+650*t,550-500*t,150*(1-.5*t),61*(1-.5*t));}}
         if(m.phase==='intro'||m.phase==='finished'){g.fillStyle='#101529bb';g.fillRect(0,0,1920,1080);g.fillStyle='#fff';g.font='bold 80px sans-serif';g.textAlign='center';g.fillText(labels[m.phase],960,540);}
       }
       handle=requestAnimationFrame(draw);
