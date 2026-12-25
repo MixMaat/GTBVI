@@ -134,7 +134,9 @@ it('vermogensstop na tien seconden onder 90%, gevolgd door cooling-down', () => 
   for(let i=0;i<365;i++) g.update(1,frame(90,120));
   for(let i=0;i<4;i++) g.update(1,frame(55,100));
   for(let i=0;i<3;i++) g.update(1,frame(55,120));
-  for(let i=0;i<4;i++) g.update(1,frame(55,100));
+  // Eerste twee seconden: gemiddeld 113,33 en 106,67 W (grens 108 W).
+  // De stopteller begint bij de tweede seconde van de nieuwe vermogensdaling.
+  for(let i=0;i<5;i++) g.update(1,frame(55,100));
   expect(g.hud().fields.find(f=>f.key==='phase')?.value).toBe('ramp');
   g.update(1,frame(55,100));
   expect(g.hud().fields.find(f=>f.key==='phase')?.value).toBe('busted');
