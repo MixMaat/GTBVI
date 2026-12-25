@@ -1264,7 +1264,7 @@ export function createApp(opts: AppOptions): App {
           if (effect !== 'sirene' || !sireneMuted) audio.playVluchtEffect(effect);
         }
       }
-      const vlucht = activeGame?.meta.id === 'vluchten';
+      const vlucht = activeGame?.meta.id === 'vluchten' || activeGame?.meta.id === 'ftp-test';
       audio.frame({ intensity: audioIntensity(), ambient: !vlucht, police: vlucht ? 0 : hudNumber('_polNear'), chase: vlucht && session.state === 'running' && !sireneMuted && !hudNumber('_bustedReady') && hudNumber('_polNear') > 0 ? Math.exp(-hudNumber('_gapExact') / 160) : 0, chaseStars: hudNumber('_stars'), chaseTime: hudNumber('_chaseElapsed'), now: clock.now() / 1000 });
     }
     // Beleid-spellen: voltooiing meldt het spel via het interne kanaal _done (zoals de routemodule).

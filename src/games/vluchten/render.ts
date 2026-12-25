@@ -36,7 +36,7 @@ function tekenWinkelIntro(rc: RenderContext, elapsed: number, x: number): void {
   }
 }
 
-export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = false, traffic: readonly TrafficCar[] = [], escapeProgress = 0): void {
+export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = false, traffic: readonly TrafficCar[] = [], escapeProgress = 0, training = false): void {
   const { width: W, height: H } = CHASE_VIEW;
   const horizon = 190;
   const escaped = s.fase === 'ontsnapt';
@@ -64,7 +64,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
   }
 
   // Winkelintro wordt boven de gewone omgeving getekend en schuift als één geheel weg.
-  if (intro) tekenWinkelIntro(rc, s.elapsed, worldOffset);
+  if (intro && !training) tekenWinkelIntro(rc, s.elapsed, worldOffset);
 
   if (!countdown) for (const car of traffic) {
     const v = civilianVehicles[car.kind];
@@ -142,7 +142,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
     for (let i = 0; i < 9; i++) rc.line?.(240 + (s.elapsed * 160 + i * 37) % 120, 235 + i * 17, 360 + (s.elapsed * 160 + i * 37) % 120, 235 + i * 17, '#ffe066', 3);
     rc.line?.(195, 275, 225, 250, '#fff5a0', 5); rc.line?.(225, 250, 211, 284, '#fff5a0', 5); rc.line?.(211, 284, 245, 268, '#fff5a0', 5);
   }
-  if (!countdown && !rc.sprite?.('fugitive', px, spelerBottom, 82, true)) icon('🚴', px, gy, 76);
+  if (!countdown && !rc.sprite?.(training ? 'player' : 'fugitive', px, spelerBottom, 82, true)) icon('🚴', px, gy, 76);
   // Eenheden op de voorste weghelft bedekken de vluchter bij overlap.
   for (const unit of units.filter(u => u.kind === 'bike' && u.bottom >= spelerBottom)) tekenEenheid(unit);
   for (const unit of units.filter(u => u.kind === 'car')) tekenEenheid(unit);

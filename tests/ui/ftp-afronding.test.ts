@@ -36,7 +36,7 @@ async function setup(opts: { ftms?: boolean; geluid?: AudioEngine } = {}) {
 }
 
 async function naarRunning(clock: ManualClock, sim: SimulatorAdapter): Promise<void> {
-  btn('FTP-TEST')!.click();
+  btn('MOST WANTED – FTP SURVIVAL')!.click();
   await waitUntil(() => !!btn('ALLEEN SPELEN'));
   btn('ALLEEN SPELEN')!.click();
   await waitUntil(() => !!btn('▶ Start') || app!.session.state === 'countdown');
@@ -48,15 +48,15 @@ async function naarRunning(clock: ManualClock, sim: SimulatorAdapter): Promise<v
 }
 
 describe('v1-startscherm van de FTP-test', () => {
-  it('toont uitleg, DUUR 20:00 en een Start-knop zonder extra poster', async () => {
+  it('toont uitleg, warming-up 5:00 en een Start-knop zonder extra poster', async () => {
     await setup();
-    btn('FTP-TEST')!.click();
+    btn('MOST WANTED – FTP SURVIVAL')!.click();
   await waitUntil(() => !!btn('ALLEEN SPELEN'));
   btn('ALLEEN SPELEN')!.click();
     await waitUntil(() => !!document.querySelector('.ftp-view'));
     expect(document.querySelector('.ftp-poster')).toBeNull();
     expect(document.querySelector('.ftp-sub')?.textContent).toContain('elke minuut met 20 W');
-    expect(document.querySelector('.ftp-timer')?.textContent).toBe('20:00');
+    expect(document.querySelector('.ftp-timer')?.textContent).toBe('5:00');
     expect(btn('▶ Start')).toBeDefined();
   });
 });
@@ -64,7 +64,7 @@ describe('v1-startscherm van de FTP-test', () => {
 describe('trainermelding bij starten zonder trainer', () => {
   it('geeft een duidelijke melding en start niet', async () => {
     await setup({ ftms: true });
-    btn('FTP-TEST')!.click();
+    btn('MOST WANTED – FTP SURVIVAL')!.click();
   await waitUntil(() => !!btn('ALLEEN SPELEN'));
   btn('ALLEEN SPELEN')!.click();
     await waitUntil(() => !!btn('▶ Start'));
@@ -81,7 +81,7 @@ describe('voltooiing: celebratie en geluid', () => {
     const geluid = new AudioEngine({ createContext: () => ctx, rng: () => 0.5, setIntervalFn: () => 1, clearIntervalFn: () => {} });
     const { clock, sim } = await setup({ geluid });
     await naarRunning(clock, sim);
-    for (let i = 0; i < 1210; i++) { sim.emit({ power: 150, cadence: 90 }); clock.advance(1000); app!.loopTick(); }
+    for (let i = 0; i < 1550; i++) { sim.emit({ power: 150, cadence: 90 }); clock.advance(1000); app!.loopTick(); }
     await waitUntil(() => !!document.querySelector('.celebrate'));
     expect(document.querySelector('.celebrate-banner')?.textContent).toBe('FTP-TEST VOLTOOID!');
     const rides = await new Repo<RideRecord, string>(db!, 'rideHistory').all();

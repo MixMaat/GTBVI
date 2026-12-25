@@ -21,7 +21,7 @@ function ctxMetLease(beschikbaar = true) {
   return { ctx, log };
 }
 
-const frame = (cad: number, power = 150): FrameInput => ({ power, cadence: cad, speed: null });
+const frame = (cad: number, power = 800): FrameInput => ({ power, cadence: cad, speed: null });
 
 function speel(seconden: number, cad: number, opts: { kg?: number; ftp?: number } = {}) {
   const { ctx, log } = ctxMetLease();
@@ -34,7 +34,7 @@ function speel(seconden: number, cad: number, opts: { kg?: number; ftp?: number 
 
 describe('ERG-ramp en trainer', () => {
   it('zet 100 W bij de start en +20 W op 60 s, alleen bij wijziging', () => {
-    const { log } = speel(61, 90);
+    const { log } = speel(361, 90);
     expect(log.targets).toEqual([100, 120]);
   });
   it('vraagt de lease aan via de bestaande DeviceManager en houdt hem warm', () => {
@@ -62,24 +62,25 @@ describe('stopgedrag en resultaat', () => {
     expect(speel(180, 90).g.stop('disconnect')).toBeNull();
     expect(speel(180, 90).g.stop('unfinished')).toBeNull();
   });
-  it('maximale duur bereikt: voltooid met FTP uit de laatste stap', () => {
-    const { g } = speel(1200, 90);
+  it('vermogensplafond bereikt: voltooid met FTP uit de laatste stap', () => {
+    const { g } = speel(300 + 36*60 + 180, 90);
     expect(g.hud().fields.find((f) => f.key === '_done')?.value).toBe(1);
     const r = g.stop('finished');
     expect(r).not.toBeNull();
     expect(r!.gameId).toBe('ftp-test');
     const ftp = r!.metrics.find((m) => m.name === 'FTP')!.value;
-    expect(ftp).toBe(Math.round(0.75 * laatsteStap(1200)));
+    expect(ftp).toBe(Math.round(0.75 * 800));
     expect(r!.metrics.find((m) => m.name === 'vorige FTP')!.value).toBe(200);
     expect(r!.metrics.find((m) => m.name === 'verschil')!.value).toBe(ftp - 200);
   });
-  it('cadansstop na de eerste minuut: voltooid', () => {
+  it('lage cadans en onvoldoende vermogen na de gewenning: voltooid', () => {
     const { ctx } = ctxMetLease();
     const g = ftpTestModule.create(ctx);
     g.prepare({ kg: 75, ftp: 200 });
     g.start(0);
-    for (let i = 0; i < 61; i++) g.update(1, frame(90));
-    for (let i = 0; i < 6; i++) g.update(1, frame(40));
+    for (let i = 0; i < 361; i++) g.update(1, frame(90));
+    for (let i = 0; i < 11; i++) g.update(1, frame(40, 100));
+    for (let i = 0; i < 180; i++) g.update(1, frame(90));
     expect(g.hud().fields.find((f) => f.key === '_done')?.value).toBe(1);
     expect(g.stop('finished')).not.toBeNull();
   });
@@ -92,7 +93,7 @@ describe('stopgedrag en resultaat', () => {
     expect(g.stop('finished')).toBeNull();
   });
   it('W/kg en de methode staan in het resultaat', () => {
-    const { g } = speel(1200, 90, { kg: 75, ftp: 200 });
+    const { g } = speel(300 + 36*60 + 180, 90, { kg: 75, ftp: 200 });
     const r = g.stop('finished')!;
     expect(r.metrics.find((m) => m.name === 'W/kg')).toBeDefined();
     expect(r.metrics.some((m) => m.name.includes('ERG-RAMP'))).toBe(true);
@@ -111,8 +112,30 @@ describe('opruimen', () => {
   });
 });
 
-// Hulpfunctie: laatst voltooide stap op tijdstip t (zelfde regel als het model)
-function laatsteStap(t: number): number {
-  const n = Math.floor(t / 60);
-  return n >= 1 ? 100 + 20 * (n - 1) : 0;
-}
+
+it('vermogensstop na tien seconden onder 90%, gevolgd door cooling-down', () => {
+  const {ctx}=ctxMetLease(); const g=ftpTestModule.create(ctx); g.prepare({ftp:200}); g.start(0);
+  for(let i=0;i<360;i++) g.update(1,frame(90,120));
+  for(let i=0;i<15;i++) g.update(1,frame(90,0));
+  expect(g.hud().fields.find(f=>f.key==='phase')?.value).toBe('busted');
+  for(let i=0;i<180;i++) g.update(1,frame(90,50));
+  expect(g.stop('finished')?.metrics.find(m=>m.name==='FTP')?.value).toBe(75);
+});
+
+ it('lage cadans met voldoende vermogen stopt de ramp niet', () => {
+  const {ctx}=ctxMetLease(); const g=ftpTestModule.create(ctx); g.prepare({ftp:200}); g.start(0);
+  for(let i=0;i<360;i++) g.update(1,frame(90,120));
+  for(let i=0;i<60;i++) g.update(1,frame(55,120));
+  expect(g.hud().fields.find(f=>f.key==='phase')?.value).toBe('ramp');
+  expect(g.hud().fields.find(f=>f.key==='laatste')?.value).toBe(120);
+});
+ it('herstel van vermogen reset de gecombineerde stopteller', () => {
+  const {ctx}=ctxMetLease(); const g=ftpTestModule.create(ctx); g.prepare({ftp:200}); g.start(0);
+  for(let i=0;i<365;i++) g.update(1,frame(90,120));
+  for(let i=0;i<4;i++) g.update(1,frame(55,100));
+  g.update(1,frame(55,120));
+  for(let i=0;i<4;i++) g.update(1,frame(55,100));
+  expect(g.hud().fields.find(f=>f.key==='phase')?.value).toBe('ramp');
+  g.update(1,frame(55,100));
+  expect(g.hud().fields.find(f=>f.key==='phase')?.value).toBe('busted');
+});

@@ -3,13 +3,13 @@
 // Resultaat alleen bij reason === 'finished' en een geldige voltooide ramp. Geen stopcommando in dispose():
 // het stopcommando komt via safeStop() bij lease-vrijgave.
 import type { ControlLeaseHandle, GameContext, GameInstance, GameMeta, GameModule, GameResult, HudModel, RenderContext, RideSample, StopReason } from '../../types/game';
-import { DUUR_S, RAMP_START_W, FTP_FACTOR, cadansStop, ftpUitStap, laatsteVoltooideStap, rampDoel, volgendeLaagTijd, wattPerKg } from './model';
+import { FTP_FACTOR, ftpUitStap, laatsteVoltooideStap, rampDoel, wattPerKg, WARMUP_S, COOLDOWN_S, MAX_TEST_W } from './model';
 
 interface Params { kg: number; ftp: number }
 
 const meta: GameMeta = {
   id: 'ftp-test',
-  title: 'FTP-test',
+  title: 'Most Wanted – FTP Survival',
   icon: '⚡',
   description: 'ERG-ramp om je FTP te bepalen: 100 W, +20 W per minuut.',
   category: 'training',
@@ -33,7 +33,12 @@ const ftpTestModule: GameModule = {
     let geenTrainer = false;
     let eindBereikt = false;          // duur bereikt of cadansstop: de test is normaal voltooid
     let t = 0;
-    let laag = 0;                     // cadansteller (s)
+    let laag = 0;
+    let lowPower = 0, rampTime = 0, recovery = 0, completedStep = 0, distance = 0;
+    let phase: 'warm' | 'ramp' | 'busted' | 'cool' = 'warm';
+    let stars = 0;
+    const recoveryW = () => Math.max(50, Math.min(100, Math.round(params.ftp * .5)));
+    const target = () => phase === 'ramp' ? rampDoel(rampTime) : recoveryW();                     // cadansteller (s)
     let verzondenDoel = -1;
     let lastCad = 0;
     let lastPower = 0;
@@ -51,7 +56,7 @@ const ftpTestModule: GameModule = {
       },
       start(startAt: number) {
         startedAt = startAt;
-        t = 0; laag = 0; verzondenDoel = -1; eindBereikt = false; sampleAcc = 0; samples = [];
+        t = 0; laag = 0; lowPower = rampTime = recovery = completedStep = distance = stars = 0; phase = 'warm'; verzondenDoel = -1; eindBereikt = false; sampleAcc = 0; samples = [];
         lease = ctx.device.requestControl('erg');
         if (!lease) {
           geenTrainer = true;
@@ -61,54 +66,68 @@ const ftpTestModule: GameModule = {
           return;
         }
         geenTrainer = false;
-        lease.setTargetPower(RAMP_START_W);
-        verzondenDoel = RAMP_START_W;
+        lease.setTargetPower(target());
+        verzondenDoel = target();
         fase = 'lopend';
       },
       update(dt: number, frame) {
-        if (fase !== 'lopend' || !lease) return;
+        if (fase !== 'lopend' || !lease || eindBereikt || dt <= 0) return;
         t += dt;
         const cad = frame.cadence ?? 0;
         lastCad = cad;
         lastPower = frame.power ?? 0;
         lastHr = frame.heartRate ?? null;
         lastSpeed = frame.speed ?? 0;
-        laag = volgendeLaagTijd(laag, t, dt, cad);
-        const doel = rampDoel(t);
-        if (doel !== verzondenDoel) { lease.setTargetPower(doel); verzondenDoel = doel; }   // alleen bij wijziging
+        distance += Math.max(0, lastSpeed) * dt / 3.6;
+        if (phase === 'warm' && t >= WARMUP_S) phase = 'ramp';
+        else if (phase === 'ramp') {
+          const old = rampTime;
+          const stepTarget = rampDoel(old);
+          rampTime += dt;
+          const eligible = Math.max(0, rampTime - Math.max(old, Math.floor(old / 60) * 60 + 5));
+          const onvoldoendeVermogen = lastPower < .9 * stepTarget;
+          laag = cad < 60 && onvoldoendeVermogen ? laag + eligible : 0;
+          lowPower = onvoldoendeVermogen ? lowPower + eligible : 0;
+          if (laag >= 5 || lowPower >= 10) { phase = 'busted'; recovery = 0; }
+          else if (Math.floor(rampTime / 60) > Math.floor(old / 60)) {
+            completedStep = laatsteVoltooideStap(rampTime);
+            laag = lowPower = 0;
+            if (rampDoel(rampTime) > MAX_TEST_W) { phase = 'busted'; recovery = 0; }
+          }
+          stars = Math.max(stars, Math.min(6, Math.max(1, Math.floor(6 * stepTarget / Math.max(100, params.ftp / .75)))));
+        } else if (phase === 'busted' || phase === 'cool') {
+          recovery += dt;
+          if (recovery >= 5) phase = 'cool';
+          if (recovery >= COOLDOWN_S) eindBereikt = true;
+        }
+        const doel = target();
+        if (doel !== verzondenDoel) { lease.setTargetPower(doel); verzondenDoel = doel; }
         lease.touch();
         sampleAcc += dt;
         if (sampleAcc >= 1) {
           sampleAcc = 0;
-          samples.push({ t: Math.round(t * 1000), power: frame.power, cadence: frame.cadence, speedKmh: frame.speed, heartRate: lastHr, gradePct: 0, distanceM: 0 });
+          samples.push({ t: Math.round(t * 1000), power: frame.power, cadence: frame.cadence, speedKmh: frame.speed, heartRate: lastHr, gradePct: 0, distanceM: distance });
         }
-        if (t >= DUUR_S || cadansStop(laag)) eindBereikt = true;
+
       },
       render(rc: RenderContext) {
-        // Tekst volgt de laatst gezette vulkleur: vóór elke tekst zetten we de donkere tekstkleur
-        // met een nul-breed vlak (het tekencontract heeft geen aparte kleur voor tekst).
-        const tekstKleur = () => rc.rect(0, 0, 0, 0, '#1a0f2e');
-        rc.rect(0, 0, 360, 240, '#f3e9ff');
-        tekstKleur();
-        rc.text(geenTrainer ? 'Verbind eerst je trainer' : 'FTP-RAMP', 16, 32);
-        rc.text(`Doel ${rampDoel(t)} W`, 16, 70);
-        const bw = Math.min(328, (rampDoel(t) / 400) * 328);
-        rc.rect(16, 90, 328, 16, '#cfc2e6');
-        rc.rect(16, 90, bw, 16, '#ff2e97');
-        tekstKleur();
-        rc.text(`Laatste stap: ${laatsteVoltooideStap(t)} W`, 16, 130);
+        // The shared chase scene is drawn by the FTP view from the HUD.
+        rc.text(geenTrainer ? 'Verbind eerst je trainer' : 'MOST WANTED', 16, 32);
       },
       hud(): HudModel {
         return { fields: [
           { key: 'time', value: mmss(t) },
-          { key: 'doel', value: rampDoel(t), unit: 'W' },
+          { key: 'doel', value: target(), unit: 'W' },
           { key: 'power', value: Math.round(lastPower), unit: 'W' },
           { key: 'cadence', value: Math.round(lastCad), unit: 'rpm' },
-          { key: 'laatste', value: laatsteVoltooideStap(t), unit: 'W' },
+          { key: 'laatste', value: completedStep, unit: 'W' },
           { key: 'hr', value: lastHr, unit: 'bpm' },
           { key: 'speed', value: lastSpeed, unit: 'km/u' },
           { key: 'verstreken', value: Math.round(t) },
-          { key: 'resterend', value: Math.max(0, Math.round(DUUR_S - t)) },
+          { key: 'resterend', value: Math.ceil(phase === 'warm' ? Math.max(0, WARMUP_S-t) : phase === 'ramp' ? 60-rampTime%60 : Math.max(0, COOLDOWN_S-recovery)) },
+          { key: 'phase', value: phase }, { key: '_stars', value: phase === 'ramp' ? Math.max(1,stars) : 0 },
+          { key: 'distance', value: distance }, { key: 'estimate', value: ftpUitStap(completedStep) },
+          { key: '_chaseElapsed', value: rampTime }, { key: '_polNear', value: phase === 'ramp' ? .7 : 0 },
           { key: '_done', value: eindBereikt ? 1 : 0 },     // de shell rondt af met reason 'finished'
         ] };
       },
@@ -119,7 +138,7 @@ const ftpTestModule: GameModule = {
         fase = 'gestopt';
         // Alleen een normaal voltooide test levert een resultaat op. Afbreken en verlies: nooit.
         if (reason !== 'finished' || geenTrainer || !eindBereikt) return null;
-        const stap = laatsteVoltooideStap(t);
+        const stap = completedStep;
         const ftp = ftpUitStap(stap);
         if (ftp === null) return null;
         return {

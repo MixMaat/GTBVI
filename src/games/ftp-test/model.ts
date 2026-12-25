@@ -64,3 +64,8 @@ export function ftpMuziekIntensiteit(power: number, cadans: number, ftp: number)
   const pf = ftp > 0 ? Math.min(1, Math.max(0, power) / ftp / 1.2) : 0;
   return 0.5 * cf + 0.5 * pf;
 }
+
+export const WARMUP_S = 300;
+export const COOLDOWN_S = 180;
+// Conservative application ceiling; actual trainer capability is not exposed by the adapter.
+export const MAX_TEST_W = 800;
