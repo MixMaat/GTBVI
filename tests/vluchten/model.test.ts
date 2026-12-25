@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {nieuweStatus,stap,energiePerSeconde,activeerHulpmiddel,trainerInstelling,snelheidKmh,basisPolitieSnelheid,type Instellingen} from '../../src/games/vluchten/model';
+import {nieuweStatus,stap,energiePerSeconde,activeerHulpmiddel,trainerInstelling,snelheidKmh,basisPolitieSnelheid,sterMomenten,survivalBonus,type Instellingen} from '../../src/games/vluchten/model';
 const settings:Instellingen={ftp:200,kg:75,mode:'sim',moeilijkheid:'normaal'};
 const input={power:200,cadence:90,speedKmh:30};
 describe('Vluchten',()=>{
@@ -39,7 +39,7 @@ describe('Vluchten-achtervolging en politie-AI', () => {
     const start = s.gapM;
     for (let i = 0; i < 20; i++) stap(s, 0.5, { power: 200, cadence: 90, speedKmh: 36 }, settings);
     expect(s.gapM).toBeGreaterThan(start);
-    s.stars = 6; s.gapM = 70; s.strongTime = 0;
+    s.stars = 6; s.gapM = 70;
     for (let i = 0; i < 20; i++) stap(s, 0.5, { power: 100, cadence: 70, speedKmh: 20 }, settings);
     expect(s.gapM).toBeLessThan(70);
   });
@@ -78,4 +78,31 @@ describe('Voorsprongfeedback',()=>{
   expect(a.policeSpeedKmh).toBe(30); expect(b.policeSpeedKmh).toBe(30); expect(b.playerSpeedKmh).toBeGreaterThan(a.playerSpeedKmh);
  });
  it('ster, duur en moeilijkheid bepalen de basissnelheid',()=>{expect(basisPolitieSnelheid(6,'normaal')).toBe(39);expect(basisPolitieSnelheid(1,'rustig',300)).toBeCloseTo(22.05);});
+ });
+
+ describe('6.16b klokgestuurde escalatie',()=>{
+ it('vaste duur bereikt zes sterren op 80 procent',()=>{
+  for(const duur of [300,600,900,1200]) {
+   const cfg={...settings,duur}; expect(sterMomenten(cfg)).toEqual([.15,.30,.45,.65,.80].map(f=>f*duur));
+   const s=nieuweStatus(); for(let i=0;i<(duur+30)*2;i++) stap(s,.5,{...input,power:400},cfg);
+   expect(s.fase).toBe('ontsnapt'); expect(s.stars).toBe(6);
+  }
+ });
+ it('hoog vermogen verlaagt sterren niet',()=>{
+  const s=nieuweStatus(); s.fase='achtervolging'; s.stars=3; s.gapM=1000;
+  for(let i=0;i<80;i++) stap(s,.5,{...input,power:400},settings);
+  expect(s.stars).toBe(3);
+ });
+ it('survival bereikt zes sterren na 40, 30 of 20 minuten',()=>{
+  for(const [moeilijkheid,interval] of [['rustig',480],['normaal',360],['uitdagend',240]] as const) {
+   const cfg={...settings,moeilijkheid}; expect(sterMomenten(cfg)).toEqual([1,2,3,4,5].map(n=>n*interval));
+   expect(survivalBonus(5*interval,cfg)).toBe(0); expect(survivalBonus(6*interval,cfg)).toBe(3);
+  }
+ });
+ it('survival versnelt na zes sterren onafhankelijk van afstand',()=>{
+  expect(survivalBonus(1800,settings)).toBe(0); expect(survivalBonus(2160,settings)).toBe(3);
+  expect(survivalBonus(900,{...settings,duur:900})).toBe(0);
+  const s=nieuweStatus(); for(let i=0;i<28800 && s.fase!=='gepakt';i++) stap(s,.5,{...input,power:300},settings);
+  expect(s.fase).toBe('gepakt'); expect(s.maxStars).toBe(6);
+ });
  });

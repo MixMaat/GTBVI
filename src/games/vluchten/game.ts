@@ -187,7 +187,6 @@ const vluchtenModule: GameModule = {
             { name: 'gemiddeld vermogen', value: status.powerSum / Math.max(status.elapsed, 0.001), unit: 'W' },
             { name: 'gemiddelde cadans', value: status.cadenceSum / Math.max(status.elapsed, 0.001), unit: 'rpm' },
             { name: 'power-ups ingezet', value: status.usedPowerUps, unit: '' },
-            { name: 'sterren kwijtgeraakt', value: status.starsLost, unit: '' },
             { name: 'resterende energie', value: status.energy, unit: '%' },
           ],
           samples,

@@ -30,9 +30,9 @@ export interface ActiefEffect {
 
 export interface VluchtenStatus {
   fase: Fase;
-  gear: number; cooldown: number; policeCooldown: number; filteredPower: number; gradeOffset: number; strongTime: number;
+  gear: number; cooldown: number; policeCooldown: number; filteredPower: number; gradeOffset: number;
   powerWindow: { power: number; seconds: number }[];
-  powerSum: number; cadenceSum: number; usedPowerUps: number; starsLost: number; effectSerial: number; lastEffect: Hulpmiddel | null;
+  powerSum: number; cadenceSum: number; usedPowerUps: number; effectSerial: number; lastEffect: Hulpmiddel | null;
   elapsed: number;
   chaseElapsed: number;
   distanceM: number;
@@ -70,7 +70,7 @@ export interface StapResultaat {
 
 export function nieuweStatus(): VluchtenStatus {
   return {
-    powerWindow: [], powerSum: 0, cadenceSum: 0, usedPowerUps: 0, starsLost: 0, effectSerial: 0, lastEffect: null, fase: 'op-de-vlucht', gear: 12, cooldown: 0, policeCooldown: 0, filteredPower: 0, gradeOffset: 0, strongTime: 0, elapsed: 0, chaseElapsed: 0, distanceM: 0, gapM: VLUCHTEN_CONFIG.startGapM,
+    powerWindow: [], powerSum: 0, cadenceSum: 0, usedPowerUps: 0, effectSerial: 0, lastEffect: null, fase: 'op-de-vlucht', gear: 12, cooldown: 0, policeCooldown: 0, filteredPower: 0, gradeOffset: 0, elapsed: 0, chaseElapsed: 0, distanceM: 0, gapM: VLUCHTEN_CONFIG.startGapM,
     stars: 0, unitTransitions: {}, starProgress: 0, energy: VLUCHTEN_CONFIG.energy.start, policeEnergy: 100,
     playerSpeedKmh: 0, policeSpeedKmh: 0, power: 0, cadence: 0, activeEffects: [],
     message: 'Je bent op de vlucht! De politie is nog niet onderweg.', messageRemaining: 5,
@@ -126,6 +126,17 @@ function startAchtervolging(status: VluchtenStatus, events: Gebeurtenis[]): void
 export function basisPolitieSnelheid(stars: number, difficulty: Moeilijkheid, duur?: number): number {
   const factor = duur === 300 ? 1.05 : duur === 900 ? .97 : duur === 1200 ? .95 : 1;
   return (21 + 3 * Math.max(1, Math.min(6, stars)) + MOEILIJKHEID[difficulty].policeOffsetKmh) * factor;
+}
+/** Vaste duur: zes sterren gedurende de laatste 20%; Survival: vaste tijdstappen. */
+export function sterMomenten(settings: Instellingen): number[] {
+  if (settings.duur && settings.duur > 0) return VLUCHTEN_CONFIG.starFractions.map(f => f * settings.duur!);
+  const interval = VLUCHTEN_CONFIG.secondsPerStar * MOEILIJKHEID[settings.moeilijkheid].starTimeFactor;
+  return [1,2,3,4,5].map(n => n * interval);
+}
+export function survivalBonus(chaseElapsed: number, settings: Instellingen): number {
+  if (settings.duur && settings.duur > 0) return 0;
+  const interval = VLUCHTEN_CONFIG.secondsPerStar * MOEILIJKHEID[settings.moeilijkheid].starTimeFactor;
+  return Math.max(0, chaseElapsed - 5 * interval) / interval * VLUCHTEN_CONFIG.survivalKmhPerInterval;
 }
 function updateEffects(s: VluchtenStatus, dt: number, events: Gebeurtenis[]): void {
   s.cooldown = Math.max(0,s.cooldown-dt); s.policeCooldown = Math.max(0,s.policeCooldown-dt);
@@ -193,7 +204,7 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
     else if (status.stars >= 5) tekst = 'Centrale: "Helikopter is boven het gebied. Zoeklicht is ingeschakeld."';
     else if (status.cadence < 70) tekst = 'Centrale: "Verdachte vertraagt. Eenheid 912, maak snelheid!"';
     else if (status.cadence >= 85 && status.cadence <= 105) tekst = 'Goed ritme. Houd die cadans vast en blijf uit hun handen!';
-    else if (status.power > settings.ftp * 0.9) tekst = 'Centrale: "Verdachte levert veel vermogen. Extra eenheid wordt opgeroepen."';
+    else if (status.power > settings.ftp * 0.9) tekst = 'Centrale: "Verdachte houdt een hoog tempo aan."';
     status.message = tekst;
     status.messageRemaining = 6;
     status.nextChatterAt += 24;
@@ -222,14 +233,12 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   status.distanceM += status.playerSpeedKmh/3.6*dt;
   const target = (has('adrenaline')?-1.5:0)+(has('wegversperring')?1.5:0);
   status.gradeOffset += Math.max(-dt*.5,Math.min(dt*.5,target-status.gradeOffset));
-  const policeSpeed = Math.max(0, basisPolitieSnelheid(status.stars, settings.moeilijkheid, settings.duur) + (has('sirene') ? 5 : 0) - (has('rookbom') ? 5 : 0));
+  const effectSpeed = (has('sirene') ? 5 : 0) - (has('rookbom') ? 5 : 0);
   updateEffects(status,dt,events);
-  // Sterren nemen toe op basis van verstreken tijd. Goede inspanning vertraagt de opbouw.
-  const ratio = status.power / Math.max(1, settings.ftp);
-  const pace = ratio >= 1 ? 0.72 : ratio >= 0.75 ? 1 : ratio < 0.5 ? 1.25 : 1.1;
-  status.starProgress += dt * pace / MOEILIJKHEID[settings.moeilijkheid].starTimeFactor;
-  while (status.starProgress >= VLUCHTEN_CONFIG.secondsPerStar && status.stars < VLUCHTEN_CONFIG.maxStars) {
-    status.starProgress -= VLUCHTEN_CONFIG.secondsPerStar;
+  // Escalatie volgt uitsluitend de klok, nooit vermogen of voorsprong.
+  const thresholds = sterMomenten(settings);
+  status.starProgress = status.chaseElapsed;
+  while (status.stars < VLUCHTEN_CONFIG.maxStars && status.chaseElapsed >= thresholds[status.stars - 1]!) {
     status.stars += 1;
     status.unitTransitions[status.stars] = { at: status.elapsed, from: unitPresence(status, status.stars, 0), to: 1 };
     status.maxStars = Math.max(status.maxStars, status.stars);
@@ -238,9 +247,8 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
     status.messageRemaining = 4;
     events.push({ kind: 'ster', sterren: status.stars }, { kind: 'bericht', tekst });
   }
-
-  status.strongTime = ratio >= 1.1 ? status.strongTime + dt : 0;
-  if (status.strongTime >= 30 && status.stars > 1) { status.unitTransitions[status.stars] = { at: status.elapsed, from: unitPresence(status, status.stars), to: 0 }; status.stars--; status.starsLost++; status.starProgress=0; status.strongTime=0; events.push({kind:'ster',sterren:status.stars}); }
+  const policeSpeed = Math.max(0, basisPolitieSnelheid(status.stars, settings.moeilijkheid, settings.duur) + survivalBonus(status.chaseElapsed, settings) + effectSpeed);
+  const ratio = status.power / Math.max(1, settings.ftp);
   status.policeSpeedKmh = policeSpeed;
   const previousGap = status.gapM;
   status.gapM = Math.max(VLUCHTEN_CONFIG.minGapM, status.gapM+(status.playerSpeedKmh-policeSpeed)/3.6*dt);

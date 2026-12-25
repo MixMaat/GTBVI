@@ -3,7 +3,9 @@ export const VLUCHTEN_CONFIG = {
   warmingUpSeconds: 30,
   startGapM: 70,
   maxStars: 6,
-  secondsPerStar: 75,
+  secondsPerStar: 360,
+  starFractions: [.15, .30, .45, .65, .80],
+  survivalKmhPerInterval: 3,
   /** Alleen schaalreferentie voor politieafstand; de werkelijke voorsprong is niet begrensd. */
   maxGapM: 400,
   minGapM: 0,
@@ -20,7 +22,7 @@ export type VluchtenMode = 'sim' | 'erg';
 export type Moeilijkheid = 'rustig' | 'normaal' | 'uitdagend';
 
 export const MOEILIJKHEID: Readonly<Record<Moeilijkheid, { policeOffsetKmh: number; starTimeFactor: number }>> = {
-  rustig: { policeOffsetKmh: -3, starTimeFactor: 1.2 },
+  rustig: { policeOffsetKmh: -3, starTimeFactor: 4/3 },
   normaal: { policeOffsetKmh: 0, starTimeFactor: 1 },
-  uitdagend: { policeOffsetKmh: 3, starTimeFactor: 0.85 },
+  uitdagend: { policeOffsetKmh: 3, starTimeFactor: 2/3 },
 };
