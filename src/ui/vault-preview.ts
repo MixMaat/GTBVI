@@ -1,5 +1,6 @@
 import type { Screen } from '../core/router';
 import { VaultPreviewModel, doorFrame, vaultDifficulties, vaultSeconds, vaultScales, type VaultDifficulty } from '../games/vault/preview-model';
+import { VaultCadenceModel, cadenceSettings } from '../games/vault/cadence-model';
 import { VaultPowerModel } from '../games/vault/power-model';
 import type { ControlLeaseHandle, FrameInput } from '../types/game';
 import { advanceCycle } from './animation-clock';
@@ -9,23 +10,26 @@ const root = `${import.meta.env.BASE_URL}assets/vault/`;
 const door = (n: number) => `door-frames/vault-door-${String(n).padStart(2, '0')}.webp`;
 const room = (n: number) => `vault-room-0${n}.webp`;
 const files = [...Array.from({length:17}, (_,i)=>door(i)), ...[1,2,3].map(room), ...['frame','opening','interior-full','interior-empty','lock-wheel','bike-trainer-base','bike-trainer-roller-01','money-bundle','gold-bar','money-bag','corridor','selection-room'].map(n=>`vault-${n}.webp`)];
-export function vaultPreviewScreen(back: () => void, live?: { ftp:()=>number; sample:()=>FrameInput; lease:()=>ControlLeaseHandle|null }): Screen<void> & { dispose(): void } {
+export function vaultPreviewScreen(back: () => void, live?: { mode?:'power'|'cadence'; ftp:()=>number; sample:()=>FrameInput; lease:()=>ControlLeaseHandle|null }): Screen<void> & { dispose(): void } {
   let dispose = () => {};
-  return { id: live?'vault-power':'vault-preview', mount() {
-    const game = live ? new VaultPowerModel(live.ftp()) : null;
+  const isCadence=live?.mode==='cadence';
+  return { id: live?(isCadence?'vault-cadence':'vault-power'):'vault-preview', mount() {
+    const game = live ? (isCadence?new VaultCadenceModel(live.ftp()):new VaultPowerModel(live.ftp())) : null;
     const m = game ?? new VaultPreviewModel();
     const lease = live?.lease();
-    if(lease) lease.setSimulation(0);
+    let lastTarget=-1;
+    if(lease&&!isCadence) lease.setSimulation(0);
     if(live&&!lease) m.stop();
     const page = document.createElement('section'); page.className = 'screen vault-preview';
     const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '') => { const e = document.createElement(tag); e.textContent = text; return e; };
-    const title = make('h2',live?'OPEN DE KLUIS · VERMOGEN':'OPEN DE KLUIS · GRAFISCHE TEST');
+    const title = make('h2',live?(isCadence?'OPEN DE KLUIS · CADANS':'OPEN DE KLUIS · VERMOGEN'):'OPEN DE KLUIS · GRAFISCHE TEST');
     const info = make('p','Demo · FTP 250 W · geen trainer of ritopslag.');
     const hud = make('div'); hud.className = 'vault-preview-hud';
     const lamps = make('div'); lamps.className='vault-lamps';
     const indicators = [1,2,3].map(n=>{const e=make('span'); const icon=make('img'); icon.src=root+'vault-alarm-red.webp'; icon.alt=''; e.append(icon,make('small',`ALARM ${n}`)); e.setAttribute('role','img'); e.setAttribute('aria-label',`Alarm ${n}: uit`); lamps.append(e); return e;});
+    if(isCadence)lamps.style.visibility='hidden';
     const stats = make('div'); stats.className='vault-stats';
-    const cells = ['TIJD','DOEL','ACTUEEL','CADANS','BUIT'].map(t=>{const e=make('div'); e.append(make('small',t),make('strong')); stats.append(e); return e.lastElementChild!;});
+    const cells = ['TIJD',isCadence?'DOEL RPM':'DOEL','ACTUEEL','CADANS','BUIT'].map(t=>{const e=make('div'); e.append(make('small',t),make('strong')); stats.append(e); return e.lastElementChild!;});
     const canvas = make('canvas'); canvas.width = 1920; canvas.height = 1080; canvas.setAttribute('aria-label','Grafische kluisdemonstratie');
     const controls = make('div'); controls.className = 'vault-preview-controls';
     const button = (text: string, fn: () => void) => { const b = make('button',text); b.type='button'; b.onclick=fn; controls.append(b); return b; };
@@ -34,9 +38,9 @@ export function vaultPreviewScreen(back: () => void, live?: { ftp:()=>number; sa
     const opening = range('Deur',100,0), cadence = range('Cadans (rpm)',130,85), alarm = range('Alarmen',3,0), loot = range('Buit (demo)',100,0);
     const choice = make('div'); choice.className='vault-preview-choices';
     const bands=['50–70','70–80','86–94','102–108'] as const; const openTimes=[15,20,25,30];
-    const choices = vaultDifficulties.map((name,i)=>{ const b=make('button'); const thumbnail=make('div'); thumbnail.className='vault-choice-thumbnail'; const picture=make('img'); picture.src=root+`vault-selection-door-0${i===0?1:i===1?2:3}.webp`; picture.alt=''; picture.style.height=`${vaultScales[i as VaultDifficulty]*100}%`; thumbnail.append(picture); b.append(thumbnail,make('strong',name),make('span',`${game?game.band(i as VaultDifficulty)+' W · ':''}${bands[i]}% FTP · ${vaultSeconds[i]} s`),make('span',`Openen: ${openTimes[i]} s`),make('span',`Cadans: ${i<2?3:5} × ${5+i} s (later)`)); b.onclick=()=>m.select(i as VaultDifficulty); choice.append(b); return b; });
+    const choices = vaultDifficulties.map((name,i)=>{ const b=make('button'); const thumbnail=make('div'); thumbnail.className='vault-choice-thumbnail'; const picture=make('img'); picture.src=root+`vault-selection-door-0${i===0?1:i===1?2:3}.webp`; picture.alt=''; picture.style.height=`${vaultScales[i as VaultDifficulty]*100}%`; thumbnail.append(picture); b.append(thumbnail,make('strong',name),make('span',isCadence?`${cadenceSettings[i as VaultDifficulty].min}–${cadenceSettings[i as VaultDifficulty].max} rpm · ${vaultSeconds[i]} s`:`${game?game.band(i as VaultDifficulty)+' W · ':''}${bands[i]}% FTP · ${vaultSeconds[i]} s`),make('span',isCadence?`ERG ${cadenceSettings[i as VaultDifficulty].erg}% FTP · ±${cadenceSettings[i as VaultDifficulty].tolerance} rpm`:`Openen: ${openTimes[i]} s`),make('span',isCadence?`Code: ${i<2?3:5} × ${5+i} s`:`Cadans: ${i<2?3:5} × ${5+i} s (later)`)); b.onclick=()=>m.select(i as VaultDifficulty); choice.append(b); return b; });
     const same=make('button'); same.onclick=()=>m.select(m.difficulty); choice.append(same);
-    const stage=make('div'); stage.className='vault-stage'; stage.append(canvas,choice);
+    const stage=make('div'); stage.className='vault-stage'; const dialogue=make('div');dialogue.className='vault-warm-dialogue';dialogue.append(make('strong','FIXER · WARMING-UP'),make('p',isCadence?'Deze kluis heeft een geheime code. Houd de juiste cadans lang genoeg vast om elke stap te kraken. Blijf geconcentreerd en pak die buit!':'Die kluis heeft een gevoelige beveiliging. Houd je vermogen binnen de aangegeven zone. Te weinig kracht en de deur sluit. Te veel kracht en het alarm gaat af. Drie alarmen en deze kluis is voorbij!'),make('small','De kluis blijft gesloten tot de warming-up voorbij is.'));dialogue.hidden=true;stage.append(canvas,choice,dialogue);
     let lootStart=-Infinity; const lootTest=button('Test buit',()=>{lootStart=performance.now();m.money+=100;loot.value=String(Math.min(100,Number(loot.value)+20));});
     const skip = button('Fase overslaan',()=>m.advance(m.remaining));
     const close = button('Kluis sluiten',()=>m.close());
@@ -53,19 +57,21 @@ export function vaultPreviewScreen(back: () => void, live?: { ftp:()=>number; sa
       if(dead) return;
       const dt=Math.max(0,Math.min(250,now-last)); last=now;
       const sample=live?.sample();
-      if(game){if(!lease?.active){m.stop();}else if(m.phase!=='finished'){lease.touch();const before=m.money;game.tick(dt/1000,sample?.power??null);if(m.money>before&&now-lootStart>1200)lootStart=now;}if(m.phase==='finished'&&lease?.active)lease.release();}else m.advance(dt/1000);
+      if(game){if(!lease?.active){m.stop();}else if(m.phase!=='finished'){lease.touch();const before=m.money;if(game instanceof VaultCadenceModel){const target=game.targetPower();if(target!==lastTarget){lease.setTargetPower(target);lastTarget=target;}game.tick(dt/1000,sample?.power??null,sample?.cadence??null);}else game.tick(dt/1000,sample?.power??null);if(m.money>before&&now-lootStart>1200)lootStart=now;}if(m.phase==='finished'&&lease?.active)lease.release();}else m.advance(dt/1000);
       if(previousRound!==m.round){ opening.value='0'; alarm.value='0'; loot.value='0'; previousRound=m.round; roundMoney=m.money; }
       if(!live&&m.phase==='vault'){ m.opening=Number(opening.value); m.alarms=Number(alarm.value); }
       const missing = [...images.values()].filter(im=>im.complete&&!im.naturalWidth).length;
-      info.textContent = missing ? `Grafische test: ${missing} asset(s) konden niet worden geladen.` : game ? (m.phase==='finished'?`Resultaat: $${m.money} · ${game.opened} geopend · ${game.totalAlarms} alarmen · ${Math.round(game.energy)} kJ` : sample?.power==null?'Geen verse vermogensdata · tijd gepauzeerd':`FTP ${game.ftp} W · SIM 0%`) : 'Demo · FTP 250 W · geen trainer of ritopslag.';
+      info.textContent = missing ? `Grafische test: ${missing} asset(s) konden niet worden geladen.` : game ? (m.phase==='finished'?`Resultaat: $${m.money} · ${game.opened} geopend · ${game.totalAlarms} alarmen · ${Math.round(game.energy)} kJ` : (isCadence?sample?.cadence==null:sample?.power==null)?'Geen verse sensordata · tijd gepauzeerd':`FTP ${game.ftp} W · ${game instanceof VaultCadenceModel?'ERG '+game.targetPower()+' W':'SIM 0%'}`) : 'Demo · FTP 250 W · geen trainer of ritopslag.';
       const labels={intro:'GTBVI',warmup:'WARMING-UP',vault:'KLUIS KRAKEN',closing:'KLUIS SLUIT',exit:'KLUIS VERTREKT',recovery:'COOLING-DOWN · KIES VOLGENDE KLUIS',transition:'VOLGENDE KLUIS',finished:'DEMO AFGEROND'};
       hud.textContent=`${labels[m.phase]} · Kluis ${m.round} · ${Math.ceil(m.remaining)} s · ${vaultDifficulties[m.difficulty]} · Alarm ${m.alarms}/3`;
+      dialogue.hidden=m.phase!=='warmup';
+      if(game instanceof VaultCadenceModel&&m.phase==='vault')hud.textContent+=` · Code ${Math.min(game.step+1,game.code.length)}/${game.code.length} · ${game.step===game.code.length?'GEKRAAKT':game.progress.toFixed(1)+' / '+cadenceSettings[m.difficulty].hold+' s'}`;
       const selecting=m.phase==='recovery'; choice.hidden=!selecting;
       choices.forEach((b,i)=>{b.hidden=i===m.difficulty; b.setAttribute('aria-pressed',String(i===m.next));});
       same.textContent=`Zelfde niveau: ${vaultDifficulties[m.difficulty]} (standaard) · gekozen: ${vaultDifficulties[m.next]}`;
       indicators.forEach((e,i)=>{const active=i<m.alarms; e.classList.toggle('active',active); e.setAttribute('aria-label',`Alarm ${i+1}: ${active?'aan':'uit'}`);});
       const watts=game?game.band():bands[m.difficulty].split('–').map(v=>Math.round(Number(v)*2.5)).join('–');
-      [ `${Math.ceil(m.remaining)} s`, `${watts} W`, `${live?(sample?.power??'—'):power.value} W`, `${live?(sample?.cadence??'—'):cadence.value} rpm`, `$${m.money}` ].forEach((v,i)=>{ const cell=cells[i]; if(cell) cell.textContent=v; });
+      [ `${Math.ceil(m.remaining)} s`, game instanceof VaultCadenceModel?`${game.target??'—'} rpm`:`${watts} W`, `${live?(sample?.power??'—'):power.value} W`, `${live?(sample?.cadence??'—'):cadence.value} rpm`, `$${m.money}` ].forEach((v,i)=>{ const cell=cells[i]; if(cell) cell.textContent=v; });
       opening.disabled=alarm.disabled=loot.disabled=close.disabled=lootTest.disabled=m.phase!=='vault'; skip.disabled=stop.disabled=m.phase==='finished';
       phase=advanceCycle(phase,live?(sample?.cadence??0):Number(cadence.value),dt);
       if(g){

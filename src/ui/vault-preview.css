@@ -32,3 +32,6 @@
 .vault-preview-choices button:not(:last-child) { border-color:transparent; }
 .vault-preview-choices button span { background:#10152999; border-radius:3px; padding:1px 3px; }
 .vault-preview-choices button[aria-pressed=true] { outline:2px solid #35e5ef; }
+.vault-warm-dialogue { position:absolute; right:3%; width:52%; top:50%; transform:translateY(-50%); box-sizing:border-box; background:#101529ed; border:2px solid #35e5ef; border-radius:8px; padding:clamp(5px,2vmin,16px); color:white; font-size:clamp(10px,2.4vmin,18px); }
+.vault-warm-dialogue strong { color:#35e5ef; }
+.vault-warm-dialogue p { margin:6px 0; }
