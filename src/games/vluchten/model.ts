@@ -31,6 +31,7 @@ export interface ActiefEffect {
 export interface VluchtenStatus {
   fase: Fase;
   gear: number; cooldown: number; policeCooldown: number; filteredPower: number; gradeOffset: number;
+  ergTargetFtp: number;
   powerWindow: { power: number; seconds: number }[];
   powerSum: number; cadenceSum: number; usedPowerUps: number; effectSerial: number; lastEffect: Hulpmiddel | null;
   elapsed: number;
@@ -70,7 +71,7 @@ export interface StapResultaat {
 
 export function nieuweStatus(): VluchtenStatus {
   return {
-    powerWindow: [], powerSum: 0, cadenceSum: 0, usedPowerUps: 0, effectSerial: 0, lastEffect: null, fase: 'op-de-vlucht', gear: 12, cooldown: 0, policeCooldown: 0, filteredPower: 0, gradeOffset: 0, elapsed: 0, chaseElapsed: 0, distanceM: 0, gapM: VLUCHTEN_CONFIG.startGapM,
+    ergTargetFtp: VLUCHTEN_CONFIG.erg.warmupFtp, powerWindow: [], powerSum: 0, cadenceSum: 0, usedPowerUps: 0, effectSerial: 0, lastEffect: null, fase: 'op-de-vlucht', gear: 12, cooldown: 0, policeCooldown: 0, filteredPower: 0, gradeOffset: 0, elapsed: 0, chaseElapsed: 0, distanceM: 0, gapM: VLUCHTEN_CONFIG.startGapM,
     stars: 0, unitTransitions: {}, starProgress: 0, energy: VLUCHTEN_CONFIG.energy.start, policeEnergy: 100,
     playerSpeedKmh: 0, policeSpeedKmh: 0, power: 0, cadence: 0, activeEffects: [],
     message: 'Je bent op de vlucht! De politie is nog niet onderweg.', messageRemaining: 5,
@@ -242,6 +243,9 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
     status.messageRemaining = 4;
     events.push({ kind: 'ster', sterren: status.stars }, { kind: 'bericht', tekst });
   }
+  const ergGoal = VLUCHTEN_CONFIG.erg.starTargetsFtp[status.stars - 1] ?? VLUCHTEN_CONFIG.erg.warmupFtp;
+  const ergStep = dt * VLUCHTEN_CONFIG.erg.rampFtpPerSecond;
+  status.ergTargetFtp += Math.max(-ergStep, Math.min(ergStep, ergGoal - status.ergTargetFtp));
   const policeSpeed = Math.max(0, basisPolitieSnelheid(status.stars, settings.moeilijkheid, settings.duur) + survivalBonus(status.starProgress, settings) + effectSpeed);
   const ratio = status.power / Math.max(1, settings.ftp);
   status.policeSpeedKmh = policeSpeed;
@@ -263,7 +267,10 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
 }
 
 export function trainerInstelling(status: VluchtenStatus, settings: Instellingen): { mode: VluchtenMode; value: number } {
-  if (settings.mode === 'erg') return {mode:'erg',value:Math.max(50,Math.min(600,settings.ftp*.65))};
+  if (settings.mode === 'erg') {
+    const ratio = status.fase === 'gepakt' || status.fase === 'ontsnapt' ? VLUCHTEN_CONFIG.erg.recoveryFtp : status.ergTargetFtp;
+    return {mode:'erg',value:Math.round(Math.max(50,Math.min(600,settings.ftp*ratio)))};
+  }
   return {mode:'sim',value:(status.gear-12)*.35+status.gradeOffset};
 }
 

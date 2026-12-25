@@ -107,7 +107,7 @@ const vluchtenModule: GameModule = {
         if (result.done && status.fase === 'gepakt') bustedAwaitingConfirm = true;
         else done = result.done;
         lease?.touch();
-        sendTrainer(false);
+        sendTrainer(result.done && params.mode === 'erg');
         sampleTimer += dt;
         if (sampleTimer >= VLUCHTEN_CONFIG.sampleIntervalSeconds) {
           sampleTimer %= VLUCHTEN_CONFIG.sampleIntervalSeconds;

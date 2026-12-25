@@ -15,7 +15,7 @@ export const VLUCHTEN_CONFIG = {
   energy: {start:0,max:100},
   powerUps: {adrenaline:{cost:50,duration:15},rookbom:{cost:50,duration:15},sirene:{cost:50,duration:15},wegversperring:{cost:50,duration:15}},
   sim: { baseGrade: 0 },
-  erg: { baseTargetFtp: 0.65 },
+  erg: { warmupFtp: 0.60, starTargetsFtp: [0.60, 0.70, 0.80, 0.90, 1.00, 1.10], rampFtpPerSecond: 0.01, recoveryFtp: 0.50 },
 } as const;
 
 export type VluchtenMode = 'sim' | 'erg';

@@ -8,7 +8,7 @@ describe('Vluchten',()=>{
  it('energie is onafhankelijk van cadans en begrensd op 100',()=>{const a=nieuweStatus(), b=nieuweStatus(); a.fase=b.fase='achtervolging'; a.gapM=b.gapM=10000; for(let i=0;i<100;i++){stap(a,.5,input,settings);stap(b,.5,{...input,cadence:60},settings);} expect(a.energy).toBe(50); expect(b.energy).toBe(50); for(let i=0;i<120;i++)stap(a,.5,input,settings); expect(a.energy).toBe(100);});
  it('snelheid onafhankelijk van trainer',()=>{expect(snelheidKmh(input,200)).toBe(36);expect(snelheidKmh({...input,speedKmh:80},200)).toBe(36);expect(snelheidKmh({...input,cadence:30},200)).toBeCloseTo(30.6);});
  it('50 energie, aparte rollen, cooldown',()=>{const s=nieuweStatus();s.fase='achtervolging';s.energy=100;s.policeEnergy=50;expect(activeerHulpmiddel(s,'adrenaline')).toBe(true);expect(s.energy).toBe(50);expect(activeerHulpmiddel(s,'rookbom')).toBe(false);expect(activeerHulpmiddel(s,'sirene')).toBe(true);for(let i=0;i<30;i++)stap(s,.5,input,settings);expect(s.cooldown).toBe(10);expect(activeerHulpmiddel(s,'rookbom')).toBe(false);for(let i=0;i<20;i++)stap(s,.5,input,settings);expect(activeerHulpmiddel(s,'rookbom')).toBe(true);});
- it('weerstand geleidelijk en ERG onveranderd',()=>{const s=nieuweStatus();s.fase='achtervolging';s.energy=50;activeerHulpmiddel(s,'adrenaline');for(let i=0;i<6;i++)stap(s,.5,input,settings);expect(trainerInstelling(s,settings).value).toBe(-1.5);expect(trainerInstelling(s,{...settings,mode:'erg'}).value).toBe(130);s.gear=13;expect(trainerInstelling(s,settings).value).toBeCloseTo(-1.15);});
+ it('SIM-effect geleidelijk en ERG onafhankelijk van power-ups',()=>{const s=nieuweStatus();s.fase='achtervolging';s.energy=50;activeerHulpmiddel(s,'adrenaline');for(let i=0;i<6;i++)stap(s,.5,input,settings);expect(trainerInstelling(s,settings).value).toBe(-1.5);expect(trainerInstelling(s,{...settings,mode:'erg'}).value).toBe(120);s.gear=13;expect(trainerInstelling(s,settings).value).toBeCloseTo(-1.15);});
  it('ontsnappen na gekozen duur',()=>{const s=nieuweStatus();for(let i=0;i<660;i++)stap(s,.5,input,{...settings,duur:300});expect(s.fase).toBe('ontsnapt');});
  it('gepakt bij inhalen',()=>{const s=nieuweStatus();s.fase='achtervolging';s.gapM=.01;s.stars=6;expect(stap(s,.5,{...input,power:100},settings).done).toBe(true);expect(s.fase).toBe('gepakt');});
 });
@@ -134,3 +134,24 @@ describe('Voorsprongfeedback',()=>{
   activeerHulpmiddel(s,'rookbom'); stap(s,.5,input,{...settings,duur:300}); stap(s,.5,input,{...settings,duur:300}); expect(s.fase).toBe('ontsnapt');
  });
  });
+
+ describe('ERG sterrenprofiel',()=>{
+ const erg:Instellingen={...settings,mode:'erg'};
+ it('warmup en zes sterren, geleidelijke overgang zonder extra Survival-belasting',()=>{
+  const s=nieuweStatus(); expect(trainerInstelling(s,erg).value).toBe(120);
+  s.fase='achtervolging'; s.gapM=100000;
+  for(let star=1;star<=6;star++){
+   s.stars=star; const before=trainerInstelling(s,erg).value;
+   stap(s,.5,input,erg); expect(trainerInstelling(s,erg).value-before).toBeLessThanOrEqual(1);
+   for(let i=0;i<24;i++)stap(s,.5,input,erg);
+   expect(trainerInstelling(s,erg).value).toBe(100+20*star);
+  }
+  s.starProgress=3600; stap(s,.5,input,erg); expect(trainerInstelling(s,erg).value).toBe(220);
+ });
+ it('begrenzing en herstelvermogen na afloop',()=>{
+  const s=nieuweStatus(); s.ergTargetFtp=1.1;
+  expect(trainerInstelling(s,{...erg,ftp:600}).value).toBe(600);
+  expect(trainerInstelling(s,{...erg,ftp:50}).value).toBe(55);
+  for(const fase of ['gepakt','ontsnapt'] as const){s.fase=fase;expect(trainerInstelling(s,erg).value).toBe(100);}
+ });
+});
