@@ -1,7 +1,7 @@
 // Sprint 8 (v1.7.0): pure spelregels en fasen. Geen Bluetooth, geen DOM.
 // Bron: wanted-ride/index.html, regel 865–1027 (s8update2, s8endSprint, s8beginPrep, s8beginSprint, s8tgt2, s8zone).
 // Schaal s en scènebreedte w worden meegegeven (v1: s = clamp(min(w/600, h/700), .45, 1.4), w = venster-breedte).
-import { rivalFactor, rivalLines, sprintOpponent } from './rivals';
+import { rivalIntervalFactor, rivalLines, sprintOpponent } from './rivals';
 import { prijzen } from './geld';
 import { S8_DL, S8_COOL, S8_WARM, S8_EIND, type S8Regel } from './data';
 
@@ -198,7 +198,7 @@ export class Sprint8Sim {
       const tg = this.doel();
       this.r = power / tg;
       this.afstand += 6 * Math.max(0, power) / this.ftp * dt;
-      this.tegenAfstand += 6 * tg * rivalFactor(this.sprint, (this.sprintT - dt / 2) / S8_CFG.sprint) / this.ftp * dt;
+      this.tegenAfstand += 6 * tg * rivalIntervalFactor(this.sprint, (this.sprintT - dt) / S8_CFG.sprint, this.sprintT / S8_CFG.sprint) / this.ftp * dt;
       this.off = (this.afstand - this.tegenAfstand) * 4;
       this.dlgT -= dt;
       if (this.dlgT <= 0) { this.sprintRegel(this.r, gebeurtenissen, Math.floor(this.el), zone('sprint')[0], cad); this.dlgT = 6; }
