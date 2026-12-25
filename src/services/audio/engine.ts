@@ -1,3 +1,4 @@
+import type { GameCue } from './game-cues';
 // Audio-engine: herstelt het geluid van Free Ride uit GTBVI v1.7.0.
 // Procedurele muziek (house, lofi, half, trop, amb, rock, pop), drums, ambient-sirene en radiowissel.
 // Een één-op-één vertaling van de v1-functies (kick, hat, clap, gtr, bass, pad, lead, schedStep, ambientLevel).
@@ -155,6 +156,19 @@ export class AudioEngine {
       g.connect(master);
       o.start(start);
       o.stop(start + 0.15);
+    });
+  }
+
+  /** Original short arcade cues, using the existing master volume. */
+  playGameCue(id: GameCue): void {
+    const ac = this.ac, master = this.master;
+    if (!ac || !master || this.muted || this.paused) return;
+    const tones: Record<GameCue, number[]> = {count:[520],start:[880,1320],win:[660,880,1100],draw:[660,660],loss:[440,330],ramp:[440,660,880],busted:[440,220,110],recover:[440,550]};
+    tones[id].forEach((f,i) => {
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i*.12;
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(.09,t); g.gain.linearRampToValueAtTime(0,t+.11);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t+.12);
     });
   }
 

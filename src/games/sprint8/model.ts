@@ -1,7 +1,7 @@
 // Sprint 8 (v1.7.0): pure spelregels en fasen. Geen Bluetooth, geen DOM.
 // Bron: wanted-ride/index.html, regel 865–1027 (s8update2, s8endSprint, s8beginPrep, s8beginSprint, s8tgt2, s8zone).
 // Schaal s en scènebreedte w worden meegegeven (v1: s = clamp(min(w/600, h/700), .45, 1.4), w = venster-breedte).
-import { rivalIntervalFactor, rivalLines, sprintOpponent } from './rivals';
+import { rivalIntervalFactor, rivalDialogue, sprintOpponent } from './rivals';
 import { prijzen } from './geld';
 import { S8_DL, S8_COOL, S8_WARM, S8_EIND, type S8Regel } from './data';
 
@@ -135,7 +135,7 @@ export class Sprint8Sim {
     this.oppOn = true; this.oppExit = false; this.off = 0; this.ox = this.breedte + 160 * this.schaal;
     this.sprintT = 0; this.sum = 0; this.peak = 0; this.prepped = true;
     this.sendT = true;
-    gebeurtenissen.push({ kind: 'regel', regel: { k: sprintOpponent(n), tekst: rivalLines[sprintOpponent(n)][0] } });
+    gebeurtenissen.push({ kind: 'regel', regel: { k: sprintOpponent(n), tekst: rivalDialogue(n)[0] } });
   }
 
   private beginSprint(gebeurtenissen: Gebeurtenis[]): void {
@@ -150,7 +150,7 @@ export class Sprint8Sim {
     const rival = sprintOpponent(this.sprint);
     if (cad < zl) gebeurtenissen.push({ kind: 'regel', regel: { k: 'jax', tekst: 'Cadans omhoog!' } });
     else if (i % 2 && r > 1.05) gebeurtenissen.push({ kind: 'regel', regel: { k: 'jax', tekst: 'Sterk tempo, ga zo door!' } });
-    else gebeurtenissen.push({ kind: 'regel', regel: { k: rival, tekst: rivalLines[rival][1] } });
+    else gebeurtenissen.push({ kind: 'regel', regel: { k: rival, tekst: rivalDialogue(this.sprint)[1] } });
   }
 
   private endSprint(gebeurtenissen: Gebeurtenis[]): void {
@@ -165,7 +165,7 @@ export class Sprint8Sim {
     else { this.fase = 'cool'; this.t = S8_CFG.cool as number; this.pt = 0; this.wachtrij = S8_COOL.map(r => r.t === 132 ? {...r, x: S8_EIND[titel(Math.round(this.score))] ?? r.x} : r); }
     this.sendT = true;
     const rival = sprintOpponent(this.sprint);
-    gebeurtenissen.push({ kind: 'regel', regel: { k: rival, tekst: uitslag.winnaar === 'gelijk' ? 'Gelijkspel.' : rivalLines[rival][uitslag.winnaar === 'jij' ? 2 : 3] } });
+    gebeurtenissen.push({ kind: 'regel', regel: { k: rival, tekst: uitslag.winnaar === 'gelijk' ? 'Gelijkspel.' : rivalDialogue(this.sprint)[uitslag.winnaar === 'jij' ? 2 : 3] } });
   }
 
   /**

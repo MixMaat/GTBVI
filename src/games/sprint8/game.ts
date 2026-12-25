@@ -11,7 +11,7 @@ const meta: GameMeta = {
   id: 'sprint8',
   title: 'Sprint 8',
   icon: '🏁',
-  description: 'Acht sprints tegen vier tegenstanders in Vice City.',
+  description: 'Acht sprints tegen zeven tegenstanders in Vice City.',
   category: 'training',
   order: 3,
   kind: 'offline',

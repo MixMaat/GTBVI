@@ -32,11 +32,13 @@ export function rivalIntervalFactor(round: number, from: number, to: number): nu
   return integral / (b-a);
 }
 export const rivalLines: Record<Rival, readonly [string,string,string,string]> = {
-  maya: ['Rustig opbouwen, laat zien wat je kunt.','Mooi tempo, blijf technisch rijden.','Goed gereden, die was voor jou.','Volgende ronde weer een kans.'],
-  luna: ['Ik houd mijn tempo vast.','Constante kracht wint.','Netjes, je hield het vol.','Mijn tempo bleef overeind.'],
-  axel: ['Probeer mijn start maar bij te houden!','Die eerste meters zijn van mij.','Je hebt me ingehaald, knap.','Explosiviteit, daar draait het om.'],
-  sofia: ['Raad maar wanneer ik versnel.','Verrassing! Nog een versnelling.','Daar had ik niet op gerekend.','Je zag die versnelling niet aankomen.'],
-  kai: ['Bewaar wat voor de finish.','De finish komt dichterbij...','Sterk slot, respect!','Mijn eindsprint maakte het verschil.'],
-  victor: ['Dertig seconden druk, geen rust.','Blijf doorgaan als je kunt.','Jij hield het tempo beter vast.','Krachtig tot aan de streep.'],
-  dante: ['Nu begint het echte werk.','Je bent nog lang niet van me af!!','Deze keer dan.','Ik zei toch dat ik zou winnen.'],
+  maya: ['Ik vertrek meteen voluit. Klaar?','Die eerste meters zijn mijn specialiteit!','Mooi teruggekomen, respect!','Mijn explosieve start gaf de doorslag.'],
+  luna: ['Mijn tempo? Dat mag je raden.','Even terug, dan weer versnellen!','Je las mijn versnellingen goed.','Mijn tempowisselingen waren je te snel.'],
+  axel: ['Ik ben een diesel. Dertig seconden hetzelfde tempo.','Gewoon blijven malen.','Sterk, je hield meer druk dan ik.','Constante kracht wint.'],
+  sofia: ['Bewaar iets voor de laatste meters.','Mijn beste meters komen nog.','Je hield zelfs mijn eindsprint tegen!','Mijn eindsprint maakte het verschil.'],
+  kai: ['Elke trap telt. Ik houd mijn ritme.','Geen verspilde energie.','Knap, je tempo was beter.','Beheersing tot aan de streep.'],
+  victor: ['Ik zet meteen de druk erop.','Probeer mijn voorsprong maar dicht te rijden.','Je kwam sterk terug.','Mijn opening was genoeg.'],
+  dante: ['Wacht maar op mijn laatste versnelling.','Ik heb nog iets over voor de finish.','Deze keer dan.','Ik zei toch dat ik zou winnen.'],
 };
+const finaleLines = ['Finale. Deze keer krijg je geen vast ritme.','Raad maar wanneer ik weer versnel.','Je hebt zelfs mijn finale overleefd.','Mijn tempowisselingen maakten het verschil.'] as const;
+export function rivalDialogue(round: number) { return round === 8 ? finaleLines : rivalLines[sprintOpponent(round)]; }

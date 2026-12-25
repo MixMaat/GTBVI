@@ -1,3 +1,4 @@
+import { GameCues } from './services/audio/game-cues';
 // App-shell: koppelt router, overlays, Device Manager, GameSession, opslag en scherm-wake-lock.
 // Geen spelkennis hier. Spellen krijgen alleen hun contract; alles wat het scherm betreft staat hier.
 //
@@ -998,6 +999,7 @@ export function createApp(opts: AppOptions): App {
     if (session.isActive || closingGame) return;
     session = makeSession();
     lastVluchtEffect = 0;
+    gameCues.reset();
     escapeCelebrated = false;
     powerReadySince = null;
     rideStartedAt = clock.now();
@@ -1226,6 +1228,7 @@ export function createApp(opts: AppOptions): App {
   }
 
   let closingGame = false;
+  const gameCues = new GameCues();
   let lastVluchtEffect = 0;
   let escapeCelebrated = false;
   let sireneMuted = false;
@@ -1268,6 +1271,13 @@ export function createApp(opts: AppOptions): App {
           const effect = String(fields.find(f=>f.key==='_effectName')?.value);
           if (effect !== 'sirene' || !sireneMuted) audio.playVluchtEffect(effect);
         }
+      }
+      if (session.state === 'running' && (activeGame?.meta.id === 'sprint8' || activeGame?.meta.id === 'ftp-test')) {
+        const fields = session.hud()?.fields ?? [];
+        const value = (key: string) => fields.find(f => f.key === key)?.value;
+        const sprint = activeGame.meta.id === 'sprint8';
+        const result = sprint ? JSON.parse(String(value('_uitslag') ?? 'null')) : null;
+        for (const cue of gameCues.update(activeGame.meta.id, String(value(sprint ? '_fase' : 'phase') ?? ''), Number(value('_prepT') ?? 0), result ?? undefined)) audio.playGameCue(cue);
       }
       const vlucht = activeGame?.meta.id === 'vluchten' || activeGame?.meta.id === 'ftp-test';
       audio.frame({ intensity: audioIntensity(), ambient: !vlucht, police: vlucht ? 0 : hudNumber('_polNear'), chase: vlucht && session.state === 'running' && !sireneMuted && !hudNumber('_bustedReady') && hudNumber('_polNear') > 0 ? Math.exp(-hudNumber('_gapExact') / 160) : 0, chaseStars: hudNumber('_stars'), chaseTime: hudNumber('_chaseElapsed'), now: clock.now() / 1000 });
