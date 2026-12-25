@@ -80,7 +80,10 @@ export function nieuweStatus(): VluchtenStatus {
 }
 
 export function snelheidKmh(input: FietsInput, ftp: number): number {
-  return 36 * Math.max(0, Number.isFinite(input.power) ? input.power! : 0) / Math.max(1, ftp);
+  const ratio = Math.max(0, Number.isFinite(input.power) ? input.power! : 0) / Math.max(1, Number.isFinite(ftp) ? ftp : 1);
+  const cadence = input.cadence;
+  const factor = cadence == null || !Number.isFinite(cadence) ? 1 : cadence < 50 ? .85 : cadence < 70 ? .90 : cadence < 85 ? .97 : 1;
+  return 36 * Math.pow(ratio, .65) * factor;
 }
 
 export function energiePerSeconde(power: number, ftp: number): number {
@@ -120,13 +123,9 @@ function startAchtervolging(status: VluchtenStatus, events: Gebeurtenis[]): void
   events.push({ kind: 'bericht', tekst: status.message }, { kind: 'ster', sterren: 1 });
 }
 
-function policeSpeedDelta(s: VluchtenStatus, ftp: number, difficulty: Moeilijkheid): number {
-  // De politie rijdt relatief ten opzichte van de actuele snelheid van de vluchter.
-  // Daardoor kan de voorsprong zowel groeien als afnemen; de eerdere vaste
-  // FTP-ratio liet de voorsprong bij veel simulatorinstellingen naar 140 m lopen.
-  const escalation = -4.5 + (Math.max(1, s.stars) - 1) * 1.2;
-  const performance = Math.max(-1.2, Math.min(1.2, (s.filteredPower / Math.max(1, ftp) - 0.75) * 2.4));
-  return escalation - performance + MOEILIJKHEID[difficulty].policeOffsetKmh;
+export function basisPolitieSnelheid(stars: number, difficulty: Moeilijkheid, duur?: number): number {
+  const factor = duur === 300 ? 1.05 : duur === 900 ? .97 : duur === 1200 ? .95 : 1;
+  return (21 + 3 * Math.max(1, Math.min(6, stars)) + MOEILIJKHEID[difficulty].policeOffsetKmh) * factor;
 }
 function updateEffects(s: VluchtenStatus, dt: number, events: Gebeurtenis[]): void {
   s.cooldown = Math.max(0,s.cooldown-dt); s.policeCooldown = Math.max(0,s.policeCooldown-dt);
@@ -223,8 +222,7 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   status.distanceM += status.playerSpeedKmh/3.6*dt;
   const target = (has('adrenaline')?-1.5:0)+(has('wegversperring')?1.5:0);
   status.gradeOffset += Math.max(-dt*.5,Math.min(dt*.5,target-status.gradeOffset));
-  const policeDelta = policeSpeedDelta(status, settings.ftp, settings.moeilijkheid);
-  const policeSpeed = Math.max(0, status.playerSpeedKmh + policeDelta + (has('sirene') ? 5 : 0) - (has('rookbom') ? 5 : 0));
+  const policeSpeed = Math.max(0, basisPolitieSnelheid(status.stars, settings.moeilijkheid, settings.duur) + (has('sirene') ? 5 : 0) - (has('rookbom') ? 5 : 0));
   updateEffects(status,dt,events);
   // Sterren nemen toe op basis van verstreken tijd. Goede inspanning vertraagt de opbouw.
   const ratio = status.power / Math.max(1, settings.ftp);

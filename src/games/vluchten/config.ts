@@ -20,7 +20,7 @@ export type VluchtenMode = 'sim' | 'erg';
 export type Moeilijkheid = 'rustig' | 'normaal' | 'uitdagend';
 
 export const MOEILIJKHEID: Readonly<Record<Moeilijkheid, { policeOffsetKmh: number; starTimeFactor: number }>> = {
-  rustig: { policeOffsetKmh: -1.2, starTimeFactor: 1.2 },
+  rustig: { policeOffsetKmh: -3, starTimeFactor: 1.2 },
   normaal: { policeOffsetKmh: 0, starTimeFactor: 1 },
-  uitdagend: { policeOffsetKmh: 1.2, starTimeFactor: 0.85 },
+  uitdagend: { policeOffsetKmh: 3, starTimeFactor: 0.85 },
 };

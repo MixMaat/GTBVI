@@ -207,6 +207,9 @@ export function createApp(opts: AppOptions): App {
       settings: new URL('./assets/wantedride/instellingen.jpg', import.meta.url).href,
       profile: new URL('./assets/wantedride/profile.webp', import.meta.url).href,
       history: new URL('./assets/wantedride/history.webp', import.meta.url).href,
+      'kluis-vermogen': new URL('./assets/wantedride/kluis-vermogen.webp', import.meta.url).href,
+      'kluis-cadans': new URL('./assets/wantedride/kluis-cadans.webp', import.meta.url).href,
+      'kluis-combinatie': new URL('./assets/wantedride/kluis-combinatie.webp', import.meta.url).href,
       home: new URL('./assets/wantedride/title.jpg', import.meta.url).href,
     };
     return files[id] ?? null;
@@ -278,6 +281,20 @@ export function createApp(opts: AppOptions): App {
         grid.append(button);
       }
       page.append(grid);
+
+      page.append(el('h2', 'gtb-section-title', 'OPEN DE KLUIS · IN ONTWIKKELING'));
+      const kluisGrid = el('div', 'gtb-game-grid');
+      for (const variant of ['vermogen', 'cadans', 'combinatie']) {
+        const tile = el('div', 'gtb-game-card');
+        const icon = el('span', 'gtb-game-icon');
+        const image = el('img', 'gtb-game-artwork'); image.src = wantedArtwork(`kluis-${variant}`) ?? ''; image.alt = '';
+        icon.append(image);
+        const copy = el('span', 'gtb-game-copy');
+        copy.dataset.subtitle = variant === 'combinatie' ? 'LATER · CONCEPT' : 'BINNENKORT';
+        copy.append(el('strong', undefined, variant.toUpperCase()));
+        tile.append(icon, copy); kluisGrid.append(tile);
+      }
+      page.append(kluisGrid);
 
       // In simulator mode exposeerbare testbediening op het startscherm; bij een echte trainer verborgen.
       if (opts.adapter.kind === 'simulator') {

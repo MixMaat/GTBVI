@@ -1,11 +1,11 @@
 import {describe,it,expect} from 'vitest';
-import {nieuweStatus,stap,energiePerSeconde,activeerHulpmiddel,trainerInstelling,snelheidKmh,type Instellingen} from '../../src/games/vluchten/model';
+import {nieuweStatus,stap,energiePerSeconde,activeerHulpmiddel,trainerInstelling,snelheidKmh,basisPolitieSnelheid,type Instellingen} from '../../src/games/vluchten/model';
 const settings:Instellingen={ftp:200,kg:75,mode:'sim',moeilijkheid:'normaal'};
 const input={power:200,cadence:90,speedKmh:30};
 describe('Vluchten',()=>{
  it('30 seconden zonder energie',()=>{const s=nieuweStatus();for(let i=0;i<60;i++)stap(s,.5,input,settings);expect(s.fase).toBe('achtervolging');expect(s.energy).toBe(0);expect(s.policeEnergy).toBeGreaterThanOrEqual(50);});
  it('energiegrenzen',()=>{expect([80,100,140,180,220,260].map(p=>energiePerSeconde(p,200))).toEqual([0,.25,.5,1,1.5,2]);});
- it('snelheid onafhankelijk van trainer',()=>{expect(snelheidKmh(input,200)).toBe(36);expect(snelheidKmh({...input,cadence:30,speedKmh:80},200)).toBe(36);});
+ it('snelheid onafhankelijk van trainer',()=>{expect(snelheidKmh(input,200)).toBe(36);expect(snelheidKmh({...input,speedKmh:80},200)).toBe(36);expect(snelheidKmh({...input,cadence:30},200)).toBeCloseTo(30.6);});
  it('50 energie, aparte rollen, cooldown',()=>{const s=nieuweStatus();s.fase='achtervolging';s.energy=100;s.policeEnergy=50;expect(activeerHulpmiddel(s,'adrenaline')).toBe(true);expect(s.energy).toBe(50);expect(activeerHulpmiddel(s,'rookbom')).toBe(false);expect(activeerHulpmiddel(s,'sirene')).toBe(true);for(let i=0;i<30;i++)stap(s,.5,input,settings);expect(s.cooldown).toBe(10);expect(activeerHulpmiddel(s,'rookbom')).toBe(false);for(let i=0;i<20;i++)stap(s,.5,input,settings);expect(activeerHulpmiddel(s,'rookbom')).toBe(true);});
  it('weerstand geleidelijk en ERG onveranderd',()=>{const s=nieuweStatus();s.fase='achtervolging';s.energy=50;activeerHulpmiddel(s,'adrenaline');for(let i=0;i<6;i++)stap(s,.5,input,settings);expect(trainerInstelling(s,settings).value).toBe(-1.5);expect(trainerInstelling(s,{...settings,mode:'erg'}).value).toBe(130);s.gear=13;expect(trainerInstelling(s,settings).value).toBeCloseTo(-1.15);});
  it('ontsnappen na gekozen duur',()=>{const s=nieuweStatus();for(let i=0;i<660;i++)stap(s,.5,input,{...settings,duur:300});expect(s.fase).toBe('ontsnapt');});
@@ -70,3 +70,12 @@ describe('Voorsprongfeedback',()=>{
  it('markeert een groeiende voorsprong groen via trend 1',()=>{const s=nieuweStatus();s.fase='achtervolging';s.gapM=80;stap(s,.5,{power:200,cadence:90,speedKmh:36},settings);expect(s.gapTrend).toBe(1);});
  it('markeert een kleiner wordende voorsprong rood via trend -1',()=>{const s=nieuweStatus();s.fase='achtervolging';s.stars=6;s.gapM=80;for(let i=0;i<5;i++)stap(s,.5,{power:50,cadence:60,speedKmh:9},settings);expect(s.gapTrend).toBe(-1);});
 });
+
+ describe('6.16a onafhankelijke snelheid',()=>{
+ it('politie reageert niet op vermogen of voorsprong',()=>{
+  const a=nieuweStatus(), b=nieuweStatus(); a.fase=b.fase='achtervolging'; a.stars=b.stars=3; a.gapM=100; b.gapM=900;
+  stap(a,.5,{...input,power:100},settings); stap(b,.5,{...input,power:300},settings);
+  expect(a.policeSpeedKmh).toBe(30); expect(b.policeSpeedKmh).toBe(30); expect(b.playerSpeedKmh).toBeGreaterThan(a.playerSpeedKmh);
+ });
+ it('ster, duur en moeilijkheid bepalen de basissnelheid',()=>{expect(basisPolitieSnelheid(6,'normaal')).toBe(39);expect(basisPolitieSnelheid(1,'rustig',300)).toBeCloseTo(22.05);});
+ });
