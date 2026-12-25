@@ -37,6 +37,7 @@ it('viert ontsnapping vijf seconden zonder extra ritduur of verlies van max ster
   const val = (key:string) => game.hud().fields.find(f=>f.key===key)?.value;
   for(let i=0;i<660;i++) game.update(.5,frame);
   expect(val('_escaped')).toBe(1); expect(val('_done')).toBe(0); expect(val('stars')).toBe(0);
+  expect(val('resterend')).toBe('0:00'); expect(val('achtervolging')).toBe('5:00');
   const time = val('time'); const distance = val('distance');
   for(let i=0;i<9;i++) game.update(.5,frame);
   expect(val('_done')).toBe(0); game.update(.5,frame); expect(val('_done')).toBe(1);

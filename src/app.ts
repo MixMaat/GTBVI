@@ -736,7 +736,7 @@ export function createApp(opts: AppOptions): App {
         power.hidden = true;
         power.append(el('strong', undefined, 'Power-up beschikbaar!'),
           el('span', undefined, 'Tik op ADRENALINE: 15% sneller in het spel; in SIM geleidelijk minder hellingsweerstand (15 s).'),
-          el('span', undefined, 'Tik op ROOKBOM: politie 5 km/u langzamer (15 s).'));
+          el('span', undefined, 'Tik op ROOKBOM: politie 5 km/u langzamer en sterrenopbouw gepauzeerd (15 s).'));
         scene.append(gameCanvas, power);
         const verder = controls.querySelector<HTMLButtonElement>('[data-action="bekijk-resultaat"]');
         if (verder) scene.append(verder);

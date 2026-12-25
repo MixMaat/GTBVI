@@ -9,6 +9,7 @@ describe('dialoogstijlen', () => {
   it('gebruikt centrale profielen en behoudt eindmeldingen', () => {
     expect(dialogueEmoji('maya')).toBe('👩🏻');
     expect(vluchtDialogue('Een tweede politiefietser sluit aan.')).toBe('👮 Een tweede politiefietser sluit aan.');
+    expect(vluchtDialogue('Centrale: nieuwe melding')).toBe('👮 Centrale: nieuwe melding');
     expect(vluchtDialogue('BUSTED!')).toBe('BUSTED!');
     expect(vluchtDialogue('')).toBe('');
   });

@@ -180,7 +180,7 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
     { tijd: 14, tekst: '"Verdachte is op een wielrenfiets gesprongen en vertrokken in oostelijke richting."' },
     { tijd: 19, tekst: 'Eenheid 912 vertrekt naar de locatie.' },
     { tijd: 24, tekst: 'Zoek rustig je ritme. Je hebt een kleine voorsprong.' },
-    { tijd: 30, tekst: 'In de verte hoor je sirenes. Ze zijn nog ver weg.' },
+    { tijd: 30, tekst: 'De politie is onderweg. Houd je voorsprong in de gaten.' },
     { tijd: 38, tekst: 'Zoek je cadans: tussen 85 en 105 omwentelingen per minuut houd je tempo.' },
     { tijd: 52, tekst: 'De achtervolging is begonnen! Houd je voorsprong in de gaten!' },
   ];

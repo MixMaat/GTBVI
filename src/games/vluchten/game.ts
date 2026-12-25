@@ -130,6 +130,8 @@ const vluchtenModule: GameModule = {
       hud(): HudModel {
         return { fields: [
           { key: 'time', value: tijd(status.elapsed) },
+          { key: 'achtervolging', value: tijd(status.chaseElapsed) },
+          { key: 'resterend', value: params.duur ? tijd(Math.ceil(params.duur - status.chaseElapsed)) : 'Survival' },
           { key: 'distance', value: (status.distanceM / 1000).toFixed(2), unit: 'km' },
           { key: 'gap', value: Math.round(status.gapM), unit: 'm' },
           { key: '_gapTrend', value: status.gapTrend },
@@ -139,6 +141,9 @@ const vluchtenModule: GameModule = {
           { key: 'power', value: Math.round(status.power), unit: 'W' },
           { key: 'cadence', value: Math.round(status.cadence), unit: 'rpm' },
           { key: 'speed', value: status.playerSpeedKmh.toFixed(1), unit: 'km/u' },
+          { key: 'politiesnelheid', value: status.fase === 'achtervolging' ? status.policeSpeedKmh.toFixed(1) : '—', unit: 'km/u' },
+          { key: 'pctFtp', value: Math.round(status.power / params.ftp * 100), unit: '%' },
+          ...(params.mode === 'erg' ? [{ key: 'doelvermogen', value: M.trainerInstelling(status, params).value, unit: 'W' }] : []),
           {key:'_gear',value:params.mode==='sim'?status.gear:'ERG'},
           {key:'politie energie',value:Math.round(status.policeEnergy),unit:'%'},
           {key:'afkoeling',value:Math.ceil(status.cooldown),unit:'s'},
