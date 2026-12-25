@@ -1,3 +1,6 @@
+import { mountCoop } from './multiplayer-vault';
+import { localCoop } from '../services/multiplayer/vault-coop';
+import type { ControlLeaseHandle } from '../types/game';
 import { riderBadge, riderId } from './rider-choice';
 import { mountMultiplayerSprint } from './multiplayer-sprint';
 import type { MatchSample } from '../services/multiplayer/sprint-match';
@@ -5,7 +8,7 @@ import type { Screen } from '../core/router';
 import { onlineConfigured, onlineLobby } from '../services/multiplayer/online';
 import { LocalLobby } from '../services/multiplayer/local';
 import { vaultRoles, roleFor, type VaultRole, type Command, type GameId, type Room, type Trainer } from '../services/multiplayer/lobby';
-interface Options { game: GameId; name: string; ftp: number; rider?: string; trainer: () => Trainer; connect: () => Promise<void>; back: () => void; invite?: string; sample: () => MatchSample | null; simulator?: () => HTMLElement }
+interface Options { lease?: (mode: "sim"|"erg")=>ControlLeaseHandle|null; game: GameId; name: string; ftp: number; rider?: string; trainer: () => Trainer; connect: () => Promise<void>; back: () => void; invite?: string; sample: () => MatchSample | null; simulator?: () => HTMLElement }
 export function lobbyScreen(o: Options): Screen<void> {
   let id: string = crypto.randomUUID();
   let local = o.game !== 'sprint8' && new URLSearchParams(location.search).get('local') === '1';
@@ -27,7 +30,7 @@ export function lobbyScreen(o: Options): Screen<void> {
     page.append(node('h2', 'MULTIPLAYER · ' + o.game.toUpperCase()), mode, msg, body, button('← TERUG', o.back));
     const render = () => {
       if (closed || matchStop) return; body.replaceChildren();
-      mode.textContent = roles ? (local ? 'LOKALE KLUISLOBBY' : 'ONLINE KLUISLOBBY') + ' · voorbereiding, nog geen spel' : local ? 'LOKALE TESTLOBBY · twee tabbladen' : o.game === 'sprint8' ? 'ONLINE · SPRINT 8' : 'ONLINE LOBBY · Vluchten (nog geen speelbare wedstrijd)';
+      mode.textContent = roles ? (local ? 'LOKALE KLUISLOBBY' : 'ONLINE KLUISLOBBY') + (o.game==='vault-coop'?' · CO-OP':' · voorbereiding, nog geen spel') : local ? 'LOKALE TESTLOBBY · twee tabbladen' : o.game === 'sprint8' ? 'ONLINE · SPRINT 8' : 'ONLINE LOBBY · Vluchten (nog geen speelbare wedstrijd)';
       if (!room) {
         const input = document.createElement('input'); input.placeholder = 'KAMERCODE'; input.maxLength = 6; input.value = o.invite ?? ''; input.setAttribute('aria-label','Kamercode');
         if (roles) { const select = document.createElement('select'); select.setAttribute('aria-label','Eigen rol bij aanmaken'); for (const role of roles) { const option = document.createElement('option'); option.value = role; option.textContent = roleLabel(role); select.append(option); } select.value = hostRole ?? roles[0]; select.onchange = () => { hostRole = roles.find(r => r === select.value); }; body.append(node('p','Kies je rol bij aanmaken'),select); }
@@ -42,13 +45,17 @@ export function lobbyScreen(o: Options): Screen<void> {
         if (o.game === 'vluchten') for (const duration of [5,10,15,20]) { const b = button(`${duration} MIN${duration === r.settings.duration ? ' ✓' : ''}`, () => void send({type:'settings',settings:{...r.settings,duration}})); body.append(b); }
       }
       body.append(button('TRAINER VERBINDEN', () => { void o.connect().then(() => send({type:'trainer',trainer:o.trainer()})).catch(e => { msg.textContent = String(e); }); }), button(me.ready ? 'NIET GEREED' : 'GEREED', () => void send({type:'ready',ready:!me.ready})));
-      if (r.host === id) { const start = button(!local && o.game === 'sprint8' ? 'START WEDSTRIJD' : 'TEST COUNTDOWN (GEEN SPEL)', () => void send({type:'start'})); start.disabled = r.players.length !== 2 || !r.players.every(p => p.ready) || (r.startsAt !== null && (!local && o.game === 'sprint8' || r.startsAt > Date.now() + offset)); body.append(start); }
+      if (r.host === id) { const start = button((!local && o.game === 'sprint8' || o.game==='vault-coop') ? 'START WEDSTRIJD' : 'TEST COUNTDOWN (GEEN SPEL)', () => void send({type:'start'})); start.disabled = r.players.length !== 2 || !r.players.every(p => p.ready) || (r.startsAt !== null && (!local && o.game === 'sprint8' || r.startsAt > Date.now() + offset)); body.append(start); }
       if (r.startsAt !== null) { const countdown = node('h3', Math.max(0, Math.ceil((r.startsAt-Date.now()-offset)/1000)).toString()); countdown.dataset.countdown = String(r.startsAt); body.append(countdown); }
     };
     send = async cmd => { if (busy || closed) return; busy = true; try { const reply = await backend.request(code,cmd); if (closed && (cmd.type === 'create' || cmd.type === 'join')) { void backend.request(code,{type:'leave'}).catch(() => {}); } if (!closed) { offset = reply.now - Date.now(); room = reply.room; msg.textContent = ''; render(); } } catch(e) { if (!closed) msg.textContent = String(e); } finally { busy = false; } };
     const enter = async (type: 'create' | 'join') => { if (busy) return; busy = true; try { if (!local) { if (!onlineConfigured()) throw Error('Online lobby niet geconfigureerd. Kies lokale testlobby of configureer Supabase.'); id = await online.identify(); backend = online.backend; } else { id = crypto.randomUUID(); backend = new LocalLobby(id,o.game); } } catch(e) { msg.textContent = String(e); return; } finally { busy = false; } if (closed) return; await send({type,name:o.name,ftp:o.ftp,rider:riderId(o.rider),...(type === 'create' && hostRole ? {hostRole} : {})}); if (closed || !room) return; off?.(); off = backend.watch(code, reply => { if (!busy && !closed && !matchStop) { offset = reply.now - Date.now(); room = reply.room; msg.textContent = ''; render(); } }); await send({type:'trainer',trainer:o.trainer()}); };
     timer = setInterval(() => {
       if (matchStop) return;
+      if(o.game==='vault-coop' && room?.startsAt!=null && Date.now()+offset>=room.startsAt && !busy){
+        off?.(); if(timer!==undefined)clearInterval(timer); mode.textContent='OPEN DE KLUIS · CO-OP';
+        try{matchStop=mountCoop(body,room,id,local?localCoop(id,room.host):online.coop,o.sample,o.lease?.(roleFor(room,id)==='cadence'?'erg':'sim')??null,o.trainer()==='simulator'?o.simulator:undefined);}catch(e){msg.textContent=String(e);matchStop=()=>{};}return;
+      }
       if (!local && o.game === 'sprint8' && room?.startsAt != null) {
         if (busy) return;
         if (room.players.length !== 2 || !room.players.some(p => p.id === id)) { msg.textContent = 'Wedstrijdkamer niet meer geldig. Ga terug en open een nieuwe kamer.'; return; }

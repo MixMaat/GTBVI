@@ -1,3 +1,4 @@
+import type { CoopExchange, CoopReply } from './vault-coop';
 import type { MatchExchange, MatchReply } from './sprint-match';
 import { validCode, type Command, type GameId, type LobbyBackend, type Reply } from './lobby';
 import { MULTIPLAYER_PROTOCOL } from './protocol';
@@ -97,7 +98,12 @@ export function onlineLobby(game: GameId, onWatchError: (error: unknown) => void
     if (!Number.isFinite(reply.now) || !Array.isArray(reply.players)) throw Error('Ongeldig wedstrijdantwoord.');
     return reply;
   };
-  return { exchange,
+  const coop: CoopExchange = async (code,start,input,state) => {
+    const response=await fetch(new URL('/rest/v1/rpc/gtb_vault_coop_v1',url),{method:'POST',headers:{apikey:publicKey,Authorization:`Bearer ${await accessToken()}`,'Content-Type':'application/json'},body:JSON.stringify({p_code:code,p_start:start,p_input:input,p_state:state}),signal:AbortSignal.timeout(5000)});
+    if(!response.ok)throw Error(`Co-op verbinding (${response.status})`);
+    return await response.json() as CoopReply;
+  };
+  return { exchange, coop,
     backend: new SupabaseLobby({ url, publicKey, accessToken, game, onWatchError }),
     identify: async () => (await ensureSession()).user.id,
   };

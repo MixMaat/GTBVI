@@ -303,7 +303,7 @@ export function createApp(opts: AppOptions): App {
         tile.append(icon, copy, el('span', 'gtb-arrow')); kluisGrid.append(tile);
       }
       page.append(kluisGrid);
-      for (const [game,label] of [['vault-coop','KLUIS · CO-OP LOBBY'],['vault-versus','KLUIS · 1V1 LOBBY']] as const) { const b = el('button','gtb-small-button',label+' (TEST)'); b.onclick = () => openLobby(game); page.append(b); }
+      for (const [game,label] of [['vault-coop','KLUIS · CO-OP LOBBY'],['vault-versus','KLUIS · 1V1 LOBBY']] as const) { const b = el('button','gtb-small-button',label+(game==='vault-coop'?'':' (TEST)')); b.onclick = () => openLobby(game); page.append(b); }
       const vaultPreview = el('button', 'gtb-small-button', 'KLUIS · GRAFISCHE TEST');
       vaultPreview.addEventListener('click', () => router.push(vaultDemo, undefined));
       page.append(vaultPreview);
@@ -360,7 +360,7 @@ export function createApp(opts: AppOptions): App {
     if (game !== 'sprint8' && game !== 'vluchten' && game !== 'vault-coop' && game !== 'vault-versus') return;
     router.push(lobbyScreen({ game, name: activeProfile?.name ?? 'Speler', ftp: activeProfile?.ftp ?? 200, rider: riderId(activeProfile?.rider),
       trainer: () => device.connection !== 'connected' ? 'none' : opts.adapter.kind === 'simulator' ? 'simulator' : 'real',
-      connect: () => device.connect(), sample: () => { const s = device.snapshot(); return s.power === null ? null : { power: s.power, cadence: s.cadence, speed: s.speed }; },
+      lease: mode=>device.requestControl('vault-coop',mode), connect: () => device.connect(), sample: () => { const s = device.snapshot(); return s.power === null ? null : { power: s.power, cadence: s.cadence, speed: s.speed }; },
       ...(opts.adapter.kind === 'simulator' ? { simulator: simulatorPanel } : {}), back: () => void router.pop(), ...(invite ? { invite } : {}) }), undefined);
   }
 
