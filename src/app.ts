@@ -303,7 +303,7 @@ export function createApp(opts: AppOptions): App {
         tile.append(icon, copy, el('span', 'gtb-arrow')); kluisGrid.append(tile);
       }
       page.append(kluisGrid);
-      for (const [game,label] of [['vault-coop','KLUIS · CO-OP LOBBY'],['vault-versus','KLUIS · 1V1 LOBBY']] as const) { const b = el('button','gtb-small-button',label+(game==='vault-coop'?'':' (TEST)')); b.onclick = () => openLobby(game); page.append(b); }
+      for (const [game,label] of [['vault-coop','KLUIS · CO-OP LOBBY'],['vault-versus','KLUIS · 1V1 LOBBY']] as const) { const b = el('button','gtb-small-button',label); b.onclick = () => openLobby(game); page.append(b); }
       const vaultPreview = el('button', 'gtb-small-button', 'KLUIS · GRAFISCHE TEST');
       vaultPreview.addEventListener('click', () => router.push(vaultDemo, undefined));
       page.append(vaultPreview);
