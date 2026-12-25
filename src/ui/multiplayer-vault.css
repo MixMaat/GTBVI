@@ -5,3 +5,11 @@
 .mp-vault-rider-label { position: absolute; top: 34%; width: 20%; text-align: center; color: white; text-shadow: 0 1px 4px black,0 1px 4px black; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(10px,1.5vw,16px); }
 .mp-vault-choices:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; }
 .mp-vault-choices button[aria-pressed=true] { outline: 2px solid #22d3ee; outline-offset: -2px; }
+.mp-vault-play { position:fixed; inset:0; z-index:1000; box-sizing:border-box; padding:clamp(4px,1vw,12px); display:flex; flex-direction:column; gap:4px; overflow:hidden; }
+.mp-vault-play .mp-vault-heading { font-family:Orbitron,system-ui,sans-serif; font-size:clamp(12px,2.6vmin,22px); }
+.mp-vault-play .mp-vault-status,.mp-vault-play .mp-vault-dialog { font-size:clamp(9px,1.9vmin,15px); color:#ff8fd0; }
+.mp-vault-scene { flex:1 1 0; min-height:0; min-width:0; display:flex; align-items:center; justify-content:center; container-type:size; }
+.mp-vault-stage { width:min(100cqw,177.777cqh); max-height:100%; flex:none; }
+.mp-vault-play .mp-vault-stop { align-self:center; }
+.mp-vault-play .mp-vault-choices button { font-size:clamp(9px,1.8vmin,14px); }
+.mp-vault-play [hidden] { display:none!important; }

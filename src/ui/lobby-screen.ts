@@ -1,3 +1,4 @@
+import type { AudioEngine } from '../services/audio/engine';
 import { mountCoop } from './multiplayer-vault';
 import { localCoop } from '../services/multiplayer/vault-coop';
 import type { ControlLeaseHandle } from '../types/game';
@@ -8,7 +9,7 @@ import type { Screen } from '../core/router';
 import { onlineConfigured, onlineLobby } from '../services/multiplayer/online';
 import { LocalLobby } from '../services/multiplayer/local';
 import { vaultRoles, roleFor, type VaultRole, type Command, type GameId, type Room, type Trainer } from '../services/multiplayer/lobby';
-interface Options { lease?: (mode: "sim"|"erg")=>ControlLeaseHandle|null; game: GameId; name: string; ftp: number; rider?: string; trainer: () => Trainer; connect: () => Promise<void>; back: () => void; invite?: string; sample: () => MatchSample | null; simulator?: () => HTMLElement }
+interface Options { audio?:AudioEngine; lease?: (mode: "sim"|"erg")=>ControlLeaseHandle|null; game: GameId; name: string; ftp: number; rider?: string; trainer: () => Trainer; connect: () => Promise<void>; back: () => void; invite?: string; sample: () => MatchSample | null; simulator?: () => HTMLElement }
 export function lobbyScreen(o: Options): Screen<void> {
   let id: string = crypto.randomUUID();
   let local = o.game !== 'sprint8' && new URLSearchParams(location.search).get('local') === '1';
@@ -34,7 +35,7 @@ export function lobbyScreen(o: Options): Screen<void> {
       if (!room) {
         const input = document.createElement('input'); input.placeholder = 'KAMERCODE'; input.maxLength = 6; input.value = o.invite ?? ''; input.setAttribute('aria-label','Kamercode');
         if (roles) { const select = document.createElement('select'); select.setAttribute('aria-label','Eigen rol bij aanmaken'); for (const role of roles) { const option = document.createElement('option'); option.value = role; option.textContent = roleLabel(role); select.append(option); } select.value = hostRole ?? roles[0]; select.onchange = () => { hostRole = roles.find(r => r === select.value); }; body.append(node('p','Kies je rol bij aanmaken'),select); }
-        if (o.game !== 'sprint8') body.append(button(local ? 'NAAR ONLINE WEDSTRIJD' : 'NAAR LOKALE COUNTDOWN-TEST', () => { if (!busy) { local = !local; render(); } })); body.append(button('WEDSTRIJD AANMAKEN', () => { const bytes = crypto.getRandomValues(new Uint8Array(6)); if (busy) return; code = Array.from(bytes, b => 'ACDEFGHJKMNPQRSTUVWXYZ2345679'[b % 'ACDEFGHJKMNPQRSTUVWXYZ2345679'.length]).join(''); void enter('create'); }), input, button('DEELNEMEN', () => { if (busy) return; code = input.value.trim().toUpperCase(); void enter('join'); })); return;
+        if (o.game !== 'sprint8') body.append(button(local ? 'NAAR ONLINE WEDSTRIJD' : roles?'NAAR LOKALE WEDSTRIJD':'NAAR LOKALE COUNTDOWN-TEST', () => { if (!busy) { local = !local; render(); } })); body.append(button('WEDSTRIJD AANMAKEN', () => { const bytes = crypto.getRandomValues(new Uint8Array(6)); if (busy) return; code = Array.from(bytes, b => 'ACDEFGHJKMNPQRSTUVWXYZ2345679'[b % 'ACDEFGHJKMNPQRSTUVWXYZ2345679'.length]).join(''); void enter('create'); }), input, button('DEELNEMEN', () => { if (busy) return; code = input.value.trim().toUpperCase(); void enter('join'); })); return;
       }
       const r = room; const me = r.players.find(p => p.id === id); if (!me) return;
       body.append(node('h3', 'KAMER ' + r.code), button('UITNODIGING KOPIEREN', () => { const url = new URL(location.href); url.searchParams.delete('adapter'); url.searchParams.set('room', r.code); url.searchParams.set('game', o.game); if (local) url.searchParams.set('local','1'); else url.searchParams.delete('local'); void navigator.clipboard.writeText(url.href).then(() => { msg.textContent = 'Link gekopieerd.'; }, () => { msg.textContent = url.href; }); }));
@@ -54,7 +55,7 @@ export function lobbyScreen(o: Options): Screen<void> {
       if (matchStop) return;
       if(roles && room?.startsAt!=null && Date.now()+offset>=room.startsAt && !busy){
         off?.(); if(timer!==undefined)clearInterval(timer); mode.textContent=o.game==='vault-coop'?'OPEN DE KLUIS · CO-OP':'OPEN DE KLUIS · 1V1';
-        try{matchStop=mountCoop(body,room,id,local?localCoop(id,room.host):online.coop,o.sample,o.lease?.(roleFor(room,id)==='cadence'?'erg':'sim')??null,o.trainer()==='simulator'?o.simulator:undefined);}catch(e){msg.textContent=String(e);matchStop=()=>{};}return;
+        try{matchStop=mountCoop(body,room,id,local?localCoop(id,room.host):online.coop,o.sample,o.lease?.(roleFor(room,id)==='cadence'?'erg':'sim')??null,o.trainer()==='simulator'?o.simulator:undefined,o.back,o.audio);}catch(e){msg.textContent=String(e);matchStop=()=>{};}return;
       }
       if (!local && o.game === 'sprint8' && room?.startsAt != null) {
         if (busy) return;

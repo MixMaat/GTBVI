@@ -220,10 +220,18 @@ export function createApp(opts: AppOptions): App {
 
 
 
-  const vaultPower = vaultPreviewScreen(() => void router.pop(), {ftp:()=>activeProfile?.ftp??200,sample:()=>device.snapshot(),lease:()=>device.requestControl('vault-power','sim')});
-  const vaultCadence = vaultPreviewScreen(() => void router.pop(), {mode:'cadence',ftp:()=>activeProfile?.ftp??200,sample:()=>device.snapshot(),lease:()=>device.requestControl('vault-cadence','erg')});
-  const vaultCombination = vaultPreviewScreen(() => void router.pop(), {mode:'combination',ftp:()=>activeProfile?.ftp??200,sample:()=>device.snapshot(),lease:()=>device.requestControl('vault-combination','sim')});
-  const vaultDemo = vaultPreviewScreen(() => void router.pop());
+  const vaultPower = vaultPreviewScreen(() => void router.pop(), {audio,rider:()=>activeProfile?.rider,ftp:()=>activeProfile?.ftp??200,sample:()=>device.snapshot(),lease:()=>device.requestControl('vault-power','sim')});
+  const vaultCadence = vaultPreviewScreen(() => void router.pop(), {audio,mode:'cadence',rider:()=>activeProfile?.rider,ftp:()=>activeProfile?.ftp??200,sample:()=>device.snapshot(),lease:()=>device.requestControl('vault-cadence','erg')});
+  const vaultCombination = vaultPreviewScreen(() => void router.pop(), {audio,mode:'combination',rider:()=>activeProfile?.rider,ftp:()=>activeProfile?.ftp??200,sample:()=>device.snapshot(),lease:()=>device.requestControl('vault-combination','sim')});
+  const vaultChoice: Screen<void> = { id:'vault-choice', mount(){
+    const page=el('section','screen game-choice'); page.append(el('h2','gtb-choice-title','OPEN DE KLUIS · COMBINATIE'));
+    for(const [label,detail,action] of [
+      ['ALLEEN SPELEN','Vermogen en cadans',()=>{if(device.connection!=='connected'){overlays.toast('Verbind eerst je trainer.',4000);return;}router.push(vaultCombination,undefined);}],
+      ['CO-OP','Samen de kluis kraken',()=>openLobby('vault-coop')],
+      ['1 VS 1','Kraker tegen bewaker',()=>openLobby('vault-versus')]
+    ] as const){const wrap=el('div','gtb-choice-option');const b=el('button','gtb-choice-card',label);b.onclick=action;wrap.append(b,el('small','gtb-choice-help',detail));page.append(wrap);}
+    const back=el('button','gtb-back','TERUG');back.onclick=()=>void router.pop();page.append(back);return page;
+  }};
   const homeScreen: Screen<void> = {
     id: 'home',
     mount() {
@@ -289,25 +297,20 @@ export function createApp(opts: AppOptions): App {
       }
       page.append(grid);
 
-      page.append(el('h2', 'gtb-section-title', 'OPEN DE KLUIS · IN ONTWIKKELING'));
+      page.append(el('h2', 'gtb-section-title', 'OPEN DE KLUIS'));
       const kluisGrid = el('div', 'gtb-game-grid game-list');
       for (const variant of ['vermogen', 'cadans', 'combinatie']) {
         const tile = el('button', 'gtb-game-card');
-        tile.onclick=()=>{if(device.connection!=='connected'){overlays.toast('Verbind eerst je trainer.',4000);return;}router.push(variant==='combinatie'?vaultCombination:variant==='cadans'?vaultCadence:vaultPower,undefined);};
+        tile.onclick=()=>{if(variant==='combinatie'){router.push(vaultChoice,undefined);return;}if(device.connection!=='connected'){overlays.toast('Verbind eerst je trainer.',4000);return;}router.push(variant==='cadans'?vaultCadence:vaultPower,undefined);};
         const icon = el('span', 'gtb-game-icon');
         const image = el('img', 'gtb-game-artwork'); image.src = wantedArtwork(`kluis-${variant}`) ?? ''; image.alt = '';
         icon.append(image);
         const copy = el('span', 'gtb-game-copy');
-        copy.dataset.subtitle = 'SPEEL SOLO';
+        copy.dataset.subtitle = variant==='combinatie'?'SOLO · CO-OP · 1V1':'SPEEL SOLO';
         copy.append(el('strong', undefined, variant.toUpperCase()));
         tile.append(icon, copy, el('span', 'gtb-arrow')); kluisGrid.append(tile);
       }
       page.append(kluisGrid);
-      for (const [game,label] of [['vault-coop','KLUIS · CO-OP LOBBY'],['vault-versus','KLUIS · 1V1 LOBBY']] as const) { const b = el('button','gtb-small-button',label); b.onclick = () => openLobby(game); page.append(b); }
-      const vaultPreview = el('button', 'gtb-small-button', 'KLUIS · GRAFISCHE TEST');
-      vaultPreview.addEventListener('click', () => router.push(vaultDemo, undefined));
-      page.append(vaultPreview);
-
       // In simulator mode exposeerbare testbediening op het startscherm; bij een echte trainer verborgen.
       if (opts.adapter.kind === 'simulator') {
         const simDetails = el('details', 'gtb-simulator-tools');
@@ -358,7 +361,7 @@ export function createApp(opts: AppOptions): App {
 
   function openLobby(game: string, invite?: string): void {
     if (game !== 'sprint8' && game !== 'vluchten' && game !== 'vault-coop' && game !== 'vault-versus') return;
-    router.push(lobbyScreen({ game, name: activeProfile?.name ?? 'Speler', ftp: activeProfile?.ftp ?? 200, rider: riderId(activeProfile?.rider),
+    router.push(lobbyScreen({ audio, game, name: activeProfile?.name ?? 'Speler', ftp: activeProfile?.ftp ?? 200, rider: riderId(activeProfile?.rider),
       trainer: () => device.connection !== 'connected' ? 'none' : opts.adapter.kind === 'simulator' ? 'simulator' : 'real',
       lease: mode=>device.requestControl('vault-coop',mode), connect: () => device.connect(), sample: () => { const s = device.snapshot(); return s.power === null ? null : { power: s.power, cadence: s.cadence, speed: s.speed }; },
       ...(opts.adapter.kind === 'simulator' ? { simulator: simulatorPanel } : {}), back: () => void router.pop(), ...(invite ? { invite } : {}) }), undefined);
@@ -1477,7 +1480,7 @@ export function createApp(opts: AppOptions): App {
       if (shuttingDown) return;
       shuttingDown = true;
       pendingSummary = null;
-      vaultDemo.dispose();vaultPower.dispose();vaultCadence.dispose();vaultCombination.dispose();
+      vaultPower.dispose();vaultCadence.dispose();vaultCombination.dispose();
       clearCelebrations();
       countdownEl?.remove(); countdownEl = null;
       if (timer !== null) clearInterval(timer);

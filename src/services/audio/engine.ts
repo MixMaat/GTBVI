@@ -74,6 +74,8 @@ export class AudioEngine {
   private set: readonly number[] = [];
   private intensity = 0;            // v1: MI
   private muted = false;
+  private volume = 0.4;
+  private duck = 1;
   private paused = false;
   private amb: AmbientState = { st: 'wait', next: 0, t0: 0, dur: 0, peak: 0, lv: 0 };
   private sirenLevel = 0;          // v1: SIRLVL (0..1), voor visuele/sirene-status
@@ -105,7 +107,7 @@ export class AudioEngine {
     this.ac = ac;
     if (ac.state === 'suspended') void ac.resume().catch(() => {});
     this.master = ac.createGain();
-    this.master.gain.value = 0.4;                       // v1: M.gain = .4
+    this.master.gain.value = this.volume;                       // v1: M.gain = .4
     this.master.connect(ac.destination);
     // Sirene: triangle-oscillator via een gain, altijd lopend, stil tot er een niveau is
     this.siren = ac.createOscillator();
@@ -127,8 +129,8 @@ export class AudioEngine {
   startMusic(): void {
     if (!this.ac || this.timer !== null) return;
     this.set = [0, -1, 1, -2, 2, -3, 3, -4, ...TRACKS.slice(4).map((_, i) => i + 4)];
-    this.trackIdx = 0;
-    if (this.music) this.music.gain.value = 1;
+    if (this.trackIdx < 0) this.startRadioMedia();
+    if (this.music) this.music.gain.value = this.duck;
     this.nextT = this.ac.currentTime + 0.1;
     this.step = 0;
     this.timer = this.setI(() => this.tick(), 25);       // v1: musicTick elke 25 ms
@@ -195,7 +197,7 @@ export class AudioEngine {
         this.startRadioMedia();
       } else {
         this.stopRadioMedia();
-        if (this.music) this.music.gain.value = 1;
+        if (this.music) this.music.gain.value = this.duck;
         this.nextT = this.ac.currentTime + 0.1;
         this.step = 0;
       }
@@ -203,6 +205,13 @@ export class AudioEngine {
     return this.radioName;
   }
 
+  get volumeLevel(): number { return this.volume; }
+  setVolume(v: number): void { this.volume = Math.max(0, Math.min(1, v)); this.applyMaster(); }
+  setMusicDucked(active: boolean): void {
+    this.duck = active ? .3 : 1;
+    if (this.music && this.timer !== null && this.trackIdx >= 0) this.music.gain.value = this.duck;
+    this.applyMaster();
+  }
   setMuted(m: boolean): void { this.muted = m; this.applyMaster(); }
   get isMuted(): boolean { return this.muted; }
 
@@ -278,7 +287,7 @@ export class AudioEngine {
       if (!media) return;
       this.radioMedia = media;
       media.loop = true;
-      media.volume = 0.4;
+      media.volume = this.volume * this.duck;
       media.muted = this.muted || this.paused;
       media.currentTime = 0;
       void media.play().catch(() => {});
@@ -293,9 +302,9 @@ export class AudioEngine {
   }
 
   private applyMaster(): void {
-    if (this.radioMedia) this.radioMedia.muted = this.muted || this.paused;
+    if (this.radioMedia) { this.radioMedia.muted = this.muted || this.paused; this.radioMedia.volume = this.volume * this.duck; }
     if (!this.master || !this.ac) return;
-    const target = this.muted || this.paused ? 0 : 0.4;
+    const target = this.muted || this.paused ? 0 : this.volume;
     this.master.gain.setTargetAtTime(target, this.ac.currentTime, 0.05);
     // v1: MB (muziekbus) is 1 bij 'warm' en 1 anders; hier vaste 1
   }
@@ -452,7 +461,7 @@ export class AudioEngine {
   }
   /** Muziekbus (v1: mb()), zit tussen de instrumenten en de master. */
   private mb(): GainLike {
-    if (!this.music) { this.music = this.ac!.createGain(); this.music.gain.value = 1; this.music.connect(this.master!); }
+    if (!this.music) { this.music = this.ac!.createGain(); this.music.gain.value = this.duck; this.music.connect(this.master!); }
     return this.music;
   }
 }
