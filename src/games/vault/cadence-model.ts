@@ -9,7 +9,7 @@ export class VaultCadenceModel extends VaultPreviewModel {
   constructor(readonly ftp:number,private readonly random:()=>number=Math.random){super();}
   targetPower():number{return Math.round(this.ftp*cadenceSettings[this.difficulty].erg/100);}
   band(d:VaultDifficulty=this.difficulty):string{const s=cadenceSettings[d];return `${s.min}–${s.max}`;}
-  get target():number|null{return this.code[Math.min(this.step,this.code.length-1)]??null;}
+  get target():number|null{if(this.seenRound!==this.round)return null;return this.code[Math.min(this.step,this.code.length-1)]??null;}
   tick(seconds:number, watts:number|null,rpm:number|null):void {
     if(this.phase==='finished'||!Number.isFinite(seconds)||seconds<=0)return;
     if(rpm===null||!Number.isFinite(rpm)){this.samples=[];return;}

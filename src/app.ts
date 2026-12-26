@@ -1,4 +1,3 @@
-import { rulesButton } from './ui/game-rules';
 import { vaultPreviewScreen } from './ui/vault-preview';
 import { GameCues } from './services/audio/game-cues';
 // App-shell: koppelt router, overlays, Device Manager, GameSession, opslag en scherm-wake-lock.
@@ -224,24 +223,13 @@ export function createApp(opts: AppOptions): App {
   const vaultPower = vaultPreviewScreen(() => void router.pop(), {audio,rider:()=>activeProfile?.rider,ftp:()=>activeProfile?.ftp??200,sample:()=>device.snapshot(),lease:()=>device.requestControl('vault-power','sim')});
   const vaultCadence = vaultPreviewScreen(() => void router.pop(), {audio,mode:'cadence',rider:()=>activeProfile?.rider,ftp:()=>activeProfile?.ftp??200,sample:()=>device.snapshot(),lease:()=>device.requestControl('vault-cadence','erg')});
   const vaultCombination = vaultPreviewScreen(() => void router.pop(), {audio,mode:'combination',rider:()=>activeProfile?.rider,ftp:()=>activeProfile?.ftp??200,sample:()=>device.snapshot(),lease:()=>device.requestControl('vault-combination','sim')});
-  function preStart(id: string, title: string, start: () => void): Screen<void> {
-    return {id: `voorbereiding:${id}`, mount() {
-      const page = el('section','screen game-choice'); page.append(el('h2','gtb-choice-title',title));
-      const go = el('button','gtb-choice-card','START'); go.onclick = start;
-      const back = el('button','gtb-back','← TERUG'); back.onclick = () => void router.pop();
-      page.append(rulesButton(router,id),go,back); return page;
-    }};
-  }
-  function prepareVault(id: string, title: string, screen: Screen<void>): void {
-    router.push(preStart(id,title,()=>{if(device.connection!=='connected'){overlays.toast('Verbind eerst je trainer.',4000);return;}router.replace(screen,undefined);}),undefined);
-  }
   const vaultChoice: Screen<void> = { id:'vault-choice', mount(){
     const page=el('section','screen game-choice'); page.append(el('h2','gtb-choice-title','OPEN DE KLUIS · COMBINATIE'));
     for(const [label,detail,action] of [
-      ['ALLEEN SPELEN','Vermogen en cadans',()=>prepareVault('vault-combination','OPEN DE KLUIS · COMBINATIE',vaultCombination)],
+      ['ALLEEN SPELEN','Vermogen en cadans',()=>{if(device.connection!=='connected'){overlays.toast('Verbind eerst je trainer.',4000);return;}router.push(vaultCombination,undefined);}],
       ['CO-OP','Samen de kluis kraken',()=>openLobby('vault-coop')],
       ['1 VS 1','Kraker tegen bewaker',()=>openLobby('vault-versus')]
-    ] as const){const wrap=el('div','gtb-choice-option');const b=el('button','gtb-choice-card',label);b.onclick=action;wrap.append(b,el('small','gtb-choice-help',detail));wrap.append(rulesButton(router,label==='CO-OP'?'vault-coop':label==='1 VS 1'?'vault-versus':'vault-combination'));page.append(wrap);}
+    ] as const){const wrap=el('div','gtb-choice-option');const b=el('button','gtb-choice-card',label);b.onclick=action;wrap.append(b,el('small','gtb-choice-help',detail));page.append(wrap);}
     const back=el('button','gtb-back','TERUG');back.onclick=()=>void router.pop();page.append(back);return page;
   }};
   const homeScreen: Screen<void> = {
@@ -305,12 +293,7 @@ export function createApp(opts: AppOptions): App {
         const arrow = el('span', 'gtb-arrow');
         button.append(icon, copy, arrow);
         button.addEventListener('click', card.action);
-        if (card.id === 'ftp-test') {
-          // Most Wanted FTP Survival is de bestaande FTP-testmodule. Houd de directe start intact.
-          const option = el('div', 'ftp-home-option');
-          option.append(button, rulesButton(router, 'ftp-test'));
-          grid.append(option);
-        } else grid.append(button);
+        grid.append(button);
       }
       page.append(grid);
 
@@ -318,7 +301,7 @@ export function createApp(opts: AppOptions): App {
       const kluisGrid = el('div', 'gtb-game-grid game-list');
       for (const variant of ['vermogen', 'cadans', 'combinatie']) {
         const tile = el('button', 'gtb-game-card');
-        tile.onclick=()=>{if(variant==='combinatie'){router.push(vaultChoice,undefined);return;}prepareVault(variant==='cadans'?'vault-cadence':'vault-power',variant==='cadans'?'OPEN DE KLUIS · CADANS':'OPEN DE KLUIS · VERMOGEN',variant==='cadans'?vaultCadence:vaultPower);};
+        tile.onclick=()=>{if(variant==='combinatie'){router.push(vaultChoice,undefined);return;}if(device.connection!=='connected'){overlays.toast('Verbind eerst je trainer.',4000);return;}router.push(variant==='cadans'?vaultCadence:vaultPower,undefined);};
         const icon = el('span', 'gtb-game-icon');
         const image = el('img', 'gtb-game-artwork'); image.src = wantedArtwork(`kluis-${variant}`) ?? ''; image.alt = '';
         icon.append(image);
@@ -378,9 +361,9 @@ export function createApp(opts: AppOptions): App {
 
   function openLobby(game: string, invite?: string): void {
     if (game !== 'sprint8' && game !== 'vluchten' && game !== 'vault-coop' && game !== 'vault-versus') return;
-    router.push(lobbyScreen({ audio, game, rules:()=>rulesButton(router,game==='sprint8'||game==='vluchten'?game+'-online':game), name: activeProfile?.name ?? 'Speler', ftp: activeProfile?.ftp ?? 200, rider: riderId(activeProfile?.rider),
+    router.push(lobbyScreen({ audio, game, name: activeProfile?.name ?? 'Speler', ftp: activeProfile?.ftp ?? 200, rider: riderId(activeProfile?.rider),
       trainer: () => device.connection !== 'connected' ? 'none' : opts.adapter.kind === 'simulator' ? 'simulator' : 'real',
-      lease: mode=>device.requestControl('vault-coop',mode), connect: () => device.connect(), sample: () => { const s = device.snapshot(); return s.power === null ? null : { power: s.power, cadence: s.cadence, speed: s.speed }; },
+      lease: mode=>device.requestControl(game,mode), connect: () => device.connect(), sample: () => { const s = device.snapshot(); return s.power === null ? null : { power: s.power, cadence: s.cadence, speed: s.speed }; },
       ...(opts.adapter.kind === 'simulator' ? { simulator: simulatorPanel } : {}), back: () => void router.pop(), ...(invite ? { invite } : {}) }), undefined);
   }
 
@@ -406,8 +389,8 @@ export function createApp(opts: AppOptions): App {
       multi.append(el('span', 'gtb-choice-placeholder', '1V1'), el('span', undefined, 'TEGEN ELKAAR'));
       multi.disabled = !['sprint8', 'vluchten'].includes(module.meta.id);
       multi.addEventListener('click', () => openLobby(module.meta.id));
-      multiWrap.append(multi, el('small', 'gtb-choice-help', 'Speel met twee trainers op verschillende locaties'), el('em', 'gtb-choice-soon', multi.disabled ? 'BINNENKORT BESCHIKBAAR' : module.meta.id === 'sprint8' ? 'ONLINE WEDSTRIJD' : 'ONLINE LOBBY · TEST'));
-      soloWrap.append(rulesButton(router,module.meta.id)); multiWrap.append(rulesButton(router,module.meta.id+'-online')); page.append(soloWrap, multiWrap);
+      multiWrap.append(multi, el('small', 'gtb-choice-help', 'Speel met twee trainers op verschillende locaties'), el('em', 'gtb-choice-soon', multi.disabled ? 'BINNENKORT BESCHIKBAAR' : module.meta.id === 'sprint8' ? 'ONLINE WEDSTRIJD' : 'ONLINE WEDSTRIJD'));
+      page.append(soloWrap, multiWrap);
       const back = el('button', 'gtb-back', '← TERUG NAAR MENU');
       back.addEventListener('click', () => void router.pop()); page.append(back);
       return page;
@@ -435,7 +418,7 @@ export function createApp(opts: AppOptions): App {
       multi.append(el('span', 'gtb-choice-placeholder', '1V1'), el('span', undefined, 'SAMEN RIJDEN'));
       multi.disabled = true;
       multiWrap.append(multi, el('small', 'gtb-choice-help', 'Rijd dezelfde route met een andere speler'), el('em', 'gtb-choice-soon', 'BINNENKORT BESCHIKBAAR'));
-      page.append(soloWrap, multiWrap,rulesButton(router,'route'));
+      page.append(soloWrap, multiWrap);
       const back = el('button', 'gtb-back', '← TERUG NAAR MENU');
       back.addEventListener('click', () => void router.pop()); page.append(back);
       return page;
@@ -654,7 +637,7 @@ export function createApp(opts: AppOptions): App {
       const back = el('button', undefined, '← Terug');
       start.addEventListener('click', () => void beginRide(module, values));
       back.addEventListener('click', () => void router.pop());
-      s.append(rulesButton(router,module.meta.id),start, back);
+      s.append(start, back);
       return s;
     },
   });
@@ -722,7 +705,6 @@ export function createApp(opts: AppOptions): App {
       if (module.meta.id === 'sprint8' && (!activeView || activeGame !== module)) {
         activeGame = module;
         activeView = createSprint8View({
-          rules:()=>rulesButton(router,'sprint8'),
           rider: riderId(activeProfile?.rider),
           ftp: activeProfile?.ftp ?? 200,
           onStart: (diff, mode, schaal, breedte) => {
@@ -950,7 +932,6 @@ export function createApp(opts: AppOptions): App {
     if (module.meta.id === 'sprint8') {
       // Sprint 8: eerst het v1-startscherm (logo, moeilijkheid, modus, START); de sessie start pas bij START
       activeView = createSprint8View({
-          rules:()=>rulesButton(router,'sprint8'),
           rider: riderId(activeProfile?.rider),
         ftp: activeProfile?.ftp ?? 200,
         onStart: (diff, mode, schaal, breedte) => {

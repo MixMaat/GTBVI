@@ -6,7 +6,7 @@ export class VaultCombinationModel extends VaultPowerModel {
   private cadenceSamples:{rpm:number;seconds:number}[]=[];
   private correct=false;
   constructor(ftp:number,private readonly random:()=>number=Math.random){super(ftp);}
-  get target():number|null{return this.code[Math.min(this.step,this.code.length-1)]??null;}
+  get target():number|null{if(this.roundSeen!==this.round)return null;return this.code[Math.min(this.step,this.code.length-1)]??null;}
   protected override openingLimit():number {const s=cadenceSettings[this.difficulty];return 100*(this.step+this.progress/s.hold)/s.steps;}
   protected override cadenceFactor():number{return this.correct?1:.3;}
   override tick(seconds:number,watts:number|null,rpm:number|null=null):void {
