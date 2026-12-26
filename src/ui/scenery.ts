@@ -1,3 +1,4 @@
+import { drawModularScenery } from './scenery-627';
 import { streetBuildings, streetProps, prepareStreetTiles, type StreetTile } from './scenery-variation';
 
 // Shared visual-only parallax scene. Classic rendering remains available until all layers load.
@@ -30,6 +31,7 @@ export function preloadScenery(): void {
 }
 export function drawScenery(g: CanvasRenderingContext2D, w: number, h: number, roadTop: number, roadBottom: number, offset: number, crowd = false): boolean {
   if (typeof Image === 'undefined') return false;
+  if (drawModularScenery(g,w,h,roadTop,roadBottom,offset)) return true;
   preloadScenery();
   const ims = images!;
   const ready = (id: number) => Boolean(ims[id]?.complete && ims[id]?.naturalWidth && ims[id]?.naturalHeight);

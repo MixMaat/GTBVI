@@ -1,0 +1,877 @@
+{
+  "version": 1,
+  "type": "GTBVI modular environment artwork",
+  "referenceCanvas": {
+    "width": 1620,
+    "height": 990
+  },
+  "existingLogicalGameCanvas": {
+    "width": 720,
+    "height": 440
+  },
+  "referenceToLogicalScale": 0.4444444444444444,
+  "roadGeometry": {
+    "dashedCenter": 693,
+    "roadTop": 558,
+    "buildingGroundLine": 526,
+    "sidewalkTop": 516,
+    "logicalRoadTop": 248,
+    "logicalDashedCenter": 308,
+    "logicalRoadBottom": 368,
+    "roadBottom": 828,
+    "curbTop": 548
+  },
+  "environments": {
+    "ocean-drive": {
+      "startLocationAsset": "ocean-drive/ocean-drive-beachbar-01.png",
+      "layers": [
+        {
+          "file": "shared/shared-sky-sunset.png",
+          "speed": 0,
+          "y": 0,
+          "repeat": true,
+          "z": 10
+        },
+        {
+          "repeat": false,
+          "displayHeight": 63,
+          "speed": 0,
+          "x": 815,
+          "file": "shared/shared-sun.png",
+          "z": 11,
+          "anchor": "bottom-center",
+          "y": 373
+        },
+        {
+          "file": "ocean-drive/ocean-drive-ocean-loop.png",
+          "speed": 0.1,
+          "y": 365,
+          "repeat": true,
+          "z": 20
+        },
+        {
+          "repeat": false,
+          "displayHeight": 90,
+          "speed": 0,
+          "x": 815,
+          "file": "ocean-drive/ocean-drive-sun-reflection.png",
+          "z": 21,
+          "anchor": "bottom-center",
+          "y": 460
+        },
+        {
+          "file": "ocean-drive/ocean-drive-beach-loop.png",
+          "speed": 0.28,
+          "y": 414,
+          "repeat": true,
+          "z": 30
+        },
+        {
+          "anchor": "bottom-center",
+          "speed": 0.34,
+          "y": 510,
+          "z": 35,
+          "kind": "beach-props"
+        },
+        {
+          "anchor": "bottom-center",
+          "speed": 0.55,
+          "y": 526,
+          "z": 40,
+          "kind": "buildings"
+        },
+        {
+          "anchor": "bottom-center",
+          "speed": 0.72,
+          "y": 526,
+          "z": 45,
+          "kind": "vegetation"
+        },
+        {
+          "file": "ocean-drive/ocean-drive-sidewalk-loop.png",
+          "speed": 1,
+          "y": 516,
+          "repeat": true,
+          "z": 50
+        },
+        {
+          "file": "ocean-drive/ocean-drive-curb-loop.png",
+          "speed": 1,
+          "y": 548,
+          "repeat": true,
+          "z": 51
+        },
+        {
+          "anchor": "bottom-center",
+          "speed": 1,
+          "y": 543,
+          "z": 55,
+          "kind": "street-objects"
+        },
+        {
+          "file": "ocean-drive/ocean-drive-road-loop.png",
+          "speed": 1,
+          "y": 558,
+          "repeat": true,
+          "z": 60
+        },
+        {
+          "anchor": "bottom-center",
+          "speed": 1,
+          "y": 758,
+          "z": 61,
+          "kind": "neon-reflections"
+        },
+        {
+          "file": "shared/shared-road-markings-loop.png",
+          "speed": 1,
+          "y": 558,
+          "repeat": true,
+          "z": 62
+        },
+        {
+          "speed": 1,
+          "z": 70,
+          "kind": "existing-vehicles-and-cyclists"
+        },
+        {
+          "file": "ocean-drive/ocean-drive-foreground-loop.png",
+          "speed": 1,
+          "y": 828,
+          "repeat": true,
+          "z": 80
+        }
+      ]
+    },
+    "suburbia": {
+      "startLocationAsset": "suburbia/suburbia-shop-01.png",
+      "layers": [
+        {
+          "file": "shared/shared-sky-sunset.png",
+          "speed": 0,
+          "y": 0,
+          "repeat": true,
+          "z": 10
+        },
+        {
+          "repeat": false,
+          "displayHeight": 59,
+          "speed": 0,
+          "x": 1090,
+          "file": "shared/shared-sun.png",
+          "z": 11,
+          "anchor": "bottom-center",
+          "y": 250
+        },
+        {
+          "file": "suburbia/suburbia-distant-skyline-loop.png",
+          "speed": 0.1,
+          "y": 178,
+          "repeat": true,
+          "z": 20
+        },
+        {
+          "file": "suburbia/suburbia-distant-gardens-loop.png",
+          "speed": 0.28,
+          "y": 281,
+          "repeat": true,
+          "z": 30
+        },
+        {
+          "anchor": "bottom-center",
+          "speed": 0.55,
+          "y": 526,
+          "z": 40,
+          "kind": "buildings"
+        },
+        {
+          "anchor": "bottom-center",
+          "speed": 0.72,
+          "y": 526,
+          "z": 45,
+          "kind": "vegetation"
+        },
+        {
+          "file": "suburbia/suburbia-sidewalk-loop.png",
+          "speed": 1,
+          "y": 516,
+          "repeat": true,
+          "z": 50
+        },
+        {
+          "file": "suburbia/suburbia-curb-loop.png",
+          "speed": 1,
+          "y": 548,
+          "repeat": true,
+          "z": 51
+        },
+        {
+          "anchor": "bottom-center",
+          "speed": 1,
+          "y": 543,
+          "z": 55,
+          "kind": "street-objects"
+        },
+        {
+          "file": "suburbia/suburbia-road-loop.png",
+          "speed": 1,
+          "y": 558,
+          "repeat": true,
+          "z": 60
+        },
+        {
+          "anchor": "bottom-center",
+          "speed": 1,
+          "y": 758,
+          "z": 61,
+          "kind": "neon-reflections"
+        },
+        {
+          "file": "shared/shared-road-markings-loop.png",
+          "speed": 1,
+          "y": 558,
+          "repeat": true,
+          "z": 62
+        },
+        {
+          "speed": 1,
+          "z": 70,
+          "kind": "existing-vehicles-and-cyclists"
+        },
+        {
+          "file": "suburbia/suburbia-foreground-loop.png",
+          "speed": 1,
+          "y": 828,
+          "repeat": true,
+          "z": 80
+        }
+      ]
+    }
+  },
+  "assets": [
+    {
+      "file": "shared/shared-bench-01.png",
+      "width": 460,
+      "height": 277,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 44,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-bench-02.png",
+      "width": 447,
+      "height": 261,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 44,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-bin-01.png",
+      "width": 235,
+      "height": 368,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 35,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-bin-02.png",
+      "width": 264,
+      "height": 361,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 35,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-fence-01.png",
+      "width": 467,
+      "height": 263,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 40,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-fence-02.png",
+      "width": 453,
+      "height": 273,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 40,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-fence-03.png",
+      "width": 464,
+      "height": 267,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 40,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-neon-reflection-cyan.png",
+      "width": 278,
+      "height": 679,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 192,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-neon-reflection-magenta.png",
+      "width": 303,
+      "height": 673,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 192,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-neon-reflection-orange.png",
+      "width": 304,
+      "height": 675,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 192,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-neon-reflection-violet.png",
+      "width": 304,
+      "height": 679,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 192,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-palm-01.png",
+      "width": 295,
+      "height": 491,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 325,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-palm-02.png",
+      "width": 320,
+      "height": 492,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 325,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-palm-03.png",
+      "width": 344,
+      "height": 470,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 220,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-palm-04.png",
+      "width": 416,
+      "height": 413,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 185,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-palm-05.png",
+      "width": 229,
+      "height": 500,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 325,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-palm-06.png",
+      "width": 381,
+      "height": 475,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 220,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-planter-01.png",
+      "width": 493,
+      "height": 301,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 42,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-planter-02.png",
+      "width": 368,
+      "height": 397,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 42,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-planter-03.png",
+      "width": 456,
+      "height": 314,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 42,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-road-markings-loop.png",
+      "width": 3072,
+      "height": 270,
+      "repeatX": true,
+      "displayHeightAtReferenceResolution": null,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-shrub-01.png",
+      "width": 493,
+      "height": 352,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 53,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-shrub-02.png",
+      "width": 482,
+      "height": 342,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 53,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-shrub-03.png",
+      "width": 487,
+      "height": 348,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 53,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-shrub-04.png",
+      "width": 431,
+      "height": 291,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 53,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-sky-sunset.png",
+      "width": 3072,
+      "height": 370,
+      "repeatX": true,
+      "displayHeightAtReferenceResolution": null,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-streetlight-01.png",
+      "width": 211,
+      "height": 495,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 230,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-streetlight-02.png",
+      "width": 171,
+      "height": 490,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 230,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-streetlight-03.png",
+      "width": 321,
+      "height": 494,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 230,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-sun.png",
+      "width": 632,
+      "height": 636,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": null,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-tree-01.png",
+      "width": 499,
+      "height": 435,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 157,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-tree-02.png",
+      "width": 449,
+      "height": 450,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 157,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-tree-03.png",
+      "width": 494,
+      "height": 449,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 157,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-umbrella-01.png",
+      "width": 436,
+      "height": 427,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 65,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-wall-01.png",
+      "width": 457,
+      "height": 278,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 40,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-wall-02.png",
+      "width": 464,
+      "height": 255,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 40,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "shared/shared-wall-03.png",
+      "width": 473,
+      "height": 272,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 40,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-beach-loop.png",
+      "width": 3072,
+      "height": 115,
+      "repeatX": true,
+      "displayHeightAtReferenceResolution": null,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-beachbar-01.png",
+      "width": 619,
+      "height": 354,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 145,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-building-01.png",
+      "width": 573,
+      "height": 364,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 195,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-building-02.png",
+      "width": 582,
+      "height": 366,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 195,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-curb-loop.png",
+      "width": 3072,
+      "height": 10,
+      "repeatX": true,
+      "displayHeightAtReferenceResolution": null,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-foreground-loop.png",
+      "width": 3072,
+      "height": 162,
+      "repeatX": true,
+      "displayHeightAtReferenceResolution": null,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-hotel-01.png",
+      "width": 445,
+      "height": 491,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 365,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-hotel-02.png",
+      "width": 444,
+      "height": 458,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 365,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-hotel-03.png",
+      "width": 447,
+      "height": 454,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 365,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-lounger-01.png",
+      "width": 470,
+      "height": 249,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 25,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-lounger-02.png",
+      "width": 467,
+      "height": 260,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 25,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-ocean-loop.png",
+      "width": 3072,
+      "height": 158,
+      "repeatX": true,
+      "displayHeightAtReferenceResolution": null,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-pavilion-01.png",
+      "width": 370,
+      "height": 292,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 125,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-pavilion-02.png",
+      "width": 679,
+      "height": 345,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 125,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-restaurant-01.png",
+      "width": 507,
+      "height": 286,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 180,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-restaurant-02.png",
+      "width": 530,
+      "height": 292,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 180,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-road-loop.png",
+      "width": 3072,
+      "height": 270,
+      "repeatX": true,
+      "displayHeightAtReferenceResolution": null,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-rope-barrier-01.png",
+      "width": 464,
+      "height": 198,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 28,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-rope-barrier-02.png",
+      "width": 457,
+      "height": 158,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 28,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-sidewalk-loop.png",
+      "width": 3072,
+      "height": 32,
+      "repeatX": true,
+      "displayHeightAtReferenceResolution": null,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-sun-reflection.png",
+      "width": 154,
+      "height": 98,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": null,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-umbrella-01.png",
+      "width": 423,
+      "height": 395,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 65,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "ocean-drive/ocean-drive-umbrella-02.png",
+      "width": 425,
+      "height": 391,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 65,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "suburbia/suburbia-cafe-01.png",
+      "width": 487,
+      "height": 328,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 162,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "suburbia/suburbia-curb-loop.png",
+      "width": 3072,
+      "height": 10,
+      "repeatX": true,
+      "displayHeightAtReferenceResolution": null,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "suburbia/suburbia-distant-gardens-loop.png",
+      "width": 3072,
+      "height": 245,
+      "repeatX": true,
+      "displayHeightAtReferenceResolution": null,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "suburbia/suburbia-distant-skyline-loop.png",
+      "width": 3072,
+      "height": 348,
+      "repeatX": true,
+      "displayHeightAtReferenceResolution": null,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "suburbia/suburbia-foreground-loop.png",
+      "width": 3072,
+      "height": 162,
+      "repeatX": true,
+      "displayHeightAtReferenceResolution": null,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "suburbia/suburbia-garage-01.png",
+      "width": 420,
+      "height": 306,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 130,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "suburbia/suburbia-garage-02.png",
+      "width": 511,
+      "height": 308,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 130,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "suburbia/suburbia-house-01.png",
+      "width": 522,
+      "height": 326,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 205,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "suburbia/suburbia-house-02.png",
+      "width": 529,
+      "height": 314,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 205,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "suburbia/suburbia-house-03.png",
+      "width": 579,
+      "height": 295,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 205,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "suburbia/suburbia-house-04.png",
+      "width": 515,
+      "height": 314,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 205,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "suburbia/suburbia-house-two-storey-01.png",
+      "width": 482,
+      "height": 347,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 265,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "suburbia/suburbia-house-two-storey-02.png",
+      "width": 502,
+      "height": 370,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 265,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "suburbia/suburbia-house-two-storey-03.png",
+      "width": 473,
+      "height": 399,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 265,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "suburbia/suburbia-road-loop.png",
+      "width": 3072,
+      "height": 270,
+      "repeatX": true,
+      "displayHeightAtReferenceResolution": null,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "suburbia/suburbia-shop-01.png",
+      "width": 458,
+      "height": 359,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 193,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "suburbia/suburbia-shop-02.png",
+      "width": 479,
+      "height": 306,
+      "repeatX": false,
+      "displayHeightAtReferenceResolution": 193,
+      "objectAnchor": "bottom-center"
+    },
+    {
+      "file": "suburbia/suburbia-sidewalk-loop.png",
+      "width": 3072,
+      "height": 32,
+      "repeatX": true,
+      "displayHeightAtReferenceResolution": null,
+      "objectAnchor": "bottom-center"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { sceneryPreference, setSceneryPreference, sceneryChoices } from './ui/scenery-627';
 import { vaultPreviewScreen } from './ui/vault-preview';
 import { GameCues } from './services/audio/game-cues';
 // App-shell: koppelt router, overlays, Device Manager, GameSession, opslag en scherm-wake-lock.
@@ -373,7 +374,7 @@ export function createApp(opts: AppOptions): App {
     mount() {
       const page = el('section', 'screen game-rules-screen game-choice');
       page.append(el('p', 'gtb-kicker', 'SPELREGELS'));
-      page.append(el('h2', 'gtb-choice-title', 'MOST WANTED – FTP SURVIVAL'));
+      page.append(el('h2', 'gtb-choice-title', 'Most Wanted FTP Survival'));
       page.append(el('p', undefined, 'Rijd een oplopende vermogenstest in ERG. Na de warming-up begint de ramp op 100 W en stijgt het doel elke minuut met 20 W.'));
       page.append(el('p', undefined, 'Houd het doelvermogen en je cadans zo lang mogelijk vast. Je FTP wordt bepaald op 75% van de laatst volledig voltooide stap. Na afloop volgt cooling-down.'));
       const back = el('button', 'gtb-back', '← TERUG');
@@ -455,6 +456,13 @@ export function createApp(opts: AppOptions): App {
       const page = el('section', 'screen settings');
       page.append(el('h2', undefined, 'INSTELLINGEN'));
       page.append(el('h3', undefined, 'TRAINER & SENSOREN'), trainerPanel());
+      const sceneryLabel = el('label', undefined, 'OMGEVING');
+      const scenerySelect = el('select');
+      scenerySelect.setAttribute('aria-label', 'Omgeving');
+      for (const [value, label] of sceneryChoices) { const option = el('option', undefined, label); option.value = value; scenerySelect.append(option); }
+      scenerySelect.value = sceneryPreference();
+      scenerySelect.addEventListener('change', () => setSceneryPreference(scenerySelect.value));
+      sceneryLabel.append(scenerySelect); page.append(sceneryLabel);
       const profile = el('button', undefined, 'PROFIEL BEHEREN'); profile.addEventListener('click', () => void router.push(profileScreen, undefined)); page.append(profile);
       const history = el('button', undefined, 'HISTORIE & STATISTIEKEN'); history.addEventListener('click', () => void router.push(historyScreen, undefined)); page.append(history);
       const mute = el('button', undefined, audio.isMuted ? 'GELUID AAN' : 'GELUID UIT'); mute.addEventListener('click', () => { audio.setMuted(!audio.isMuted); mute.textContent = audio.isMuted ? 'GELUID AAN' : 'GELUID UIT'; }); page.append(mute);
