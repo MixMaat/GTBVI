@@ -278,11 +278,11 @@ export function createApp(opts: AppOptions): App {
           sub: g.meta.id === 'vluchten' ? 'ONTKOM AAN DE POLITIE' : g.meta.id === 'sprint8' ? 'KORTE, KRACHTIGE SPRINT' : g.meta.id === 'ftp-test' ? 'TEST JE VERMOGEN' : 'FIETS JE VRIJ',
           // Free Ride is niet opgenomen in de productie-allowlist (main.ts), maar blijft
           // beschikbaar voor expliciete ontwikkel-/testinstanties. Het heeft geen multiplayerkeuze.
-          action: () => void (['vluchten', 'sprint8'].includes(g.meta.id) ? router.push(gameChoiceScreen(g), undefined) : openGame(g)),
+          action: () => void (['vluchten', 'sprint8','ftp-test'].includes(g.meta.id) ? router.push(gameChoiceScreen(g), undefined) : openGame(g)),
         })),
         { id: 'route', title: 'ROUTE RIJDEN', sub: 'EIGEN ROUTE · RIJD JE EIGEN GPX-ROUTE', action: () => void router.push(routeChoiceScreen, undefined) },
       ];
-      cards.push({id:'training-creator',title:'TRAININGEN',sub:'ERG · SIM',action:()=>void router.push(trainingCreator(()=>void router.pop(),t=>{const module=trainingModule(t);activeView?.dispose();activeView=null;activeGame=module;void beginRide(module,{});}),undefined)});
+      cards.push({id:'training-creator',title:'TRAININGEN',sub:'ERG · SIM',action:()=>void router.push(trainingCreator(()=>void router.pop(),t=>{const module=trainingModule(t);activeView?.dispose();activeView=null;activeGame=module;void beginRide(module,{});},()=>void router.push(rulesScreen('training-creator'),undefined)),undefined)});
       const order = ['vluchten', 'sprint8', 'route', 'ftp-test','training-creator'];
       cards.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
       for (const card of cards) {
@@ -300,16 +300,7 @@ export function createApp(opts: AppOptions): App {
         const arrow = el('span', 'gtb-arrow');
         button.append(icon, copy, arrow);
         button.addEventListener('click', card.action);
-        if (gameRules[card.id]) {
-          const wrap = el('div', 'gtb-game-card-wrap');
-          const rules = el('button', 'gtb-game-rules game-rules-button game-rules-btn gtb-rules-button gtb-rules-btn gtb-rules gtb-game-rules-button', 'Spelregels');
-          rules.type = 'button';
-          rules.setAttribute('aria-label', 'Spelregels');
-          rules.dataset.action = 'rules';
-          rules.addEventListener('click', () => void router.push(rulesScreen(card.id), undefined));
-          wrap.append(button, rules);
-          grid.append(wrap);
-        } else grid.append(button);
+        grid.append(button);
       }
       page.append(grid);
 
@@ -317,14 +308,14 @@ export function createApp(opts: AppOptions): App {
       const kluisGrid = el('div', 'gtb-game-grid game-list');
       for (const variant of ['vermogen', 'cadans', 'combinatie']) {
         const tile = el('button', 'gtb-game-card');
-        tile.onclick=()=>{if(variant==='combinatie'){router.push(vaultChoice,undefined);return;}if(device.connection!=='connected'){overlays.toast('Verbind eerst je trainer.',4000);return;}router.push(variant==='cadans'?vaultCadence:vaultPower,undefined);};
+        tile.onclick=()=>{if(variant==='combinatie'){router.push(vaultChoice,undefined);return;}if(device.connection!=='connected'){overlays.toast('Verbind eerst je trainer.',4000);return;}router.push({id:'vault-setup',mount(){const p=el('section','screen game-choice');p.append(rulesButton(variant==='cadans'?'vault-cadence':'vault-power'));const b=el('button',undefined,'START');b.onclick=()=>router.push(variant==='cadans'?vaultCadence:vaultPower,undefined);const back=el('button',undefined,'← TERUG');back.onclick=()=>void router.pop();p.append(b,back);return p;}},undefined);};
         const icon = el('span', 'gtb-game-icon');
         const image = el('img', 'gtb-game-artwork'); image.src = wantedArtwork(`kluis-${variant}`) ?? ''; image.alt = '';
         icon.append(image);
         const copy = el('span', 'gtb-game-copy');
         copy.dataset.subtitle = variant==='combinatie'?'SOLO · CO-OP · 1V1':'SPEEL SOLO';
         copy.append(el('strong', undefined, variant.toUpperCase()));
-        tile.append(icon, copy, el('span', 'gtb-arrow')); const wrap=el('div','gtb-game-card-wrap');wrap.append(tile,rulesButton(variant==='vermogen'?'vault-power':variant==='cadans'?'vault-cadence':'vault-combination'));kluisGrid.append(wrap);
+        tile.append(icon, copy, el('span', 'gtb-arrow')); kluisGrid.append(tile);
       }
       page.append(kluisGrid);
       // In simulator mode exposeerbare testbediening op het startscherm; bij een echte trainer verborgen.
@@ -400,7 +391,7 @@ export function createApp(opts: AppOptions): App {
       if (choiceArtwork) { const image = el('img', 'gtb-choice-artwork'); image.src = choiceArtwork; image.alt = ''; soloIcon.append(image); }
       // Houd de knoptekst exact; de toelichting staat erbuiten zodat bediening en tests
       // de actie eenduidig kunnen vinden via de zichtbare knopnaam.
-      solo.append(soloIcon, el('span', undefined, 'ALLEEN SPELEN'));
+      solo.append(soloIcon, el('span', undefined, module.meta.id==='ftp-test'?'▶ Start':'ALLEEN SPELEN'));
       solo.addEventListener('click', () => void openGame(module));
       soloWrap.append(solo, el('small', 'gtb-choice-help', 'Speel tegen de computer of train individueel'));
       const multiWrap = el('div', 'gtb-choice-option');
@@ -409,7 +400,8 @@ export function createApp(opts: AppOptions): App {
       multi.disabled = !['sprint8', 'vluchten'].includes(module.meta.id);
       multi.addEventListener('click', () => openLobby(module.meta.id));
       multiWrap.append(multi, el('small', 'gtb-choice-help', 'Speel met twee trainers op verschillende locaties'), el('em', 'gtb-choice-soon', multi.disabled ? 'BINNENKORT BESCHIKBAAR' : module.meta.id === 'sprint8' ? 'ONLINE WEDSTRIJD' : 'ONLINE WEDSTRIJD'));
-      page.append(soloWrap, multiWrap);
+      page.append(soloWrap); if(module.meta.id!=='ftp-test')page.append(multiWrap);
+      if(gameRules[module.meta.id])page.append(rulesButton(module.meta.id));
       if (module.meta.id === 'vluchten') page.append(environmentPicker('vluchten'));
       const back = el('button', 'gtb-back', '← TERUG NAAR MENU');
       back.addEventListener('click', () => void router.pop()); page.append(back);
@@ -439,7 +431,7 @@ export function createApp(opts: AppOptions): App {
       multi.disabled = true;
       multiWrap.append(multi, el('small', 'gtb-choice-help', 'Rijd dezelfde route met een andere speler'), el('em', 'gtb-choice-soon', 'BINNENKORT BESCHIKBAAR'));
       page.append(soloWrap, multiWrap);
-      page.append(environmentPicker('route'));
+      page.append(environmentPicker('route'),rulesButton('route'));
       const back = el('button', 'gtb-back', '← TERUG NAAR MENU');
       back.addEventListener('click', () => void router.pop()); page.append(back);
       return page;
@@ -831,6 +823,7 @@ export function createApp(opts: AppOptions): App {
       }
       s.append(el('h2', undefined, sum.title.toUpperCase()));
       s.append(el('p', undefined, sum.completed ? 'Rit beëindigd' : 'Rit afgebroken'));
+      if(sum.completed && sum.result.gameId==='training-creator'){s.prepend(el('h2',undefined,'TRAINING VOLTOOID!'));audio.playEscape();celebrate('TRAINING VOLTOOID!');}
       s.append(el('p', 'saved', sum.saved));
       const table = el('table');
       for (const m of sum.result.metrics) {
@@ -1291,7 +1284,7 @@ export function createApp(opts: AppOptions): App {
     renderStartCountdown();
     if (session.state === 'running' || session.state === 'paused' || (session.state === 'countdown' && activeGame?.meta.id === 'vluchten')) {
       const ctx = gameCanvas?.getContext?.('2d') ?? null;
-      renderFrame(ctx, context => session.render(context), activeGame?.meta.id === 'vluchten' ? CHASE_VIEW : undefined);
+      renderFrame(ctx, context => session.render(context), activeGame?.meta.id === 'vluchten' ? CHASE_VIEW : undefined, activeGame?.meta.id);
     }
     // Scherm aanhouden tijdens een rit (fallback: zonder Wake Lock gaat de rit gewoon door)
     if (session.state === 'running' && !wake.held && clock.now() - lastWakeTryT >= 5000) {

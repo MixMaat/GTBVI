@@ -29,7 +29,7 @@ export function prepareStreetTiles(plan: readonly StreetTile[], widthFor: (id: n
   return (offset, viewport) => {
     if (!Number.isFinite(viewport) || viewport <= 0) return [];
     const d = Number.isFinite(offset) ? offset : 0;
-    let x = ((d % total) + total) % total - total;
+    let x = -(((d % total) + total) % total);
     const visible: StreetPlacement[] = [];
     while (x < viewport) {
       for (const tile of tiles) {

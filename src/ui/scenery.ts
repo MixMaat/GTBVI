@@ -43,7 +43,7 @@ export function drawScenery(g: CanvasRenderingContext2D, w: number, h: number, r
     if (!ids.length || height <= 0) return;
     const widths = ids.map(id => height * ims[id]!.naturalWidth / ims[id]!.naturalHeight);
     const total = widths.reduce((a,b) => a+b,0);
-    let x = ((d * speed % total) + total) % total - total;
+    let x = -(((d * speed % total) + total) % total);
     while (x < w) {
       ids.forEach((id,i) => { const width = widths[i]!; if (x + width + .5 > 0 && x < w) g.drawImage(ims[id]!, x, bottom-height, width+0.5, height); x += width; });
     }

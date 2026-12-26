@@ -5,7 +5,7 @@ const key = 'gtb-scenery-627';
 export function validScenery(value: unknown): SceneryChoice {
   return value === 'ocean-drive' || value === 'suburbia' ? value : 'vice-city';
 }
-export type SceneryGame = 'vluchten' | 'route' | 'speed' | 'achtervolging';
+export type SceneryGame = 'vluchten' | 'route' | 'speed' | 'achtervolging' | 'training';
 const preferences = new Map<SceneryGame, SceneryChoice>();
 export function sceneryPreference(game: SceneryGame): SceneryChoice {
   try { return preferences.get(game) ?? validScenery(localStorage.getItem(`${key}-${game}`)); } catch { return preferences.get(game) ?? 'vice-city'; }

@@ -175,3 +175,14 @@
 
 .rv-scene { width:100%; max-height:100px; object-fit:contain; }
 .route-creator textarea { width:100%; min-height:4em; }
+.creator-segment { display:flex; flex-wrap:nowrap; align-items:center; gap:3px; padding:4px; border:0; }
+.creator-segment > input { flex:2; min-width:0; }
+.creator-segment > label { flex:1; min-width:0; font-size:9px; }
+.creator-segment > button { flex:0 0 auto; padding:4px; min-width:0; font-size:11px; }
+.training-editor .training-segment { display:grid; grid-template-columns: 1fr 1fr 1fr auto; gap:5px; margin:4px 0; }
+.training-segment input,.training-segment select { min-width:0; width:100%; }
+.training-profile { display:flex; align-items:end; height:100px; gap:2px; background:#151422; }
+.training-profile > div { min-width:0; overflow:hidden; font-size:10px; text-align:center; }
+.route-creator { max-width:560px; margin-inline:auto; }
+.route-creator .creator-profile { height:110px; background:rgba(0,0,0,.45); }
+.route-creator .creator-segments { max-height:none; }

@@ -41,15 +41,15 @@ export const gameRules: Record<string, {title:string; text:string}> = {
   },
   "route": {
     "title": "Eigen Route",
-    "text": "Kies een route of maak een profiel of kaarttraject. Rijd in SIM; de helling volgt het hoogteprofiel.\n\nDe rit eindigt bij de finish. Geen punten of power-ups. De routeafstand en ritstatistieken vormen het resultaat."
+    "text": "Kies een route of maak een profiel of importeer een GPX-bestand. Rijd in SIM; de helling volgt het hoogteprofiel.\n\nDe rit eindigt bij de finish. Geen punten of power-ups. De routeafstand en ritstatistieken vormen het resultaat."
   },
   "free-ride": {
     "title": "Free Ride",
     "text": "Fiets vrij zonder vast parcours. Deze module is momenteel niet zichtbaar in het productiemenu."
   },
   "training-creator": {
-    "title": "Training Creator",
-    "text": "Maak een training met tijdsegmenten. ERG stelt het doelvermogen in als percentage van je FTP (20–150%, maximaal 600 W). SIM stelt de helling in (−10 tot 15%).\n\nVoeg segmenten toe, wijzig de volgorde en kies zelf warming-up en cooling-down. Elk segment duurt 10–3600 seconden, totaal maximaal vier uur.\n\nGeen punten of power-ups: de training eindigt wanneer alle segmenten zijn voltooid. Opslaan en import/export van trainingsontwerpen volgen in 6.29."
+    "title": "Trainingen",
+    "text": "Maak een training met tijdsegmenten. ERG stelt het doelvermogen in als percentage van je FTP (20–150%, maximaal 600 W). SIM stelt de helling in (−10 tot 15%).\n\nVoeg segmenten toe, pas de segmenten aan en kies zelf warming-up en cooling-down. Elk segment duurt 10–3600 seconden, totaal maximaal vier uur.\n\nGeen punten of power-ups: de training eindigt wanneer alle segmenten zijn voltooid. Bewaar trainingen lokaal, dupliceer ze of importeer en exporteer JSON. Kies een omgeving voor de rit. Het huidige doel en de volgende twee segmenten zijn zichtbaar. Na voltooiing kun je het resultaat delen als TCX."
   },
   "achtervolging": {
     "title": "Achtervolging",

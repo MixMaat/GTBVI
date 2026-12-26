@@ -60,7 +60,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
     rc.line?.(0, 248, W, 248, '#ff2e97', 3);
     rc.line?.(0, 368, W, 368, '#00eaff', 3);
     const offset = worldOffset % 100;
-    for (let x = -100 + offset; x < W; x += 100) rc.rect(x, 308, 48, 3, '#ffe6ad');
+    for (let x = -100 - offset; x < W; x += 100) rc.rect(x, 308, 48, 3, '#ffe6ad');
   }
 
   // Winkelintro wordt boven de gewone omgeving getekend en schuift als één geheel weg.
