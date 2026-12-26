@@ -4,6 +4,8 @@ import { filterZichtbaar, ZICHTBARE_SPELLEN } from '../../src/games/zichtbaar';
 import { discover, buildRegistry } from '../../src/core/registry';
 import ftpTest from '../../src/games/ftp-test/game';
 import sprint8 from '../../src/games/sprint8/game';
+import speed from '../../src/games/speed/game';
+import achtervolging from '../../src/games/achtervolging/game';
 import vluchten from '../../src/games/vluchten/game';
 import type { GameModule } from '../../src/types/game';
 
@@ -11,7 +13,7 @@ const alle = (ids: string[]) => Object.fromEntries(ids.map((id) => [`./games/${i
 
 describe('allowlist', () => {
   it('staat FTP-test, Sprint 8 en Vluchten toe', () => {
-    expect([...ZICHTBARE_SPELLEN].sort()).toEqual(['achtervolging', 'ftp-test', 'sprint8', 'vluchten']);
+    expect([...ZICHTBARE_SPELLEN].sort()).toEqual(['achtervolging', 'ftp-test', 'speed', 'sprint8', 'vluchten']);
   });
   it('filtert Free Ride en _template eruit', () => {
     const uit = filterZichtbaar(alle(['free-ride', 'ftp-test', 'sprint8', 'vluchten', '_template']));
@@ -24,15 +26,17 @@ describe('allowlist', () => {
 });
 
 describe('registry met de allowlist', () => {
-  it('registreert precies de drie zichtbare spellen zonder validatiefouten of dubbelen', () => {
+  it('registreert precies de vijf zichtbare spellen zonder validatiefouten of dubbelen', () => {
     const modules = {
       './games/free-ride/game.ts': { default: { meta: {} } as unknown as GameModule },
       './games/ftp-test/game.ts': { default: ftpTest },
       './games/sprint8/game.ts': { default: sprint8 },
       './games/vluchten/game.ts': { default: vluchten },
+      './games/speed/game.ts': { default: speed },
+      './games/achtervolging/game.ts': { default: achtervolging },
     };
     const { games, issues } = buildRegistry(discover(filterZichtbaar(modules)));
-    expect(games.map((g) => g.meta.id).sort()).toEqual(['ftp-test', 'sprint8', 'vluchten']);
+    expect(games.map((g) => g.meta.id).sort()).toEqual(['achtervolging', 'ftp-test', 'speed', 'sprint8', 'vluchten']);
     expect(issues).toEqual([]);
   });
   it('FTP-test verschijnt precies één keer', () => {

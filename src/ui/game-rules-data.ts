@@ -57,6 +57,6 @@ export const gameRules: Record<string, {title:string; text:string}> = {
   },
   "speed": {
     "title": "Speed",
-    "text": "Gepland voor 6.31. Houd een minimale snelheid vast. Snelheidsgrenzen, puntentelling en moeilijkheid worden nog vastgesteld."
+    "text": "Blijf in SIM boven de minimumsnelheid. Tijdrit: 3, 5 of 10 minuten; Survival: onbeperkt. Warming-up 30 s, countdown 7 s, cooling-down 30 s. De beginsnelheid is 25 km/u bij FTP 200 W, geschaald met de derdemachtswortel van FTP/200 en factor Easy 0,85, Normal 1, Hard 1,1. Iedere minuut stijgt het doel met 0,5 / 0,75 / 1 km/u. Onder het doel loopt de waarschuwing op; erboven of gelijk herstelt deze seconde voor seconde. Bij 15 / 10 / 5 s waarschuwing verlies je (BUSTED). Boven of gelijk aan het doel verdien je $10 / $15 / $20 per seconde. Survival-record: overlevingstijd. Geen power-ups."
   }
 };

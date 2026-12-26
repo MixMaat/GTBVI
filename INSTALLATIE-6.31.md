@@ -1,0 +1,2 @@
+# 6.31 Speed (beta.47)
+Uitpakken over 6.30. Geen SQL. Speed is offline; het pure model ondersteunt twee onafhankelijke rijders, maar netwerk, lobby en wedstrijdregels ontbreken. Beloning is resultaatstatistiek, geen walletmutatie. Controleer npm test, npm run typecheck en npm run build; test ook alle omgevingen, trainer en eindscherm. De Reviewstudio bevat de spelregels, geen volledige interactieve Speed-preview.
