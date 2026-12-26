@@ -90,3 +90,14 @@
  .vault-preview .vault-stage:has(.vault-preview-choices:not([hidden])) .vault-scene { width:100%; height:100%; aspect-ratio:auto; }
  .vault-preview .vault-stage:has(.vault-preview-choices:not([hidden])) canvas { object-fit:contain; }
 }
+
+/* 6.21e4/e5: keep the scene proportional even during selection. */
+.vault-preview .vault-stage:has(.vault-preview-choices:not([hidden])) .vault-scene { width:min(100cqw,177.777cqh); height:auto; aspect-ratio:16/9; }
+.vault-preview .vault-stage:has(.vault-preview-choices:not([hidden])) .vault-preview-choices { position:fixed; inset:auto; position:absolute; width:100%; height:100%; }
+.vault-preview .vault-preview-controls button:disabled,.mp-vault-play button:disabled { opacity:.45; }
+@media (orientation:landscape) and (max-height:500px) {
+ .vault-preview .vault-preview-controls { flex-wrap:wrap; }
+ .vault-preview .vault-warm-dialogue { font-size:clamp(9px,2.4vmin,14px); padding:4px; }
+ .vault-preview .vault-warm-dialogue p { margin:2px 0; }
+ .vault-phase-overlay .vault-phase-title { font-size:clamp(14px,8cqw,70px); }
+}

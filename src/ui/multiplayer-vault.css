@@ -13,3 +13,12 @@
 .mp-vault-play .mp-vault-stop { align-self:center; }
 .mp-vault-play .mp-vault-choices button { font-size:clamp(9px,1.8vmin,14px); }
 .mp-vault-play [hidden] { display:none!important; }
+
+.mp-vault-scene { position:relative; }
+.mp-vault-play .mp-vault-choices:not([hidden]) { position:absolute; inset:0; z-index:6; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; background:#10051eee; padding:4px; }
+.mp-vault-choices button { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; min-height:0; border-radius:6px; }
+.mp-vault-choices img { flex:1 1 0; min-height:0; width:100%; object-fit:contain; }
+.mp-vault-controls,.mp-vault-controls .vault-gears { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px; min-width:0; }
+.mp-vault-controls details[open] { position:absolute; bottom:40px; left:4px; z-index:30; background:#10051e; max-height:65dvh; overflow:auto; }
+.mp-vault-play { height:100dvh; }
+@media (orientation:landscape) { .mp-vault-play { gap:2px; padding:3px; } .mp-vault-play p { margin:0; line-height:1.15; } .mp-vault-controls button { padding:3px 6px; font-size:clamp(9px,2vmin,14px); } .mp-vault-play .vault-stats div { padding:2px; } }
