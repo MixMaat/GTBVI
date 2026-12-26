@@ -293,7 +293,16 @@ export function createApp(opts: AppOptions): App {
         const arrow = el('span', 'gtb-arrow');
         button.append(icon, copy, arrow);
         button.addEventListener('click', card.action);
-        grid.append(button);
+        if (card.id === 'ftp-test') {
+          const wrap = el('div', 'gtb-game-card-wrap');
+          const rules = el('button', 'gtb-game-rules game-rules-button game-rules-btn gtb-rules-button gtb-rules-btn gtb-rules gtb-game-rules-button', 'Spelregels');
+          rules.type = 'button';
+          rules.setAttribute('aria-label', 'Spelregels');
+          rules.dataset.action = 'rules';
+          rules.addEventListener('click', () => void router.push(ftpRulesScreen, undefined));
+          wrap.append(button, rules);
+          grid.append(wrap);
+        } else grid.append(button);
       }
       page.append(grid);
 
@@ -355,6 +364,21 @@ export function createApp(opts: AppOptions): App {
       });
       page.append(install);
       page.append(el('p', 'gtb-footer', '© GRAND THEFT BIKE VI'));
+      return page;
+    },
+  };
+
+  const ftpRulesScreen: Screen<void> = {
+    id: 'spelregels:ftp-test',
+    mount() {
+      const page = el('section', 'screen game-rules-screen game-choice');
+      page.append(el('p', 'gtb-kicker', 'SPELREGELS'));
+      page.append(el('h2', 'gtb-choice-title', 'MOST WANTED – FTP SURVIVAL'));
+      page.append(el('p', undefined, 'Rijd een oplopende vermogenstest in ERG. Na de warming-up begint de ramp op 100 W en stijgt het doel elke minuut met 20 W.'));
+      page.append(el('p', undefined, 'Houd het doelvermogen en je cadans zo lang mogelijk vast. Je FTP wordt bepaald op 75% van de laatst volledig voltooide stap. Na afloop volgt cooling-down.'));
+      const back = el('button', 'gtb-back', '← TERUG');
+      back.addEventListener('click', () => void router.pop());
+      page.append(back);
       return page;
     },
   };

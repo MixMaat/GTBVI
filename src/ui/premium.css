@@ -183,3 +183,9 @@
 .screen.game[data-spel="sprint8"] .s8-speed b {
   white-space:normal; overflow-wrap:anywhere; line-height:1.2;
 }
+
+/* Optional rules are a sibling of the direct-start tile, never a nested button. */
+.gtb-game-card-wrap { display:flex; flex-direction:column; min-width:0; gap:4px; }
+.gtb-game-card-wrap > .gtb-game-card { flex:1; }
+.gtb-game-card-wrap > .gtb-game-rules { align-self:stretch; min-height:32px; font-size:12px; }
+.game-rules-screen { overflow-y:auto; }
