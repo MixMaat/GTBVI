@@ -1,0 +1,8 @@
+# GTBVI 6.23–6.24 / 2.0.0-beta.38
+Pak de ZIP uit over de hoofdmap van GTBVI-main (beta.37). Commit de bestanden en push naar main. Geen SQL nodig. Bestaande IndexedDB-routes blijven behouden. Eigen Route > Alleen rijden > Profiel maken / Route tekenen. Free Ride blijft verborgen.
+
+Profielen: afstand en helling per segment, volgorde, dupliceren, omkeren, preview, lokaal opslaan, JSON. Kaarteditor: gebaseerd op aangeleverde HTML, in een iframe, opslaan via same-origin bericht naar de bestaande routebibliotheek. Externe Leaflet CDN, OSM, OSRM demo en Open-Meteo vereisen internet. OSRM demo gebruikt autowegenprofiel, geen gegarandeerde fietsroutering. Hoogtes indicatief. Opgeslagen routes rijden via bestaande SIM-engine. GPX-export alleen voor geografische routes. JSON-export uit de routebibliotheek gebruikt GTBVI-formaat; zelfstandige editor heeft eigen JSON-formaat. Geen volledige omkering van samengestelde kaartonderdelen. Kaarteditor kan scrollen; bestaande spelschermen ongewijzigd.
+
+Reviewstudio in docs/review: zelfde opslagsleutels en JSON-schema; exporteer oude beoordelingen en importeer indien nodig. Geen persoonlijke JSON-export ontvangen.
+
+Checks: geïsoleerde TypeScript-controle van gewijzigde routemodules, Node smoke tests profiel/JSON, syntaxis kaartscript geslaagd. Volledige npm typecheck/test/build geblokkeerd door ontbrekende npm-dependencies; npm ci niet voltooid. Geen browser-, netwerk-, PWA- of fysieke trainerproeven. Test eerst profiel opslaan, herladen, export/import, kaart met rondjes en hoogte, direct rijden, GPX-regressie en terugnavigatie. Controleer GitHub Actions voordat je de patch als stabiel beschouwt.

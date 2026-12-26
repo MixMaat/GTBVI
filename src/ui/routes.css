@@ -159,3 +159,11 @@
 .screen.game:has(.route-ride-view) > .route-ride-view,
 .screen.game:has(.route-ride-view) > .controls { width: 100%; box-sizing: border-box; }
 .route-ride-view { width: 100%; box-sizing: border-box; }
+.route-creator { display:flex; flex-direction:column; gap:8px; }
+.route-creator input { background:#151027;color:#fff;border:1px solid #88416e;border-radius:6px;padding:8px;min-width:0; }
+.creator-segments { max-height:35vh;overflow:auto; }
+.creator-segment { display:grid;grid-template-columns:1fr 1fr repeat(4,auto);gap:5px;align-items:end;margin:5px 0; }
+.creator-segment input { width:100%;box-sizing:border-box; }
+.creator-segment button { padding:5px; }
+.creator-profile { width:100%;max-height:140px;background:#110a22; }
+.route-editor-frame { width:100%;height:75vh;border:1px solid #ff2e88;border-radius:8px; }

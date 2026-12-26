@@ -1,4 +1,3 @@
-import { rulesButton } from './game-rules';
 // Routekiezer en routedetail (Fase B, ROUTE RIJDEN). Shell-laag: DOM en canvas. Geen spelgedrag.
 // Vormgeving: vertrouwde Eigen Route-opzet (kaartjes, profiel, kaart). Ontbrekende gegevens: "onbekend".
 // Nooit verzinnen: geen hoogte zonder hoogtegegevens, geen maximale helling zonder hoogteprofiel.
@@ -11,6 +10,8 @@ import { bewaarRoute, alleEigenRoutes, verwijderRoute } from '../services/routes
 import { listRides, type RideRecord } from '../services/storage/rides';
 import { Repo } from '../services/storage/db';
 import './routes.css';
+import { creatorScreen } from './route-creator';
+import { importRoute, exportRoute, downloadRoute, trackGpx } from '../services/routes/creator';
 import { tekenRouteKaart } from './route-kaart';
 import type { RouteDef } from '../services/routes/types';
 
@@ -156,13 +157,13 @@ export function createRouteScreens(o: RouteScreensOpts) {
       const terugKnop = el('button', undefined, '← Terug');
       terugKnop.addEventListener('click', () => void o.router.pop());
       s.append(terugKnop);
-      s.append(el('h2', undefined, 'ROUTE RIJDEN'),rulesButton(o.router,'route'));
+      s.append(el('h2', undefined, 'ROUTE RIJDEN'));
       s.append(el('div', 'route-intro', 'Kies een route om te rijden. Gegevens die ontbreken staan als "onbekend".'));
 
       const bar = el('div', 'route-bar');
       const zoekveld = el('input', 'route-zoek'); zoekveld.type = 'search'; zoekveld.placeholder = 'Zoek op naam';
       const type = el('select', 'route-type');
-      for (const [v, t] of [['alle', 'Alle routes'], ['standaard', 'Standaardroutes'], ['gpx', 'Eigen GPX-routes']] as const) {
+      for (const [v, t] of [['alle', 'Alle routes'], ['standaard', 'Standaardroutes'], ['gpx', 'Eigen routes']] as const) {
         const opt = el('option', undefined, t); opt.value = v; type.appendChild(opt);
       }
       const afstand = el('select', 'route-afstand');
@@ -184,8 +185,8 @@ export function createRouteScreens(o: RouteScreensOpts) {
       bar.append(zoekveld, type, afstand, hoogte, sorteerSel, richting);
       s.append(bar);
 
-      const importeer = el('button', 'route-import', 'GPX IMPORTEREN');
-      const invoer = el('input'); invoer.type = 'file'; invoer.accept = '.gpx,application/gpx+xml'; invoer.hidden = true;
+      const importeer = el('button', 'route-import', 'GPX / JSON IMPORTEREN');
+      const invoer = el('input'); invoer.type = 'file'; invoer.accept = '.gpx,.json,application/gpx+xml,application/json'; invoer.hidden = true;
       if (!o.db) { importeer.disabled = true; importeer.title = 'Opslag niet beschikbaar'; }
       importeer.addEventListener('click', () => invoer.click());
       invoer.addEventListener('change', async () => {
@@ -193,7 +194,9 @@ export function createRouteScreens(o: RouteScreensOpts) {
         invoer.value = '';
         if (!f || !o.db) return;
         if (f.size > GPX_MAX_BYTES) { o.overlays.toast('Het GPX-bestand is groter dan 10 MB.', 5000); return; }
-        const r = parseGpx(await leesTekst(f), f.name);
+        const txt = await leesTekst(f);
+        let r;
+        try { r = f.name.toLowerCase().endsWith('.json') ? {ok:true as const,route:importRoute(txt),overgeslagenPunten:0} : parseGpx(txt, f.name); } catch(e) { o.overlays.toast(String(e),5000); return; }
         if (!r.ok) { o.overlays.toast(r.bericht, 5000); return; }
         await bewaarRoute(o.db, r.route);
         const notities = [r.route.hoogteNotitie, r.overgeslagenPunten > 0 ? `${r.overgeslagenPunten} ongeldige punten overgeslagen.` : null].filter(Boolean).join(' ');
@@ -202,6 +205,7 @@ export function createRouteScreens(o: RouteScreensOpts) {
         render();
       });
       s.append(importeer, invoer);
+      for (const [mode,label] of [['profile','PROFIEL MAKEN'],['map','ROUTE TEKENEN']] as const) { const b=el('button','route-import',label); b.disabled=!o.db; b.onclick=()=>o.router.push(creatorScreen(o,mode,r=>o.router.replace(detail(r),undefined)),undefined); s.append(b); }
 
       const lijst = el('div', 'route-lijst');
       s.append(lijst);
@@ -227,7 +231,7 @@ export function createRouteScreens(o: RouteScreensOpts) {
           else kaart.append(el('div', 'route-mini-leeg', 'Geen hoogteprofiel of kaart'));
           const kop = el('b', undefined, r.name);
           const meta = el('small', undefined,
-            `${r.bron === 'standaard' ? 'Standaardroute' : 'Geïmporteerd uit GPX'} · ${nl(r.distanceM / 1000)} km · stijging ${onbekend(r.ascentM, 'm')}`);
+            `${r.bron === 'standaard' ? 'Standaardroute' : 'Eigen route'} · ${nl(r.distanceM / 1000)} km · stijging ${onbekend(r.ascentM, 'm')}`);
           kaart.append(kop, meta);
           if (heeftKaart) queueMicrotask(() => tekenRouteKaart(mini, r.geo!));
           else if (r.profile) queueMicrotask(() => tekenMiniprofiel(mini, r));
@@ -261,7 +265,7 @@ export function createRouteScreens(o: RouteScreensOpts) {
         s.append(el('h2', undefined, r.name));
         const tabel = el('table', 'route-gegevens');
         const rijen: [string, string][] = [
-          ['Bron', r.bron === 'standaard' ? 'Standaardroute' : 'Eigen GPX-route'],
+          ['Bron', r.bron === 'standaard' ? 'Standaardroute' : 'Eigen route'],
           ['Afstand', `${nl(r.distanceM / 1000, 2)} km`],
           ['Stijging', r.ascentM === null ? 'onbekend' : `${nl(r.ascentM, 0)} m${r.ascentBron === 'routeprofiel' ? ' (geschat uit routeprofiel)' : ' (gemeten)'}`],
           ['Daling', onbekend(r.descentM, 'm')],
@@ -283,7 +287,9 @@ export function createRouteScreens(o: RouteScreensOpts) {
 
         const start = el('button', 'p', 'RIJD DEZE ROUTE');
         start.addEventListener('click', () => o.onRide(r));
-        s.append(rulesButton(o.router,'route'),start);
+        s.append(start);
+        const json=el('button',undefined,'EXPORT JSON');json.onclick=()=>downloadRoute(r.name,exportRoute(r),'json');s.append(json);
+        if(r.geo){const gpx=el('button',undefined,'EXPORT GPX');gpx.onclick=()=>downloadRoute(r.name,trackGpx(r.name,r.geo!.map((p,i)=>({lat:p[0],lng:p[1],ele:r.profile?.e[i]??null}))),'gpx');s.append(gpx);}
 
         const terug = el('button', undefined, '← Terug');
         terug.addEventListener('click', () => void o.router.pop());
