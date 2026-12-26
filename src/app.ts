@@ -284,7 +284,7 @@ export function createApp(opts: AppOptions): App {
           sub: g.meta.id === 'vluchten' ? 'ONTKOM AAN DE POLITIE' : g.meta.id === 'sprint8' ? 'KORTE, KRACHTIGE SPRINT' : g.meta.id === 'ftp-test' ? 'TEST JE VERMOGEN' : 'FIETS JE VRIJ',
           // Free Ride is niet opgenomen in de productie-allowlist (main.ts), maar blijft
           // beschikbaar voor expliciete ontwikkel-/testinstanties. Het heeft geen multiplayerkeuze.
-          action: () => void (['vluchten', 'sprint8'].includes(g.meta.id) ? router.push(gameChoiceScreen(g), undefined) : g.meta.id==='ftp-test' ? router.push(preStart('ftp-test',g.meta.title,()=>void openGame(g)),undefined) : openGame(g)),
+          action: () => void (['vluchten', 'sprint8'].includes(g.meta.id) ? router.push(gameChoiceScreen(g), undefined) : openGame(g)),
         })),
         { id: 'route', title: 'ROUTE RIJDEN', sub: 'EIGEN ROUTE · RIJD JE EIGEN GPX-ROUTE', action: () => void router.push(routeChoiceScreen, undefined) },
       ];
@@ -305,7 +305,12 @@ export function createApp(opts: AppOptions): App {
         const arrow = el('span', 'gtb-arrow');
         button.append(icon, copy, arrow);
         button.addEventListener('click', card.action);
-        grid.append(button);
+        if (card.id === 'ftp-test') {
+          // Most Wanted FTP Survival is de bestaande FTP-testmodule. Houd de directe start intact.
+          const option = el('div', 'ftp-home-option');
+          option.append(button, rulesButton(router, 'ftp-test'));
+          grid.append(option);
+        } else grid.append(button);
       }
       page.append(grid);
 
