@@ -111,6 +111,7 @@ const LABELS: Record<string, string> = {
  */
 type SpelBeleid = { readonly pauze: boolean; readonly achtergrond: 'afbreken' | 'pauze'; readonly verlies: 'afbreken' | 'pauze' };
 const SPEL_BELEID: Readonly<Record<string, SpelBeleid>> = {
+  'achtervolging': { pauze: true, achtergrond: 'pauze', verlies: 'afbreken' },
   'training-creator': { pauze: true, achtergrond: 'pauze', verlies: 'afbreken' },
   'ftp-test': { pauze: false, achtergrond: 'afbreken', verlies: 'afbreken' },
   'sprint8': { pauze: false, achtergrond: 'afbreken', verlies: 'afbreken' },
@@ -208,6 +209,7 @@ export function createApp(opts: AppOptions): App {
   // ---------- schermen ----------
   const wantedArtwork = (id: string): string | null => {
     const files: Record<string, string> = {
+      achtervolging: new URL('./assets/wantedride/achtervolging.webp', import.meta.url).href,
       vluchten: new URL('./assets/wantedride/vluchten.jpg', import.meta.url).href,
       sprint8: new URL('./assets/wantedride/sprint8.jpg', import.meta.url).href,
       'ftp-test': new URL('./assets/wantedride/ftp.jpg', import.meta.url).href,
@@ -283,7 +285,7 @@ export function createApp(opts: AppOptions): App {
         { id: 'route', title: 'ROUTE RIJDEN', sub: 'EIGEN ROUTE · RIJD JE EIGEN GPX-ROUTE', action: () => void router.push(routeChoiceScreen, undefined) },
       ];
       cards.push({id:'training-creator',title:'TRAININGEN',sub:'ERG · SIM',action:()=>void router.push(trainingCreator(()=>void router.pop(),t=>{const module=trainingModule(t);activeView?.dispose();activeView=null;activeGame=module;void beginRide(module,{});},()=>void router.push(rulesScreen('training-creator'),undefined)),undefined)});
-      const order = ['vluchten', 'sprint8', 'route', 'ftp-test','training-creator'];
+      const order = ['vluchten', 'sprint8', 'route', 'ftp-test','training-creator','achtervolging'];
       cards.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
       for (const card of cards) {
         const button = el('button', `gtb-game-card gtb-${card.id}`);
@@ -658,6 +660,7 @@ export function createApp(opts: AppOptions): App {
           s.append(sel);
         }
       }
+      if(module.meta.id==='achtervolging') s.append(environmentPicker('achtervolging'),rulesButton('achtervolging'));
       const start = el('button', 'p', '▶ Start');
       const back = el('button', undefined, '← Terug');
       start.addEventListener('click', () => void beginRide(module, values));
@@ -847,13 +850,13 @@ export function createApp(opts: AppOptions): App {
         kop8.append(el('div', 'ftp-res-lbl', 'SPRINT 8'), el('div', 'ftp-res-waarde', '$' + s8Score.toLocaleString('de-DE')), el('div', 'ftp-res-lbl', s8Titel));
         s.insertBefore(kop8, s.firstChild);
       }
-      if (sum.result.gameId === 'vluchten' && sum.completed) {
+      if (['vluchten','achtervolging'].includes(sum.result.gameId) && sum.completed) {
         const escaped = sum.result.metrics.find(m=>m.name==='uitkomst')?.unit==='ESCAPED';
-        const banner = el('div', `vlucht-einde ${escaped?'escaped':'busted'}`, escaped?'ESCAPED!':'BUSTED!');
+        const banner = el('div', `vlucht-einde ${escaped?'escaped':'busted'}`, escaped?(sum.result.gameId==='achtervolging'?'VOLTOOID!':'ESCAPED!'):'BUSTED!');
         if (sum.record && sum.saved.startsWith('Opgeslagen')) banner.append(el('small',undefined,'NIEUW PERSOONLIJK RECORD'));
         s.prepend(banner);
         if (!escaped) audio.playVluchtEffect('busted');
-        else if (!escapeCelebrated) { audio.playVluchtEffect('escaped'); celebrate('ESCAPED!', 'big'); }
+        else if (!escapeCelebrated) { audio.playVluchtEffect('escaped'); celebrate(sum.result.gameId==='achtervolging'?'ACHTERVOLGING VOLTOOID!':'ESCAPED!', 'big'); }
       }
       const ftpGroot = sum.result.metrics.find((m) => m.name === 'FTP')?.value;
       if (ftpGroot !== undefined && sum.result.gameId === 'ftp-test') {
@@ -1156,13 +1159,14 @@ export function createApp(opts: AppOptions): App {
   async function persist(sum: Summary): Promise<void> {
     if (!rides || !activeProfile) { sum.saved = 'Niet opgeslagen: geen profiel of opslag'; return; }
     try {
-      if (sum.result.gameId === 'vluchten' && sum.completed) {
+      if (['vluchten','achtervolging'].includes(sum.result.gameId) && sum.completed) {
         const metric = (name: string) => sum.result.metrics.find(m=>m.name===name);
         const previous = await listRides(rides, activeProfile.id);
-        const comparable = previous.filter(r=>r.gameId==='vluchten' && r.status==='afgemaakt' && r.id!==rideId &&
+        const comparable = previous.filter(r=>r.gameId===sum.result.gameId && r.status==='afgemaakt' && r.id!==rideId &&
           r.metrics.find(m=>m.name==='spelvariant')?.value===metric('spelvariant')?.value &&
           r.metrics.find(m=>m.name==='moeilijkheid')?.unit===metric('moeilijkheid')?.unit);
-        sum.record = (metric('score')?.value ?? 0) > Math.max(-1,...comparable.map(r=>r.metrics.find(m=>m.name==='score')?.value ?? 0));
+        const recordKey=sum.result.gameId==='achtervolging' && metric('spelvariant')?.value===0?'overleving':'score';
+        sum.record = (metric(recordKey)?.value ?? 0) > Math.max(-1,...comparable.map(r=>r.metrics.find(m=>m.name===recordKey)?.value ?? 0));
       }
       const out = await saveRide(rides, { sessionId: rideId || `ride-${sum.result.startedAt}`, profileId: activeProfile.id, title: sum.title, result: sum.result, completed: sum.completed, settings: {}, routeId: activeRouteId ?? undefined });
       sum.saved = out.saved ? `Opgeslagen (${out.status})` : `Niet opgeslagen: ${out.reason}`;

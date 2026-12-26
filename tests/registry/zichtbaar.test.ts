@@ -11,7 +11,7 @@ const alle = (ids: string[]) => Object.fromEntries(ids.map((id) => [`./games/${i
 
 describe('allowlist', () => {
   it('staat FTP-test, Sprint 8 en Vluchten toe', () => {
-    expect([...ZICHTBARE_SPELLEN].sort()).toEqual(['ftp-test', 'sprint8', 'vluchten']);
+    expect([...ZICHTBARE_SPELLEN].sort()).toEqual(['achtervolging', 'ftp-test', 'sprint8', 'vluchten']);
   });
   it('filtert Free Ride en _template eruit', () => {
     const uit = filterZichtbaar(alle(['free-ride', 'ftp-test', 'sprint8', 'vluchten', '_template']));

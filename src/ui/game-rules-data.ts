@@ -53,7 +53,7 @@ export const gameRules: Record<string, {title:string; text:string}> = {
   },
   "achtervolging": {
     "title": "Achtervolging",
-    "text": "Gepland voor 6.30. Blijf binnen een bepaalde afstand van een tegenstander. Puntentelling, afstandsgrenzen en moeilijkheid worden nog vastgesteld."
+    "text": "Volg de verdachte in SIM zonder hem in te halen. Tijdrit: 5, 10 of 15 minuten; Survival: onbeperkt. Na 30 seconden warming-up begint de achtervolging. Easy: 10–40 m, 15 s waarschuwing, $10/s; Normal: 10–30 m, 10 s, $15/s; Hard: 15–25 m, 5 s, $20/s. Buiten de zone verdien je niets; terugkeer wist de waarschuwing. Bij verstreken waarschuwing verlies je. Survival vernauwt de zone en verhoogt het tempo. Na afloop 30 seconden cooling-down. Geen power-ups."
   },
   "speed": {
     "title": "Speed",

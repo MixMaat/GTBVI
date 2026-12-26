@@ -19,7 +19,7 @@ async function waitUntil(cond: () => boolean, ms = 2500): Promise<void> {
   const t0 = Date.now();
   while (!cond()) { if (Date.now() - t0 > ms) throw new Error('waitUntil: time-out'); await new Promise((r) => setTimeout(r, 5)); }
 }
-const btn = (t: string) => [...document.querySelectorAll('button')].find((b) => b.textContent === t) as HTMLButtonElement | undefined;
+const btn = (t: string) => [...document.querySelectorAll('button')].find((b) => b.textContent === t && !b.closest('[hidden]')) as HTMLButtonElement | undefined;
 
 async function setup(opts: { ftms?: boolean; geluid?: AudioEngine } = {}) {
   document.body.innerHTML = '';
@@ -51,7 +51,7 @@ describe('v1-startscherm van de FTP-test', () => {
     btn('MOST WANTED – FTP SURVIVAL')!.click();
     await waitUntil(() => !!btn('▶ Start'));
     btn('▶ Start')!.click();
-    await waitUntil(() => !!document.querySelector('.ftp-view'));
+    await waitUntil(() => app!.session.state === 'countdown' && !!document.querySelector('.ftp-view') && !btn('▶ Start'));
     expect(document.querySelector('.ftp-poster')).toBeNull();
     expect(document.querySelector('.ftp-sub')?.textContent).toContain('elke minuut met 20 W');
     expect(document.querySelector('.ftp-timer')?.textContent).toBe('5:00');

@@ -1,0 +1,2 @@
+# 6.30 beta.46 - Achtervolging (testversie)
+Uitpakken over 6.29a. Geen SQL. Tijdrit en Survival, SIM vlak, AI snelheid op basis van FTP. Model accepteert twee snelheden voor latere 1v1; geen netwerkimplementatie. Survival versmalt de zone per minuut en verhoogt AI-tempo. BUSTED/ESCAPED resultaat gebruikt bestaande banner en geluid. Warming-up 30 s na shell-countdown, cooling-down 30 s. Score is resultaatstatistiek, geen nieuwe wallet. FTP-test zoekt alleen zichtbare knoppen omdat router onderliggende schermen verborgen bewaart. Volledige CI en visuele tests nog nodig.
