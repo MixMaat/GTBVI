@@ -15,10 +15,10 @@ describe('Vluchten street variation', () => {
     expect(frame(123456)).toEqual(frame(123456));
     expect(frame(0)).toEqual(start);
   });
-  it('moves existing tiles in the original positive direction without changing their size', () => {
+  it('moves existing tiles in the leftward direction without changing their size', () => {
     const a = frame(100), b = frame(101);
     for (const tile of a.filter(t => t.x > 0 && t.x + t.width < 719)) {
-      expect(b.some(t => t.id === tile.id && Math.abs(t.x - tile.x - 1) < 1e-8 && t.width === tile.width)).toBe(true);
+      expect(b.some(t => t.id === tile.id && Math.abs(t.x - tile.x + 1) < 1e-8 && t.width === tile.width)).toBe(true);
     }
   });
   it('contains varied building order and open gaps, without overlapping tiles', () => {

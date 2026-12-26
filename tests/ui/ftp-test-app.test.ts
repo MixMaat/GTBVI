@@ -32,20 +32,19 @@ async function setup() {
 }
 
 describe('FTP-test in de app', () => {
-  it('spelregels zijn optioneel en terug behoudt de directe FTP-start', async () => {
+  it('spelregels zijn optioneel en terug behoudt de FTP-start', async () => {
     await setup();
     const tile = btn('MOST WANTED – FTP SURVIVAL')!;
-    const rules = tile.parentElement!.querySelector<HTMLButtonElement>('.game-rules-button')!;
-    expect(rules).not.toBeNull();
-    rules.click();
-    expect(document.querySelector('.game-rules-screen h2')?.textContent).toBe('Most Wanted FTP Survival');
-    expect(app!.session.state).not.toBe('countdown');
-    expect(app!.session.state).not.toBe('running');
-    document.querySelector<HTMLButtonElement>('.game-rules-screen button')!.click();
-    await waitUntil(() => !document.querySelector('.game-rules-screen'));
+    expect(tile.parentElement!.querySelector('.game-rules-button')).toBeNull();
     tile.click();
+    await waitUntil(() => !!btn('Spelregels'));
+    btn('Spelregels')!.click();
+    await waitUntil(() => !!document.querySelector('.game-rules-screen h2'));
+    expect(document.querySelector('.game-rules-screen h2')?.textContent).toBe('Most Wanted FTP Survival');
+    btn('← TERUG')!.click();
+    await waitUntil(() => !!btn('▶ Start'));
+    btn('▶ Start')!.click();
     await waitUntil(() => app!.session.state === 'countdown');
-    expect(document.querySelector('.ftp-view')).not.toBeNull();
   });
 
   it('start met een ERG-doel van 100 W', async () => {

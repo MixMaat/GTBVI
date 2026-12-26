@@ -49,6 +49,8 @@ describe('v1-startscherm van de FTP-test', () => {
   it('toont uitleg, warming-up 5:00 zonder Start-knop zonder extra poster', async () => {
     await setup();
     btn('MOST WANTED – FTP SURVIVAL')!.click();
+    await waitUntil(() => !!btn('▶ Start'));
+    btn('▶ Start')!.click();
     await waitUntil(() => !!document.querySelector('.ftp-view'));
     expect(document.querySelector('.ftp-poster')).toBeNull();
     expect(document.querySelector('.ftp-sub')?.textContent).toContain('elke minuut met 20 W');
@@ -62,6 +64,8 @@ describe('trainermelding bij starten zonder trainer', () => {
   it('geeft een duidelijke melding en start niet', async () => {
     await setup({ ftms: true });
     btn('MOST WANTED – FTP SURVIVAL')!.click();
+    await waitUntil(() => !!btn('▶ Start'));
+    btn('▶ Start')!.click();
     await waitUntil(() => document.body.textContent!.includes('Verbind eerst je trainer'));
     expect(app!.session.state).not.toBe('countdown');
     expect(app!.session.state).not.toBe('running');
