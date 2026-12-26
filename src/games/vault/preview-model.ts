@@ -3,7 +3,7 @@ export const vaultDifficulties = ['Makkelijk', 'Normaal', 'Moeilijk', 'Extreem']
 export type VaultDifficulty = 0 | 1 | 2 | 3;
 export const vaultScales = [0.7, 0.8, 0.9, 1] as const;
 export const vaultSeconds = [60, 75, 90, 120] as const;
-export type VaultPhase = 'intro' | 'warmup' | 'vault' | 'closing' | 'exit' | 'recovery' | 'transition' | 'finished';
+export type VaultPhase = 'intro' | 'warmup' | 'countdown' | 'vault' | 'closing' | 'exit' | 'recovery' | 'transition' | 'finished';
 export const doorFrame = (opening: number): number => Math.round(Math.max(0, Math.min(100, Number.isFinite(opening) ? opening : 0)) * 16 / 100);
 export class VaultPreviewModel {
   phase: VaultPhase = 'intro';
@@ -25,7 +25,8 @@ export class VaultPreviewModel {
       seconds -= this.remaining;
       switch (this.phase) {
         case 'intro': this.enter('warmup', 30); break;
-        case 'warmup': this.difficulty = this.next; this.enter('vault', vaultSeconds[this.difficulty]); break;
+        case 'warmup': this.difficulty = this.next; this.enter('countdown', 7); break;
+        case 'countdown': this.enter('vault', vaultSeconds[this.difficulty]); break;
         case 'vault': this.close(); break;
         case 'closing': this.opening = 0; this.enter('exit', 1); break;
         case 'exit': this.enter('recovery', 30); break;

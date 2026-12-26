@@ -59,4 +59,9 @@
 @media (orientation:portrait) { .vault-stage:has(.vault-preview-choices:not([hidden])) { align-items:center; } .vault-preview-choices { width:58%; right:1%; top:5%; height:90%; } }
 .vault-audio { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px; min-width:0; font-size:clamp(9px,1.8vmin,14px); }
 .vault-audio .radio { position:static; color:#ff8fd0; padding:0; margin:0; }
-.vault-audio input { width:clamp(60px,12vw,120px); accent-color:#00f0ff; }
+
+.vault-preview { grid-template-rows:auto auto auto auto minmax(0,1fr) auto; }
+.vault-preview:has(>p:not([hidden])) { grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto; }
+.gtb-start-countdown.vault-phase-overlay { position:absolute; z-index:20; flex-direction:column; gap:4%; font-size:clamp(16px,9cqw,100px); text-align:center; }
+.vault-phase-overlay[hidden] { display:none!important; }
+.vault-result-detail { font-family:Orbitron,system-ui,sans-serif; font-size:clamp(10px,2.4cqw,24px); color:#7cff6b; max-width:90%; letter-spacing:0; }

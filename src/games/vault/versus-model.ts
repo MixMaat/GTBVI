@@ -16,7 +16,7 @@ export class VaultVersusModel {
     this.scores[c]!+=earned;this.scores[g]!+=100*dt-earned;
    }
    this.remaining-=dt;seconds-=dt;
-   if(this.remaining<=1e-9){if(this.phase==='warmup'){this.phase='vault';this.remaining=90;}else if(this.phase==='vault'){this.phase='recovery';this.remaining=30;}else if(this.phase==='recovery'&&this.round===1){this.round=2;this.opening=50;this.phase='vault';this.remaining=90;}else this.stop();}
+   if(this.remaining<=1e-9){if(this.phase==='warmup'){this.phase='countdown';this.remaining=7;}else if(this.phase==='countdown'){this.phase='vault';this.remaining=90;}else if(this.phase==='vault'){this.phase='recovery';this.remaining=30;}else if(this.phase==='recovery'&&this.round===1){this.round=2;this.opening=50;this.phase='vault';this.remaining=90;}else this.stop();}
   }
  }
 }
