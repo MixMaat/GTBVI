@@ -1,3 +1,4 @@
+import { rulesButton } from './game-rules';
 // Routekiezer en routedetail (Fase B, ROUTE RIJDEN). Shell-laag: DOM en canvas. Geen spelgedrag.
 // Vormgeving: vertrouwde Eigen Route-opzet (kaartjes, profiel, kaart). Ontbrekende gegevens: "onbekend".
 // Nooit verzinnen: geen hoogte zonder hoogtegegevens, geen maximale helling zonder hoogteprofiel.
@@ -155,7 +156,7 @@ export function createRouteScreens(o: RouteScreensOpts) {
       const terugKnop = el('button', undefined, '← Terug');
       terugKnop.addEventListener('click', () => void o.router.pop());
       s.append(terugKnop);
-      s.append(el('h2', undefined, 'ROUTE RIJDEN'));
+      s.append(el('h2', undefined, 'ROUTE RIJDEN'),rulesButton(o.router,'route'));
       s.append(el('div', 'route-intro', 'Kies een route om te rijden. Gegevens die ontbreken staan als "onbekend".'));
 
       const bar = el('div', 'route-bar');
@@ -282,7 +283,7 @@ export function createRouteScreens(o: RouteScreensOpts) {
 
         const start = el('button', 'p', 'RIJD DEZE ROUTE');
         start.addEventListener('click', () => o.onRide(r));
-        s.append(start);
+        s.append(rulesButton(o.router,'route'),start);
 
         const terug = el('button', undefined, '← Terug');
         terug.addEventListener('click', () => void o.router.pop());

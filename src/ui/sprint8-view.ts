@@ -62,6 +62,7 @@ const SEGMENTEN: { k: 'w' | 's' | 'r' | 'c'; lengte: number }[] = [
 ];
 
 export function createSprint8View(opts: {
+  rules?: () => HTMLElement;
   ftp: number;
   rider?: RiderId;
   onStart: (diff: Diff, mode: 'erg' | 'sim', schaal: number, breedte: number) => boolean | void;
@@ -123,7 +124,7 @@ export function createSprint8View(opts: {
     // Teken direct bij de klik; de eerste spelupdate volgt pas na de countdown.
     tekenScene();
   });
-  startPaneel.append(diffRij, modusRij, startKnop);
+  startPaneel.append(diffRij, modusRij); if(opts.rules) startPaneel.append(opts.rules()); startPaneel.append(startKnop);
   markeer();
   root.append(startPaneel);
 

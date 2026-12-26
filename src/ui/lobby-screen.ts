@@ -9,7 +9,7 @@ import type { Screen } from '../core/router';
 import { onlineConfigured, onlineLobby } from '../services/multiplayer/online';
 import { LocalLobby } from '../services/multiplayer/local';
 import { vaultRoles, roleFor, type VaultRole, type Command, type GameId, type Room, type Trainer } from '../services/multiplayer/lobby';
-interface Options { audio?:AudioEngine; lease?: (mode: "sim"|"erg")=>ControlLeaseHandle|null; game: GameId; name: string; ftp: number; rider?: string; trainer: () => Trainer; connect: () => Promise<void>; back: () => void; invite?: string; sample: () => MatchSample | null; simulator?: () => HTMLElement }
+interface Options { rules?:()=>HTMLElement; audio?:AudioEngine; lease?: (mode: "sim"|"erg")=>ControlLeaseHandle|null; game: GameId; name: string; ftp: number; rider?: string; trainer: () => Trainer; connect: () => Promise<void>; back: () => void; invite?: string; sample: () => MatchSample | null; simulator?: () => HTMLElement }
 export function lobbyScreen(o: Options): Screen<void> {
   let id: string = crypto.randomUUID();
   let local = o.game !== 'sprint8' && new URLSearchParams(location.search).get('local') === '1';
@@ -27,10 +27,10 @@ export function lobbyScreen(o: Options): Screen<void> {
     const button = (text: string, action: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = action; return b; };
     const msg = node('p', ''); msg.setAttribute('role','status'); const body = node('div','');
     const online = onlineLobby(o.game, e => { msg.textContent = String(e); });
-    const mode = node('p','');
+    const mode = node('p',''); const rules = o.rules?.(); if(rules) page.append(rules);
     page.append(node('h2', 'MULTIPLAYER · ' + o.game.toUpperCase()), mode, msg, body, button('← TERUG', o.back));
     const render = () => {
-      if (closed || matchStop) return; body.replaceChildren();
+      if (closed || matchStop) return; body.replaceChildren(); if(rules) rules.hidden=!!room?.players.find(p=>p.id===id)?.ready || room?.startsAt!=null;
       mode.textContent = roles ? (local ? 'LOKALE KLUISLOBBY' : 'ONLINE KLUISLOBBY') + (o.game==='vault-coop'?' · CO-OP':' · 1V1') : local ? 'LOKALE TESTLOBBY · twee tabbladen' : o.game === 'sprint8' ? 'ONLINE · SPRINT 8' : 'ONLINE LOBBY · Vluchten (nog geen speelbare wedstrijd)';
       if (!room) {
         const input = document.createElement('input'); input.placeholder = 'KAMERCODE'; input.maxLength = 6; input.value = o.invite ?? ''; input.setAttribute('aria-label','Kamercode');
