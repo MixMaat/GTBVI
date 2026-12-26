@@ -1,18 +1,18 @@
 import { parseGpx, haversine } from './gpx';
 import type { RouteDef } from './types';
-export interface ProfileSegment { km: number; grade: number }
+export interface ProfileSegment { km: number; grade: number; name?: string }
 export interface TrackPoint { lat: number; lng: number; ele?: number | null }
 const id = () => 'eigen-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
 export function makeProfile(name: string, segments: readonly ProfileSegment[]): RouteDef {
   if (!name.trim() || !segments.length || segments.length > 1000) throw new Error('Vul een naam en 1–1000 segmenten in.');
   const d = [0], e = [0]; let up = 0, down = 0;
   for (const s of segments) {
-    if (!Number.isFinite(s.km) || s.km < .025 || !Number.isFinite(s.grade) || Math.abs(s.grade) > 20) throw new Error('Afstand minimaal 25 m; helling tussen -20 en 20%.');
+    if (!Number.isFinite(s.km) || s.km < .01 || !Number.isFinite(s.grade) || Math.abs(s.grade) > 20) throw new Error('Afstand minimaal 10 m; helling tussen -20 en 20%.');
     const len = Math.round(s.km * 1000), h = len * s.grade / 100;
     d.push(d.at(-1)! + len); e.push(e.at(-1)! + h); up += Math.max(0,h); down += Math.max(0,-h);
   }
   if (d.at(-1)! > 500000) throw new Error('Maximaal 500 km per route.');
-  return { id:id(), name:name.trim(), bron:'gpx', fileName:null, distanceM:d.at(-1)!, ascentM:Math.round(up), descentM:Math.round(down), ascentBron:'routeprofiel', maxGradePct:Math.max(...segments.map(s=>s.grade)), profile:{d,e}, geo:null, hoogteNotitie:'Zelf samengesteld hoogteprofiel.' };
+  return { id:id(), name:name.trim(), bron:'gpx', fileName:null, distanceM:d.at(-1)!, ascentM:Math.round(up), descentM:Math.round(down), ascentBron:'routeprofiel', maxGradePct:Math.max(...segments.map(s=>s.grade)), profile:{d,e}, geo:null, hoogteNotitie:'Zelf samengesteld hoogteprofiel.', segmentNames:segments.map((s,i)=>s.name?.trim()||`Segment ${i+1}`) };
 }
 const esc = (s:string) => s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]!));
 export function trackGpx(name:string, points:readonly TrackPoint[]): string {

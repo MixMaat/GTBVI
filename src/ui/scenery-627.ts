@@ -5,12 +5,14 @@ const key = 'gtb-scenery-627';
 export function validScenery(value: unknown): SceneryChoice {
   return value === 'ocean-drive' || value === 'suburbia' ? value : 'vice-city';
 }
-let selected: SceneryChoice = 'vice-city';
-try { selected = validScenery(localStorage.getItem(key)); } catch { /* storage optional */ }
-export function sceneryPreference(): SceneryChoice { return selected; }
-export function setSceneryPreference(value: unknown): void {
-  selected = validScenery(value);
-  try { localStorage.setItem(key, selected); } catch { /* storage optional */ }
+export type SceneryGame = 'vluchten' | 'route' | 'speed' | 'achtervolging';
+const preferences = new Map<SceneryGame, SceneryChoice>();
+export function sceneryPreference(game: SceneryGame): SceneryChoice {
+  try { return preferences.get(game) ?? validScenery(localStorage.getItem(`${key}-${game}`)); } catch { return preferences.get(game) ?? 'vice-city'; }
+}
+export function setSceneryPreference(game: SceneryGame, value: unknown): void {
+  const selected = validScenery(value); preferences.set(game, selected);
+  try { localStorage.setItem(`${key}-${game}`, selected); } catch { /* storage optional */ }
 }
 const images = new Map<string, HTMLImageElement>();
 function image(file: string): HTMLImageElement | undefined {
@@ -34,8 +36,8 @@ function pool(env: string, kind: string): string[] {
     default: return [];
   }
 }
-export function drawModularScenery(g: CanvasRenderingContext2D,w:number,h:number,top:number,bottom:number,offset:number): boolean {
-  const env = selected; const config = environments[env];
+export function drawModularScenery(g: CanvasRenderingContext2D,w:number,h:number,top:number,bottom:number,offset:number, env: SceneryChoice): boolean {
+  const config = environments[env];
   if (!config || !(top>0 && bottom>top && h>=bottom && w>0)) return false;
   const scale = (bottom-top)/270;
   const sy = (y:number) => y<=558 ? y*top/558 : y<=828 ? top+(y-558)*scale : bottom+(y-828)*(h-bottom)/162;

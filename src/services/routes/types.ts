@@ -14,6 +14,8 @@ export interface RouteProfile {
 
 export interface RouteDef {
   readonly id: string;
+  readonly description?: string;
+  readonly segmentNames?: readonly string[];
   readonly name: string;
   readonly bron: RouteBron;
   readonly fileName: string | null;

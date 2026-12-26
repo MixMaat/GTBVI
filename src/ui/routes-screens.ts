@@ -205,7 +205,7 @@ export function createRouteScreens(o: RouteScreensOpts) {
         render();
       });
       s.append(importeer, invoer);
-      for (const [mode,label] of [['profile','PROFIEL MAKEN'],['map','ROUTE TEKENEN']] as const) { const b=el('button','route-import',label); b.disabled=!o.db; b.onclick=()=>o.router.push(creatorScreen(o,mode,r=>o.router.replace(detail(r),undefined)),undefined); s.append(b); }
+      for (const [mode,label] of [['profile','PROFIEL MAKEN']] as const) { const b=el('button','route-import',label); b.disabled=!o.db; b.onclick=()=>o.router.push(creatorScreen(o,mode,r=>o.router.replace(detail(r),undefined)),undefined); s.append(b); }
 
       const lijst = el('div', 'route-lijst');
       s.append(lijst);
@@ -275,6 +275,9 @@ export function createRouteScreens(o: RouteScreensOpts) {
           const tr = el('tr'); tr.append(el('td', undefined, k), el('td', undefined, v)); tabel.append(tr);
         }
         s.append(tabel);
+        if(r.description) s.append(el('p','notitie',r.description));
+        if(o.db && r.bron==='gpx' && !r.fileName && !r.geo && r.profile && r.ascentBron==='routeprofiel' && r.profile.d.length<=61){const edit=el('button',undefined,'ROUTE BEWERKEN');edit.onclick=()=>o.router.push(creatorScreen(o,'profile',updated=>o.router.replace(detail(updated),undefined),r),undefined);s.append(edit); }
+        if(r.segmentNames?.length && r.profile && r.segmentNames.length===r.profile.d.length-1){const list=el('ol');r.segmentNames.forEach((name,i)=>{const length=r.profile!.d[i+1]!-r.profile!.d[i]!;const grade=(r.profile!.e[i+1]!-r.profile!.e[i]!)/length*100;list.append(el('li',undefined,`${name} · ${length} m · ${grade.toFixed(1)}%`));});s.append(list);}
         if (r.hoogteNotitie) s.append(el('p', 'notitie', r.hoogteNotitie));
 
         const profiel = el('canvas', 'route-profiel'); profiel.width = 300; profiel.height = 90;

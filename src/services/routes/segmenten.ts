@@ -21,6 +21,10 @@ const afronden = (g: number) => Math.round(g * 2) / 2;
 
 export function segmentenVan(route: RouteDef): Segment[] {
   if (!route.profile) return [];
+  if (route.ascentBron === 'routeprofiel' && route.segmentNames?.length === route.profile.d.length-1) {
+    const p = route.profile;
+    return p.d.slice(1).map((end,i) => ({startM:p.d[i]!,lenM:end-p.d[i]!,gradePct:afronden((p.e[i+1]!-p.e[i]!)/(end-p.d[i]!)*100)}));
+  }
   const total = route.distanceM;
   if (total <= 0) return [];
   // helling per stap (gemiddeld over ±50 m via routeHellingOp)

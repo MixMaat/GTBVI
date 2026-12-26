@@ -6,6 +6,8 @@ import type { RouteDef } from '../services/routes/types';
 import { segmentenVan, type Segment } from '../services/routes/segmenten';
 import { formatTijd, resttijdSec } from '../services/routes/eind';
 import type { RiderId } from './rider-choice';
+import { drawScenery } from './scenery';
+import { sceneryPreference } from './scenery-627';
 import { drawSprite, spriteLoop } from './sprites';
 import './routes.css';
 import './ritscherm.css';
@@ -92,6 +94,8 @@ export function createRouteRideView(route: RouteDef, rider?: RiderId): RouteRide
   else kaartRij.append(el('p', 'rv-geen', 'Geen kaart: deze route heeft geen coördinaten.'));
   kaartRij.append(rechts);
   root.append(kaartRij);
+  const scene = el('canvas', 'rv-scene'); scene.width=640; scene.height=180; root.append(scene);
+  const environment = sceneryPreference('route');
 
   // Rij 3: segmenten (NU, STRAKS, STRAKS)
   const segRij = el('div', 'rv-segs');
@@ -271,7 +275,7 @@ export function createRouteRideView(route: RouteDef, rider?: RiderId): RouteRide
       const s = segs[iSeg + j];
       kaart.k.style.borderLeft = `5px solid ${s ? hellingKleur(s.gradePct) : '#5dff7a'}`;
       kaart.pct.textContent = s ? `${s.gradePct > 0 ? '+' : ''}${s.gradePct}%` : '—';
-      kaart.naam.textContent = s ? `Segment ${iSeg + j + 1}` : '';
+      kaart.naam.textContent = s ? (route.segmentNames?.[iSeg+j] ?? `Segment ${iSeg + j + 1}`) : '';
       kaart.extra.textContent = s ? (j === 0 ? `nog ${Math.round(rest)} m` : `${Math.round(s.lenM)} m`) : '';
     });
     waarden.afstand!.textContent = fmtKm(x);
@@ -297,6 +301,8 @@ export function createRouteRideView(route: RouteDef, rider?: RiderId): RouteRide
     if (!geldig) return;
     tekenProfiel();
     tekenKaart();
+    const ctx = scene.getContext('2d');
+    if (ctx) { ctx.clearRect(0,0,640,180); if (drawScenery(ctx,640,180,95,160,x*2,false,environment)) drawSprite(ctx,'player',220,151,72,false,0,rider); }
   }
 
   zoomIn.addEventListener('click', () => { zoomDelta = Math.min(4, zoomDelta + 1); teken(); });

@@ -1,7 +1,7 @@
 import { gameRules } from './ui/game-rules-data';
 import { trainingCreator } from './ui/training-creator';
 import { trainingModule } from './services/training/module';
-import { sceneryPreference, setSceneryPreference, sceneryChoices } from './ui/scenery-627';
+import { sceneryPreference, setSceneryPreference, sceneryChoices, type SceneryGame } from './ui/scenery-627';
 import { vaultPreviewScreen } from './ui/vault-preview';
 import { GameCues } from './services/audio/game-cues';
 // App-shell: koppelt router, overlays, Device Manager, GameSession, opslag en scherm-wake-lock.
@@ -211,6 +211,7 @@ export function createApp(opts: AppOptions): App {
       vluchten: new URL('./assets/wantedride/vluchten.jpg', import.meta.url).href,
       sprint8: new URL('./assets/wantedride/sprint8.jpg', import.meta.url).href,
       'ftp-test': new URL('./assets/wantedride/ftp.jpg', import.meta.url).href,
+      'training-creator': new URL('./assets/wantedride/training.webp', import.meta.url).href,
       route: new URL('./assets/wantedride/eigen-route.jpg', import.meta.url).href,
       settings: new URL('./assets/wantedride/instellingen.jpg', import.meta.url).href,
       profile: new URL('./assets/wantedride/profile.webp', import.meta.url).href,
@@ -281,7 +282,7 @@ export function createApp(opts: AppOptions): App {
         })),
         { id: 'route', title: 'ROUTE RIJDEN', sub: 'EIGEN ROUTE · RIJD JE EIGEN GPX-ROUTE', action: () => void router.push(routeChoiceScreen, undefined) },
       ];
-      cards.push({id:'training-creator',title:'TRAINING CREATOR',sub:'ERG · SIM',action:()=>void router.push(trainingCreator(()=>void router.pop(),t=>{const module=trainingModule(t);activeView?.dispose();activeView=null;activeGame=module;void beginRide(module,{});}),undefined)});
+      cards.push({id:'training-creator',title:'TRAININGEN',sub:'ERG · SIM',action:()=>void router.push(trainingCreator(()=>void router.pop(),t=>{const module=trainingModule(t);activeView?.dispose();activeView=null;activeGame=module;void beginRide(module,{});}),undefined)});
       const order = ['vluchten', 'sprint8', 'route', 'ftp-test','training-creator'];
       cards.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
       for (const card of cards) {
@@ -409,6 +410,7 @@ export function createApp(opts: AppOptions): App {
       multi.addEventListener('click', () => openLobby(module.meta.id));
       multiWrap.append(multi, el('small', 'gtb-choice-help', 'Speel met twee trainers op verschillende locaties'), el('em', 'gtb-choice-soon', multi.disabled ? 'BINNENKORT BESCHIKBAAR' : module.meta.id === 'sprint8' ? 'ONLINE WEDSTRIJD' : 'ONLINE WEDSTRIJD'));
       page.append(soloWrap, multiWrap);
+      if (module.meta.id === 'vluchten') page.append(environmentPicker('vluchten'));
       const back = el('button', 'gtb-back', '← TERUG NAAR MENU');
       back.addEventListener('click', () => void router.pop()); page.append(back);
       return page;
@@ -437,11 +439,24 @@ export function createApp(opts: AppOptions): App {
       multi.disabled = true;
       multiWrap.append(multi, el('small', 'gtb-choice-help', 'Rijd dezelfde route met een andere speler'), el('em', 'gtb-choice-soon', 'BINNENKORT BESCHIKBAAR'));
       page.append(soloWrap, multiWrap);
+      page.append(environmentPicker('route'));
       const back = el('button', 'gtb-back', '← TERUG NAAR MENU');
       back.addEventListener('click', () => void router.pop()); page.append(back);
       return page;
     },
   };
+
+  function environmentPicker(game: SceneryGame): HTMLElement {
+    const page = el('div', 'gtb-environment-picker');
+      const sceneryLabel = el('label', undefined, 'OMGEVING');
+      const scenerySelect = el('select');
+      scenerySelect.setAttribute('aria-label', 'Omgeving');
+      for (const [value, label] of sceneryChoices) { const option = el('option', undefined, label); option.value = value; scenerySelect.append(option); }
+      scenerySelect.value = sceneryPreference(game);
+      scenerySelect.addEventListener('change', () => setSceneryPreference(game, scenerySelect.value));
+      sceneryLabel.append(scenerySelect); page.append(sceneryLabel);
+    return page;
+  }
 
   const appSettingsScreen: Screen<void> = {
     id: 'instellingen-app',
@@ -449,13 +464,6 @@ export function createApp(opts: AppOptions): App {
       const page = el('section', 'screen settings');
       page.append(el('h2', undefined, 'INSTELLINGEN'));
       page.append(el('h3', undefined, 'TRAINER & SENSOREN'), trainerPanel());
-      const sceneryLabel = el('label', undefined, 'OMGEVING');
-      const scenerySelect = el('select');
-      scenerySelect.setAttribute('aria-label', 'Omgeving');
-      for (const [value, label] of sceneryChoices) { const option = el('option', undefined, label); option.value = value; scenerySelect.append(option); }
-      scenerySelect.value = sceneryPreference();
-      scenerySelect.addEventListener('change', () => setSceneryPreference(scenerySelect.value));
-      sceneryLabel.append(scenerySelect); page.append(sceneryLabel);
       const profile = el('button', undefined, 'PROFIEL BEHEREN'); profile.addEventListener('click', () => void router.push(profileScreen, undefined)); page.append(profile);
       const history = el('button', undefined, 'HISTORIE & STATISTIEKEN'); history.addEventListener('click', () => void router.push(historyScreen, undefined)); page.append(history);
       const mute = el('button', undefined, audio.isMuted ? 'GELUID AAN' : 'GELUID UIT'); mute.addEventListener('click', () => { audio.setMuted(!audio.isMuted); mute.textContent = audio.isMuted ? 'GELUID AAN' : 'GELUID UIT'; }); page.append(mute);
