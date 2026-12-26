@@ -1,0 +1,1 @@
+Patch 6.28 / beta.43. Uitpakken over 6.27. Geen SQL. Training Creator is een eerste versie zonder opslag van trainingsontwerpen (6.29). Controleer ERG/SIM-wissels op simulator en trainer. Speed en Achtervolging zijn nog niet speelbaar. Spelregels zijn uitgebreid; bestaande kluis- en Sprint-teksten zijn grotendeels overgenomen en moeten nog inhoudelijk worden nagelopen.
