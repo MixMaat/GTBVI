@@ -231,7 +231,7 @@ export function createRouteScreens(o: RouteScreensOpts) {
           else kaart.append(el('div', 'route-mini-leeg', 'Geen hoogteprofiel of kaart'));
           const kop = el('b', undefined, r.name);
           const meta = el('small', undefined,
-            `${r.bron === 'standaard' ? 'Standaardroute' : 'Eigen route'} · ${nl(r.distanceM / 1000)} km · stijging ${onbekend(r.ascentM, 'm')}`);
+            `${r.bron === 'standaard' ? 'Standaardroute' : r.fileName ? 'Geïmporteerd uit GPX' : 'Eigen route'} · ${nl(r.distanceM / 1000)} km · stijging ${onbekend(r.ascentM, 'm')}`);
           kaart.append(kop, meta);
           if (heeftKaart) queueMicrotask(() => tekenRouteKaart(mini, r.geo!));
           else if (r.profile) queueMicrotask(() => tekenMiniprofiel(mini, r));
@@ -265,7 +265,7 @@ export function createRouteScreens(o: RouteScreensOpts) {
         s.append(el('h2', undefined, r.name));
         const tabel = el('table', 'route-gegevens');
         const rijen: [string, string][] = [
-          ['Bron', r.bron === 'standaard' ? 'Standaardroute' : 'Eigen route'],
+          ['Bron', r.bron === 'standaard' ? 'Standaardroute' : r.fileName ? 'Geïmporteerd uit GPX' : 'Eigen route'],
           ['Afstand', `${nl(r.distanceM / 1000, 2)} km`],
           ['Stijging', r.ascentM === null ? 'onbekend' : `${nl(r.ascentM, 0)} m${r.ascentBron === 'routeprofiel' ? ' (geschat uit routeprofiel)' : ' (gemeten)'}`],
           ['Daling', onbekend(r.descentM, 'm')],

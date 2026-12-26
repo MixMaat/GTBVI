@@ -4,7 +4,7 @@ export interface Player { id: string; name: string; ftp: number; rider?: string;
 export type VaultRole = 'power' | 'cadence' | 'cracker' | 'guard';
 export function vaultRoles(game: GameId): readonly [VaultRole, VaultRole] | null { return game === 'vault-coop' ? ['power','cadence'] : game === 'vault-versus' ? ['cracker','guard'] : null; }
 export function roleFor(room: Room, id: string): VaultRole | null { const roles = vaultRoles(room.settings.game); if (!roles || !room.players.some(p => p.id === id)) return null; const first = room.settings.hostRole ?? roles[0]; return id === room.host ? first : first === roles[0] ? roles[1] : roles[0]; }
-export interface Settings { hostRole?: VaultRole; game: GameId; duration: number; simulator: boolean }
+export interface Settings { chaseRole?: 'fugitive' | 'police'; arcade?: boolean; hostRole?: VaultRole; game: GameId; duration: number; simulator: boolean }
 export interface Room { code: string; host: string; players: Player[]; settings: Settings; startsAt: number | null }
 export type Command = { type: 'join' | 'create'; name: string; ftp: number; rider?: string; hostRole?: VaultRole } | { type: 'leave' } | { type: 'trainer'; trainer: Trainer } | { type: 'ready'; ready: boolean } | { type: 'settings'; settings: Settings } | { type: 'start' };
 export type Reply = { room: Room | null; now: number; error?: string };

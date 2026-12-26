@@ -1,3 +1,4 @@
+import type { ChaseExchange, ChaseReply } from './chase';
 import type { CoopExchange, CoopReply } from './vault-coop';
 import type { MatchExchange, MatchReply } from './sprint-match';
 import { validCode, type Command, type GameId, type LobbyBackend, type Reply } from './lobby';
@@ -103,7 +104,12 @@ export function onlineLobby(game: GameId, onWatchError: (error: unknown) => void
     if(!response.ok)throw Error(`Co-op verbinding (${response.status})`);
     return await response.json() as CoopReply;
   };
-  return { exchange, coop,
+  const chase: ChaseExchange = async (code,start,input,state) => {
+    const response=await fetch(new URL('/rest/v1/rpc/gtb_chase_v1',url),{method:'POST',headers:{apikey:publicKey,Authorization:`Bearer ${await accessToken()}`,'Content-Type':'application/json'},body:JSON.stringify({p_code:code,p_start:start,p_input:input,p_state:state}),signal:AbortSignal.timeout(5000)});
+    if(!response.ok)throw Error(`Vluchten verbinding (${response.status})`);
+    return await response.json() as ChaseReply;
+  };
+  return { exchange, coop, chase,
     backend: new SupabaseLobby({ url, publicKey, accessToken, game, onWatchError }),
     identify: async () => (await ensureSession()).user.id,
   };

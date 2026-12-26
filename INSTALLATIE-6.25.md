@@ -1,0 +1,5 @@
+# Patch 6.25 (beta.39) - testversie
+Uitpakken over 6.23-6.24. Voer in Supabase SQL Editor `supabase/gtb_chase_v1.sql` uit nadat de bestaande lobby-migraties zijn toegepast. Push naar main. Test met twee afzonderlijke browsers of lokale tabbladen, simulator en daarna trainers.
+Classic of Arcade en hostrol worden in de lobby gekozen. Revanche wordt door host gestart; beide spelers moeten opnieuw gereed melden. Power-ups via knoppen; alle vier power-ups duren 5 s; rookbom vertraagt politie 10%. Geen wijziging aan fysieke weerstand door power-ups.
+Routefix: herstel GPX-bronlabel dat door 6.24 was gewijzigd, zonder de verwijdertests te versoepelen.
+Beperkingen: host berekent wedstrijdstatus; geen anti-cheat, hostovername of herstel. Nieuwe HUD gebruikt bestaande sprites en scenery maar volledige radio, sirene, GTBVI countdownanimatie en individuele cadansanimatie zijn nog niet geïntegreerd. Geen fysieke of online test uitgevoerd. Volledige npm-controles geblokkeerd door ontbrekende dependencies. Controleer CI en test rematch expliciet.
