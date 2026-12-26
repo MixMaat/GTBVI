@@ -65,3 +65,28 @@
 .gtb-start-countdown.vault-phase-overlay { position:absolute; z-index:20; flex-direction:column; gap:4%; font-size:clamp(16px,9cqw,100px); text-align:center; }
 .vault-phase-overlay[hidden] { display:none!important; }
 .vault-result-detail { font-family:Orbitron,system-ui,sans-serif; font-size:clamp(10px,2.4cqw,24px); color:#7cff6b; max-width:90%; letter-spacing:0; }
+
+/* 6.21e3: keep controls and telemetry in the viewport; canvas stays proportional. */
+.vault-preview { min-height:0; min-width:0; grid-template-rows:auto auto auto auto minmax(0,1fr) auto; }
+.vault-preview:has(>p:not([hidden])) { grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto; }
+.vault-preview .vault-gears { display:flex; align-items:center; gap:5px; white-space:nowrap; }
+.vault-gears strong { font-family:Bungee,system-ui,sans-serif; color:#00f0ff; min-width:3em; text-align:center; }
+.vault-preview .vault-preview-choices { inset:0; width:100%; height:100%; padding:3px; box-sizing:border-box; background:#10051ee8; z-index:5; }
+.vault-preview .vault-preview-choices button:not(:last-child) { background:linear-gradient(160deg,#28143e,#10051e); border:1px solid #00e5ff88; border-radius:6px; gap:2px; min-height:0; padding:3px; }
+.vault-preview .vault-preview-choices button[aria-pressed=true] { border-color:#ff8fd0; outline:2px solid #ff8fd0; outline-offset:-2px; }
+.vault-preview .vault-choice-thumbnail { flex:1 1 0; height:auto; min-height:0; width:100%; }
+.vault-preview .vault-choice-thumbnail img { max-height:100%; max-width:100%; width:auto; object-fit:contain; }
+.vault-preview .vault-preview-choices button span { font-size:clamp(8px,1.8vmin,13px); line-height:1.15; padding:0; }
+@media (orientation:landscape) {
+ .vault-preview { padding:3px max(4px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left)); gap:2px; }
+ .vault-preview h2,.vault-preview-hud,.vault-preview p { line-height:1.15; font-size:clamp(9px,2.4vmin,16px); }
+ .vault-preview .vault-stats div { padding:2px; }
+ .vault-preview .vault-lamps span { padding:1px 5px; }
+ .vault-preview .vault-lamps img { height:clamp(10px,3vmin,22px); }
+ .vault-preview .vault-preview-controls { flex-wrap:nowrap; align-items:center; gap:4px; min-width:0; }
+ .vault-preview .vault-preview-controls button { padding:3px 6px; white-space:nowrap; min-height:24px; }
+ .vault-preview .vault-audio { flex-wrap:nowrap; gap:3px; overflow:hidden; }
+ .vault-preview .vault-audio .radio { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+ .vault-preview .vault-stage:has(.vault-preview-choices:not([hidden])) .vault-scene { width:100%; height:100%; aspect-ratio:auto; }
+ .vault-preview .vault-stage:has(.vault-preview-choices:not([hidden])) canvas { object-fit:contain; }
+}
