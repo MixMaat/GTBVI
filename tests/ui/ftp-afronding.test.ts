@@ -100,17 +100,19 @@ describe('voltooiing: celebratie en geluid', () => {
   });
 });
 
-describe('afbreken slaat niets op', () => {
+describe('Stop bewaart een onvoltooide rit zonder FTP-resultaat', () => {
   it('afbreken na de start: geen FTP-record, geen celebratie', async () => {
     const { clock, sim } = await setup();
     await naarRunning(clock, sim);
     for (let i = 0; i < 70; i++) { sim.emit({ power: 150, cadence: 90 }); clock.advance(1000); app!.loopTick(); }
-    [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Afbreken'))!.click();
-    await waitUntil(() => !!btn('JA, AFBREKEN'));
-    btn('JA, AFBREKEN')!.click();
+    [...document.querySelectorAll('button')].find((b) => b.textContent === 'Stop')!.click();
     await waitUntil(() => app!.session.state === 'closed');
     await new Promise((r) => setTimeout(r, 50));
-    expect((await new Repo<RideRecord, string>(db!, 'rideHistory').all()).length).toBe(0);
+    const partial = await new Repo<RideRecord, string>(db!, 'rideHistory').all();
+    expect(partial.length).toBe(1);
+    expect(partial[0]!.status).toBe('afgebroken');
+    expect(partial[0]!.metrics.some(m => m.name === 'FTP')).toBe(false);
+    expect(document.querySelector('.gtb-result-card')).not.toBeNull();
     expect(document.querySelector('.celebrate')).toBeNull();
   });
 });

@@ -82,8 +82,7 @@ describe('Free Ride in de app (met opslag)', () => {
     expect(document.querySelectorAll('.hud .tile').length).toBeGreaterThanOrEqual(7);
     // Stop: rit als afgemaakt opslaan
     const stop = document.querySelector('.screen.game .stop') as HTMLButtonElement;
-    stop.click(); await flush();
-    btn('JA, STOPPEN')!.click(); await flush();
+    stop.click(); await flush(); await flush();
     app.loopTick(); await wait(60);
     expect(app.session.state).toBe('closed');
     expect(document.querySelector('.screen.summary')).not.toBeNull();
@@ -102,7 +101,7 @@ describe('Free Ride in de app (met opslag)', () => {
     clock.advance(6000); app.loopTick();
     sim.emit({ power: 200, cadence: 90 }); clock.advance(2000); app.loopTick();
     const stop = document.querySelector('.screen.game .stop') as HTMLButtonElement;
-    stop.click(); await flush(); btn('JA, STOPPEN')!.click(); await flush();
+    stop.click(); await flush(); await flush();
     app.loopTick(); await wait(60);
     expect(document.querySelector('.screen.summary .saved')?.textContent).toBe('Niet opgeslagen: te kort');
     expect(await new Repo<RideRecord, string>(db, 'rideHistory').count()).toBe(0);
@@ -126,15 +125,16 @@ describe('Free Ride in de app (met opslag)', () => {
     expect(rides[0]!.status).toBe('afgebroken');
   });
 
-  it('afbreken tijdens een rit vraagt eerst om bevestiging', async () => {
+  it('Stop tijdens een rit opent direct het eindscherm', async () => {
     await create();
     btn('FREE RIDE')!.click(); await waitUntil(() => app.router.currentId === 'instellingen:free-ride');
     btn('▶ Start')!.click(); await waitUntil(() => app.session.state === 'countdown');
     clock.advance(6000); app.loopTick();
     const back = document.querySelector('.screen.game .abort') as HTMLButtonElement;
     back.click(); await flush();
-    expect(document.querySelector('.modal h2')?.textContent).toBe('RIT AFBREKEN?');
-    expect(app.session.state).toBe('running');
+    await waitUntil(() => !!document.querySelector('.gtb-result-card'));
+    expect(document.querySelector('.modal')).toBeNull();
+    expect(app.session.state).toBe('closed');
   });
 
   it('na de rit blijft Free Ride speelbaar: een tweede rit start schoon', async () => {
@@ -146,7 +146,7 @@ describe('Free Ride in de app (met opslag)', () => {
       expect(app.session.state).toBe('running');
       clock.advance(1000); sim.emit({ power: 200, cadence: 90 }); app.loopTick();
       const stop = document.querySelector('.screen.game .stop') as HTMLButtonElement;
-      stop.click(); await flush(); btn('JA, STOPPEN')!.click(); await flush();
+      stop.click(); await flush(); await flush();
       app.loopTick(); await wait(60);
       expect(app.session.state).toBe('closed');
       // terug naar het hoofdmenu via het eindscherm

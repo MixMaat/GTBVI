@@ -4,11 +4,23 @@ export const cadenceSettings = [{steps:3,hold:5,tolerance:7,min:70,max:90,erg:50
 export class VaultCadenceModel extends VaultPreviewModel {
   private samples:{rpm:number;seconds:number}[]=[];
   private seenRound=0;
+  private codeDifficulty:VaultDifficulty|null=null;
   private earned=0;
   code:number[]=[]; step=0; progress=0; averageCadence=0; opened=0; totalAlarms=0; energy=0;
   constructor(readonly ftp:number,private readonly random:()=>number=Math.random){super();}
   targetPower():number{return Math.round(this.ftp*cadenceSettings[this.difficulty].erg/100);}
   band(d:VaultDifficulty=this.difficulty):string{const s=cadenceSettings[d];return `${s.min}–${s.max}`;}
+  private ensureCode(difficulty:VaultDifficulty):void {
+    if(this.seenRound===this.round&&this.codeDifficulty===difficulty)return;
+    this.seenRound=this.round;this.codeDifficulty=difficulty;this.samples=[];this.step=0;this.progress=0;this.code=[];
+    const s=cadenceSettings[difficulty];
+    for(let i=0;i<s.steps;i++){const options=Array.from({length:Math.floor((s.max-s.min)/5)+1},(_,j)=>s.min+j*5).filter(v=>v!==this.code[i-1]);this.code.push(options[Math.min(options.length-1,Math.floor(this.random()*options.length))]??s.min);}
+  }
+  /** Expose the first actual target during warmup; it never counts towards the code. */
+  override advance(seconds:number):void {
+    super.advance(seconds);
+    if(this.phase==='warmup'||this.phase==='countdown')this.ensureCode(this.phase==='warmup'?this.next:this.difficulty);
+  }
   get target():number|null{if(this.seenRound!==this.round)return null;return this.code[Math.min(this.step,this.code.length-1)]??null;}
   tick(seconds:number, watts:number|null,rpm:number|null):void {
     if(this.phase==='finished'||!Number.isFinite(seconds)||seconds<=0)return;
@@ -16,7 +28,7 @@ export class VaultCadenceModel extends VaultPreviewModel {
     this.energy+=Math.max(0,watts??0)*seconds/1000;
     if(this.phase!=='vault'){this.advance(seconds);return;}
     const s=cadenceSettings[this.difficulty];
-    if(this.seenRound!==this.round){this.seenRound=this.round;this.samples=[];this.step=0;this.progress=0;this.code=[];for(let i=0;i<s.steps;i++){const options=Array.from({length:Math.floor((s.max-s.min)/5)+1},(_,j)=>s.min+j*5).filter(v=>v!==this.code[i-1]);this.code.push(options[Math.min(options.length-1,Math.floor(this.random()*options.length))]??s.min);}}
+    this.ensureCode(this.difficulty);
     const dt=Math.min(seconds,this.remaining);this.samples.push({rpm,seconds:dt});let total=this.samples.reduce((a,b)=>a+b.seconds,0);
     while(total>3&&this.samples.length){const first=this.samples[0]!;const cut=Math.min(first.seconds,total-3);first.seconds-=cut;total-=cut;if(first.seconds<=1e-9)this.samples.shift();}
     this.averageCadence=this.samples.reduce((a,b)=>a+b.rpm*b.seconds,0)/Math.max(total,1e-9);

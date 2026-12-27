@@ -37,8 +37,8 @@ export class GameSession {
     this.lastResult = null;
     this.instance = module.create(this.buildContext(module));
     this.unsubDisconnect = this.deps.device.onDisconnect(() => this.onDeviceLost());
-    this.guard('prepare', () => this.instance!.prepare(params));
     this.state_ = 'preparing';
+    this.guard('prepare', () => this.instance!.prepare(params));
   }
 
   /** preparing -> countdown. startAt is het tijdstip (ms, zelfde klok als Clock) waarop het spel start. */
@@ -54,7 +54,7 @@ export class GameSession {
     if (this.state_ === 'countdown' && now >= this.startAt) {
       this.lastTick = now;
       this.guard('start', () => this.instance!.start(this.startAt));
-      this.state_ = 'running';
+      if (this.state_ === 'countdown') this.state_ = 'running';
     }
     if (this.state_ !== 'running') return;
     const dt = Math.min(0.5, Math.max(0, (now - this.lastTick) / 1000));
@@ -73,14 +73,14 @@ export class GameSession {
   pause(): void {
     if (this.state_ !== 'running') return;
     this.guard('pause', () => this.instance!.pause());
-    this.state_ = 'paused';
+    if (this.state_ === 'running') this.state_ = 'paused';
   }
 
   resume(): void {
     if (this.state_ !== 'paused') return;
     this.lastTick = this.deps.clock.now();
     this.guard('resume', () => this.instance!.resume());
-    this.state_ = 'running';
+    if (this.state_ === 'paused') this.state_ = 'running';
   }
 
   render(rc: RenderContext): void {
@@ -102,7 +102,10 @@ export class GameSession {
     this.state_ = 'finishing';
     let result: GameResult | null = null;
     try {
-      if (this.instance) result = this.instance.stop(reason);
+      if (this.instance) {
+        result = this.instance.stop(reason);
+        if (!result && this.instance.partialResult) result = this.instance.partialResult();
+      }
     } catch (e) {
       this.deps.log('error', `stop() gaf een fout: ${String(e)}`);
     } finally {

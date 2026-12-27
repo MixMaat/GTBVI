@@ -312,3 +312,63 @@
 .screen.vault-preview:has(.vault-preview-choices:not([hidden])) > p {display:none;}
 .screen.vault-preview:has(.vault-preview-choices:not([hidden])) .vault-stage .vault-preview-choices {grid-template-columns:repeat(2,minmax(0,1fr));align-self:center;}
 }
+/* A5: only Eigen Route in landscape; original portrait and all other game layouts stay intact. */
+@media (orientation:landscape) {
+.screen.game[data-spel="route-ride"] > .route-ride-view {
+  display:grid; grid-template-columns:minmax(0,60fr) minmax(0,40fr);
+  grid-template-rows:auto auto minmax(92px,1fr) auto auto auto; gap:3px 6px;
+  min-height:0; align-items:stretch; align-content:stretch; flex:1 1 auto; justify-content:stretch;
+}
+.screen.game[data-spel="route-ride"] .rv-sub {grid-column:1/-1;grid-row:1;font-size:clamp(11px,3.2dvh,20px);color:#35e5ed;line-height:1.2;}
+.screen.game[data-spel="route-ride"] .rv-stats {grid-column:1;grid-row:2;align-self:start;gap:4px;}
+.screen.game[data-spel="route-ride"] .rv-gblok {flex:0 0 23%;}
+.screen.game[data-spel="route-ride"] .rv-wanted {font-size:clamp(19px,5.4dvh,35px);}
+.screen.game[data-spel="route-ride"] .rv-wlabel {font-size:9px;letter-spacing:1px;}
+.screen.game[data-spel="route-ride"] .rv-tegels {grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;}
+.screen.game[data-spel="route-ride"] .rv-tegels .rr-stat {padding:4px;transform:none;}
+.screen.game[data-spel="route-ride"] .rv-tegels .rr-stat b {font-size:clamp(10px,2.7dvh,17px);}
+.screen.game[data-spel="route-ride"] .rv-tegels .rr-stat span {font-size:clamp(7px,1.8dvh,10px);letter-spacing:0;}
+.screen.game[data-spel="route-ride"] .rv-scene {grid-column:1;grid-row:3;align-self:stretch;width:100%;height:100%;max-height:none;min-height:92px;object-fit:contain;aspect-ratio:auto;background:#10051e;border:1px solid #53627a;border-radius:6px;}
+.screen.game[data-spel="route-ride"] .rv-profile-wrap {grid-column:1;grid-row:4;display:flex;flex-direction:column;gap:2px;}
+.screen.game[data-spel="route-ride"] .rv-profiel {height:clamp(30px,8dvh,62px);}
+.screen.game[data-spel="route-ride"] .rv-segs {grid-column:1;grid-row:5;align-self:stretch;}
+.screen.game[data-spel="route-ride"] .rv-seg {padding:2px 4px;min-width:0;}
+.screen.game[data-spel="route-ride"] .rv-seg-naam,.screen.game[data-spel="route-ride"] .rv-seg-extra {overflow-wrap:anywhere;}
+.screen.game[data-spel="route-ride"] .rv-kaartrij {grid-column:2;grid-row:2/5;display:grid;grid-template-rows:minmax(100px,1fr) auto;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:3px;min-height:0;}
+.screen.game[data-spel="route-ride"] .rv-minimap {position:relative;width:100%;height:100%;min-height:100px;aspect-ratio:auto;align-self:stretch;max-width:none;overflow:hidden;}
+.screen.game[data-spel="route-ride"] .rv-minimap canvas {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
+.screen.game[data-spel="route-ride"] .rv-rechts {display:flex;flex-direction:column-reverse;width:100%;gap:3px;}
+.screen.game[data-spel="route-ride"] .rv-eind {grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:3px 4px;}
+.screen.game[data-spel="route-ride"] .rv-eind b {font-size:clamp(10px,2.7dvh,15px);}
+.screen.game[data-spel="route-ride"] .rv-eind span {font-size:clamp(7px,1.8dvh,10px);letter-spacing:0;}
+.screen.game[data-spel="route-ride"] .rv-muziek {gap:3px;}
+.screen.game[data-spel="route-ride"] .rv-knoppen:empty {display:none;}
+.screen.game[data-spel="route-ride"] .rv-zoom {z-index:1;}
+.screen.game[data-spel="route-ride"] .rv-zoom button {min-width:28px;min-height:28px;padding:0;}
+.screen.game[data-spel="route-ride"] .rv-muziek button {min-width:0;}
+.screen.game[data-spel="route-ride"] .rv-balk {grid-column:2;grid-row:5;align-self:center;gap:3px;}
+.screen.game[data-spel="route-ride"] .rv-balk > * {font-size:clamp(9px,2.3dvh,14px);padding:3px 2px;}
+.screen.game[data-spel="route-ride"] .rv-msg {grid-column:1/-1;grid-row:6;text-align:center;padding:3px;background:#1a102c;border:1px solid #a95089;}
+.screen.game[data-spel="route-ride"] > .rv-navknoppen {position:sticky;bottom:0;flex:none;margin-top:0;}
+.screen.game[data-spel="route-ride"] .rv-profile-wrap .radio {font-size:10px;line-height:1;margin:0 auto;}
+}
+/* The thumbnail had flex-basis:0 and an indefinite percentage max-height in A4. */
+.screen.vault-preview .vault-preview-choices:not([hidden]) .vault-choice-thumbnail {
+ flex:0 0 auto; height:clamp(30px,10dvh,76px); min-height:30px; max-height:none; width:100%;
+}
+.screen.vault-preview .vault-preview-choices .vault-choice-thumbnail img {display:block;max-height:100%;width:100%;object-fit:contain;}
+.screen.vault-preview .vault-preview-choices {min-height:0;}
+.screen.vault-preview .vault-preview-choices button:not(:last-child) {min-height:0;overflow:visible;}
+.screen.game button.stop,.screen.vault-preview button.stop {color:#ff506e;border-color:#ff506e;}
+/* Common result layout (only the end screen). */
+.screen.summary {max-width:900px;margin-inline:auto;overflow:auto;align-items:stretch;}
+.gtb-result-card {width:100%;padding:clamp(12px,3vw,24px);background:linear-gradient(145deg,#12051f,#29163e);border:2px solid #35e5ed;border-radius:12px;box-shadow:0 0 14px #35e5ed44;text-align:center;color:#fff;}
+.gtb-result-brand {color:#ff83c9;font:700 12px Orbitron,system-ui,sans-serif;letter-spacing:2px;}
+.gtb-result-title {color:#35e5ed;overflow-wrap:anywhere;font-size:clamp(17px,4vw,30px);margin:8px 0;}
+.gtb-result-status {font:20px Bungee,system-ui,sans-serif;color:#ffe066;margin-bottom:12px;}
+.gtb-result-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:6px;text-align:left;}
+.gtb-result-tile {min-width:0;border:1px solid #4a748b;background:#160f2b;padding:8px;border-radius:6px;display:flex;flex-direction:column;gap:5px;}
+.gtb-result-tile span {color:#ffb0dd;font-size:11px;text-transform:uppercase;overflow-wrap:anywhere;}
+.gtb-result-tile strong {font:16px Bungee,system-ui,sans-serif;overflow-wrap:anywhere;}
+.gtb-result-coach {color:#ffb0dd;}
+.gtb-result-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-block:8px;}

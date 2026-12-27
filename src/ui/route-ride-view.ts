@@ -210,6 +210,11 @@ export function createRouteRideView(route: RouteDef, rider?: RiderId): RouteRide
     if (!gp || gp.length < 2) return;
     const g = kaartC.getContext?.('2d');
     if (!g) return;
+    // Match the actual map slot in landscape, without stretching square map tiles.
+    const landscape = typeof matchMedia==='function' && matchMedia('(orientation:landscape)').matches;
+    const width=landscape?Math.max(1,Math.round(kaartBlok.clientWidth||240)):240;
+    const height=landscape?Math.max(1,Math.round(kaartBlok.clientHeight||240)):240;
+    if(kaartC.width!==width||kaartC.height!==height){kaartC.width=width;kaartC.height=height;fitBerekend=false;}
     const W = kaartC.width, H = kaartC.height;
     const lats = gp.map((p) => p[0]), lons = gp.map((p) => p[1]);
     const minLa = Math.min(...lats), maxLa = Math.max(...lats), minLo = Math.min(...lons), maxLo = Math.max(...lons);
@@ -294,7 +299,13 @@ export function createRouteRideView(route: RouteDef, rider?: RiderId): RouteRide
     tekenProfiel();
     tekenKaart();
     const ctx = scene.getContext('2d');
-    if (ctx) { ctx.clearRect(0,0,640,180); if (drawScenery(ctx,640,180,95,160,x*2,false,environment)) drawSprite(ctx,'player',220,151,72,false,0,rider); }
+    if (ctx) {
+      const landscape=typeof matchMedia==='function' && matchMedia('(orientation:landscape)').matches;
+      const h=landscape?270:180;
+      if(scene.height!==h)scene.height=h;
+      ctx.clearRect(0,0,640,h);
+      if (drawScenery(ctx,640,h,Math.round(h*95/180),Math.round(h*160/180),x*2,false,environment)) drawSprite(ctx,'player',220,Math.round(h*151/180),Math.round(h*.4),false,0,rider);
+    }
   }
 
   zoomIn.addEventListener('click', () => { zoomDelta = Math.min(4, zoomDelta + 1); teken(); });

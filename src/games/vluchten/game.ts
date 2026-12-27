@@ -183,6 +183,15 @@ const vluchtenModule: GameModule = {
         }
         phase = 'running'; sendTrainer(true);
       },
+      partialResult(): GameResult {
+        return { gameId: 'vluchten', startedAt, durationS: status.elapsed, partial: true, samples,
+          metrics: [{ name: 'afstand', value: status.distanceM / 1000, unit: 'km' },
+            { name: 'achtervolging', value: status.chaseElapsed, unit: 's' },
+            { name: 'sterren', value: status.maxStars, unit: 'maximaal' },
+            { name: 'voorlopige score', value: Math.round(status.score), unit: 'pt' },
+            { name: 'spelvariant', value: params.duur ?? 0, unit: params.duur ? `${params.duur/60} min` : 'Survival' },
+            { name: 'moeilijkheid', value: 0, unit: params.moeilijkheid }] };
+      },
       stop(reason: StopReason): GameResult | null {
         phase = 'stopped';
         if (reason !== 'finished' || !done || (status.fase !== 'gepakt' && status.fase !== 'ontsnapt')) return null;

@@ -77,7 +77,7 @@ export function bouwSprint8Resultaat(res: GameResult, opts: { onShare: () => voi
   // Plaats van de v1-knop OPSLAAN: een statusmelding (v2 slaat de voltooide rit automatisch op)
   const bewaard = opts.opgeslagen.startsWith('Opgeslagen');
   const status = el('div', bewaard ? 's8-res-status s8-res-status-ok' : 's8-res-status s8-res-status-fout', bewaard ? 'RIT OPGESLAGEN' : 'NIET OPGESLAGEN');
-  const sluit = el('button', 's8-res-sluit', 'SLUITEN');
+  const sluit = el('button', 's8-res-sluit', 'NAAR HOOFDMENU');
   sluit.addEventListener('click', opts.onHome);
   knoppen.append(deel, status, sluit);
   kader.append(knoppen);

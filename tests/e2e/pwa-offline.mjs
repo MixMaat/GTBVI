@@ -80,10 +80,9 @@ try {
   check('Vluchten: geluidsknoppen aanwezig', (await page.locator('.screen.game .mute').count()) === 1 && (await page.locator('.screen.game .next').count()) === 1);
 
   // 6. Afbreken moet de trainer vrijgeven en terugkeer naar de app toelaten
-  await page.locator('.screen.game button', { hasText: '✖ Afbreken' }).click();
-  await page.locator('button', { hasText: 'JA, AFBREKEN' }).click();
+  await page.locator('.screen.game button', { hasText: 'Stop' }).click();
   await wait(500);
-  check('Vluchten kan veilig worden afgebroken', (await page.locator('.screen.home').count()) === 1);
+  check('Vluchten kan veilig worden gestopt met eindscherm', (await page.locator('.gtb-result-card').count()) === 1);
 
   // 7. Herladen offline: profiel blijft behouden
   await page.reload({ waitUntil: 'domcontentloaded' });

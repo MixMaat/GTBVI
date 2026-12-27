@@ -50,43 +50,31 @@ describe('app-shell', () => {
     expect(adapter.commands.some((c) => c.type === 'erg' && c.value === 150)).toBe(true);
   });
 
-  it('afbreekknop tijdens een lopend spel vraagt eerst om bevestiging', async () => {
+  it('een Stop-knop stopt direct, geeft trainer vrij en toont het eindscherm', async () => {
     (document.querySelector('button[data-game-id="demo"]') as HTMLButtonElement).click();
     await Promise.resolve(); await Promise.resolve();
     clock.advance(6000); app.loopTick();
-    const back = document.querySelector('.screen.game .abort') as HTMLButtonElement;
-    back.click();
-    await Promise.resolve();
-    expect(document.querySelector('.modal h2')?.textContent).toBe('RIT AFBREKEN?');
-    expect(app.session.state).toBe('running'); // nog niet gestopt
-  });
-
-  it('bevestigen stopt het spel, geeft de trainer vrij en keert terug naar het startscherm', async () => {
-    (document.querySelector('button[data-game-id="demo"]') as HTMLButtonElement).click();
-    await Promise.resolve(); await Promise.resolve();
-    clock.advance(6000); app.loopTick();
-    (document.querySelector('.screen.game .abort') as HTMLButtonElement).click();
-    await Promise.resolve();
-    // de JA-knop is de laatste knop in het modal
-    const ja = [...document.querySelectorAll('.modal button')].find((b) => b.textContent === 'JA, AFBREKEN') as HTMLButtonElement;
-    ja.click();
+    const buttons = document.querySelectorAll<HTMLButtonElement>('.screen.game .stop');
+    expect(buttons.length).toBe(1);
+    expect(buttons[0]!.textContent).toBe('Stop');
+    buttons[0]!.click();
     await new Promise((r) => setTimeout(r, 0));
+    expect(document.querySelector('.modal')).toBeNull();
     expect(app.session.state).toBe('closed');
     expect(adapter.commands.at(-1)?.type).toBe('stop');
-    expect(app.router.currentId).toBe('home');
+    expect(app.router.currentId).toBe('eindscherm');
+    expect(document.querySelector('.gtb-result-status')?.textContent).toBe('GESTOPT');
   });
 
-  it('nee in de bevestiging laat het spel gewoon doorlopen', async () => {
+  it('Stop tijdens countdown geeft ook een eindscherm, zonder resultaat te verzinnen', async () => {
     (document.querySelector('button[data-game-id="demo"]') as HTMLButtonElement).click();
     await Promise.resolve(); await Promise.resolve();
-    clock.advance(6000); app.loopTick();
-    (document.querySelector('.screen.game .abort') as HTMLButtonElement).click();
-    await Promise.resolve();
-    const nee = [...document.querySelectorAll('.modal button')].find((b) => b.textContent === 'NEE') as HTMLButtonElement;
-    nee.click();
+    expect(app.session.state).toBe('countdown');
+    document.querySelector<HTMLButtonElement>('.screen.game .stop')!.click();
     await new Promise((r) => setTimeout(r, 0));
-    expect(app.session.state).toBe('running');
-    expect(app.router.currentId).toBe('game:demo');
+    expect(app.session.state).toBe('closed');
+    expect(document.querySelector('.gtb-result-card')).not.toBeNull();
+    expect(document.querySelector('.gtb-result-status')?.textContent).toBe('GESTOPT');
   });
 
   it('shutdown geeft alles vrij en laat geen modal of sessie achter', async () => {

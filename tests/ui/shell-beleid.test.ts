@@ -154,7 +154,7 @@ describe('afbreken en opruimen (FTP-test, Sprint 8, Vluchten)', () => {
     expect(sim.commands.filter((c) => c.type === 'stop').length).toBe(1);
   });
 
-  it('afgebroken sessie slaat nooit op, ook niet als de module ten onrechte een resultaat teruggeeft', async () => {
+  it('een te korte afgebroken sessie wordt niet opgeslagen, ook met resultaat', async () => {
     const log = nieuwLog();
     const { clock, sim } = await setup([nieuwModule('sprint8', log, { control: 'erg', geefResultaatBijAfbreken: true })]);
     await start(clock, sim, 'SPRINT8');

@@ -56,9 +56,7 @@ async function startEnVerlaat(clock: ManualClock, sim: SimulatorAdapter, audio: 
   for (let i = 0; i < 3; i++) { sim.emit({ power: 180, cadence: 85 }); clock.advance(1000); app!.loopTick(); }
   expect(audio.isMusicPlaying).toBe(true);
   // Afbreken via de zichtbare spelknop.
-  btn('✖ Afbreken')!.click();
-  await waitUntil(() => !!btn('JA, AFBREKEN'));
-  btn('JA, AFBREKEN')!.click();
+  btn('Stop')!.click();
   await waitUntil(() => !app!.session.isActive);
   app!.loopTick();
   await waitUntil(() => !document.querySelector('.screen.game'));

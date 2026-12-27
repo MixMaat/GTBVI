@@ -45,9 +45,7 @@ if (scenario === 'handmatig') { document.title = 'handmatig'; } else {
 const afbreekPunt = scenario === 'afgebroken' ? 300 : Infinity;   // 300 stappen van 0,5 s = 150 s
 for (let s = 0; s < 8000 && app.session.state === 'running'; s++) {   // stappen van 0,5 s: de sessie begrenst dt op 0,5 s
   if (s === afbreekPunt) {
-    [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Afbreken'))!.click();
-    await wacht(() => !!knop('JA, AFBREKEN'));
-    knop('JA, AFBREKEN')!.click();
+    [...document.querySelectorAll('button')].find((b) => b.textContent === 'Stop')!.click();
     break;
   }
   clock.advance(500);

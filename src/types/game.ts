@@ -67,6 +67,8 @@ export interface GameResult {
   /** Optioneel: tijdreeks van de rit (voor opslag en export). */
   readonly samples?: readonly RideSample[];
   readonly coachFeedback?: string;
+  /** Onvolledige rit; nooit een geldig spelrecord of FTP. */
+  readonly partial?: true;
 }
 
 /** Tekenprimitieven. Basis (text/circle/rect) gebruiken alle spellen; de rest is optioneel uitgebreid. */
@@ -102,6 +104,8 @@ export interface GameInstance {
   pause(): void;
   resume(): void;
   stop(reason: StopReason): GameResult | null;
+  /** Momentopname van werkelijk gereden gegevens als stop() geen geldig eindresultaat geeft. */
+  partialResult?(): GameResult;
   /**
    * VERPLICHT opruimen (opruimcontract, vastgesteld). Na dispose:
    * - de trainerbesturing is vrijgegeven (lease.release), en er gaat geen commando meer naar de trainer;

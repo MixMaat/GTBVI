@@ -110,43 +110,38 @@ describe('ritcyclus met pauzeren, hervatten en afbreken', () => {
     expect(d!.elapsedS).toBeGreaterThan(0);
   });
 
-  it('een tijdelijke Bluetooth-onderbreking pauzeert en wist geen gegevens; hervatten is weer een gebruikersactie', async () => {
-    await startRide(6);
-    sim.forceDisconnect();                                    // trainer weg
-    expect(app.session.state).toBe('paused');
-    expect(pauseText()).toContain('verbinding met de trainer');
-    await wait(50);
-    expect((await loadDraft(db))?.reason).toBe('trainer');
-    // herverbinden: er wordt niet automatisch hervat
-    sim.emit({ power: 180, cadence: 85 });
-    for (let i = 0; i < 3; i++) { clock.advance(1000); app.loopTick(); }
-    expect(app.session.state).toBe('paused');
-  });
-
-  it('beëindigen (Stop, JA) = afgemaakt en opgeslagen', async () => {
+  it('Bluetooth-onderbreking sluit de rit veilig en bewaart de gereden gegevens', async () => {
     await startRide(30);
-    btn('⏹ Stop')!.click(); await wait();
-    btn('JA, STOPPEN')!.click(); await wait();
-    app.loopTick(); await wait(80);
-    const rides = await new Repo<RideRecord, string>(db, 'rideHistory').all();
-    expect(rides.map((r) => r.status)).toEqual(['afgemaakt']);
+    sim.forceDisconnect();
+    await waitUntil(() => !!document.querySelector('.gtb-result-card'));
+    expect(app.session.state).toBe('closed');
+    expect(document.querySelector('.gtb-result-status')?.textContent).toBe('VERBINDING VERLOREN');
+    expect((await new Repo<RideRecord, string>(db, 'rideHistory').all()).map(r => r.status)).toEqual(['afgebroken']);
+    expect(await loadDraft(db)).toBeNull();
   });
 
-  it('afbreken (Afbreken, JA) = afgebroken, maar wel opgeslagen', async () => {
+  it('Stop bij Free Ride slaat de open rit op als afgemaakt', async () => {
     await startRide(30);
-    btn('✖ Afbreken')!.click(); await wait();
-    btn('JA, AFBREKEN')!.click(); await wait();
-    app.loopTick(); await wait(80);
-    const rides = await new Repo<RideRecord, string>(db, 'rideHistory').all();
-    expect(rides.map((r) => r.status)).toEqual(['afgebroken']);
-    expect(await loadDraft(db)).toBeNull();                   // concept opgeruimd
+    btn('Stop')!.click();
+    await waitUntil(() => !!document.querySelector('.gtb-result-card'));
+    expect((await new Repo<RideRecord, string>(db, 'rideHistory').all()).map(r => r.status)).toEqual(['afgemaakt']);
+    expect(document.querySelector('.modal')).toBeNull();
   });
 
-  it('afbreken met NEE laat de rit gewoon doorgaan', async () => {
+  it('Stop tijdens pauze sluit de rit en ruimt het concept op', async () => {
+    await startRide(30);
+    setVisibility('hidden'); setVisibility('visible'); await wait(50);
+    btn('Stop')!.click();
+    await waitUntil(() => !!document.querySelector('.gtb-result-card'));
+    expect(app.session.state).toBe('closed');
+    expect(await loadDraft(db)).toBeNull();
+  });
+
+  it('een zeer korte rit heeft wel een eindscherm maar geen opgeslagen rit', async () => {
     await startRide(4);
-    btn('✖ Afbreken')!.click(); await wait();
-    btn('NEE')!.click(); await wait();
-    expect(app.session.state).toBe('running');
+    btn('Stop')!.click();
+    await waitUntil(() => !!document.querySelector('.gtb-result-card'));
+    expect((await new Repo<RideRecord, string>(db, 'rideHistory').all()).length).toBe(0);
   });
 
   it('een concept van een eerdere sessie wordt als "onafgemaakt" getoond en kan worden opgeslagen', async () => {

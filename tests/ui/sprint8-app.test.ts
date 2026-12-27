@@ -45,7 +45,7 @@ describe('Sprint 8 in de app', () => {
   btn('ALLEEN SPELEN')!.click();
     await waitUntil(() => !!document.querySelector('.sprint8-view'));
     expect(btn('▶ START')).toBeDefined();
-    expect(document.querySelector<HTMLButtonElement>('.rv-navknoppen .s8-terug')?.textContent).toBe('← Terug');
+    expect(document.querySelector<HTMLButtonElement>('.s8-setup-back')?.textContent).toBe('← Terug');
     expect(document.querySelector<HTMLButtonElement>('.rv-navknoppen .pause-toggle')?.hidden).toBe(true);
     expect(document.querySelector('.s8-kaart')?.textContent).toContain('Welkom in Vice City');
   });

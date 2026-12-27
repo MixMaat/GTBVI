@@ -7,7 +7,8 @@ import { VaultPreviewModel, doorFrame, vaultDifficulties, vaultSeconds, vaultSca
 import { VaultCadenceModel, cadenceSettings } from '../games/vault/cadence-model';
 import { riderSheet } from './rider-choice';
 import { VaultPowerModel, powerBands } from '../games/vault/power-model';
-import type { ControlLeaseHandle, FrameInput } from '../types/game';
+import type { ControlLeaseHandle, FrameInput, GameResult, RideSample } from '../types/game';
+import { vaultSample, type ResultReason } from './ride-result';
 import { advanceCycle } from './animation-clock';
 import './vault-preview.css';
 const riderUrl = new URL('../assets/sprites/cyclist-player-pedals.webp', import.meta.url).href;
@@ -15,8 +16,9 @@ const root = `${import.meta.env.BASE_URL}assets/vault/`;
 const door = (n: number) => `door-frames/vault-door-${String(n).padStart(2, '0')}.webp`;
 const room = (n: number) => `vault-room-0${n}.webp`;
 const files = [...Array.from({length:17}, (_,i)=>door(i)), ...[1,2,3].map(room), ...['frame','opening','interior-full','interior-empty','lock-wheel','bike-trainer-base','bike-trainer-roller-01','money-bundle','gold-bar','money-bag','corridor','selection-room'].map(n=>`vault-${n}.webp`)];
-export function vaultPreviewScreen(back: () => void, live?: { audio?:AudioEngine; mode?:'power'|'cadence'|'combination'; rider?:()=>unknown; ftp:()=>number; sample:()=>FrameInput; lease:()=>ControlLeaseHandle|null }): Screen<void> & { dispose(): void } {
+export function vaultPreviewScreen(back: () => void, live?: { audio?:AudioEngine; mode?:'power'|'cadence'|'combination'; rider?:()=>unknown; ftp:()=>number; sample:()=>FrameInput; lease:()=>ControlLeaseHandle|null; now?:()=>number; onDisconnect?:(fn:()=>void)=>()=>void; onFinish?:(result:GameResult,reason:ResultReason)=>void }): Screen<void> & { dispose(): void } {
   let dispose = () => {};
+  let requestExit: (()=>boolean)|null=null;
   const isCombination=live?.mode==='combination';
   const isCadence=live?.mode==='cadence';
   return { id: live?(isCombination?'vault-combination':isCadence?'vault-cadence':'vault-power'):'vault-preview', mount() {
@@ -46,28 +48,47 @@ export function vaultPreviewScreen(back: () => void, live?: { audio?:AudioEngine
     const opening = range('Deur',100,0), cadence = range('Cadans (rpm)',130,85), alarm = range('Alarmen',3,0), loot = range('Buit (demo)',100,0);
     const choice = make('div'); choice.className='vault-preview-choices';
     const bands=['50–70','70–80','86–94','102–108'] as const; const openTimes=[15,20,25,30];
-    const choices = vaultDifficulties.map((name,i)=>{ const b=make('button'); const thumbnail=make('div'); thumbnail.className='vault-choice-thumbnail'; const picture=make('img'); picture.src=root+`vault-selection-door-0${i===0?1:i===1?2:3}.webp`; picture.alt=''; picture.style.height=`${vaultScales[i as VaultDifficulty]*100}%`; thumbnail.append(picture); b.append(thumbnail,make('strong',name),make('span',isCadence?`${cadenceSettings[i as VaultDifficulty].min}–${cadenceSettings[i as VaultDifficulty].max} rpm · ${vaultSeconds[i]} s`:`${game?game.band(i as VaultDifficulty)+' W · ':''}${bands[i]}% FTP · ${vaultSeconds[i]} s`),make('span',isCadence?`ERG ${cadenceSettings[i as VaultDifficulty].erg}% FTP · ±${cadenceSettings[i as VaultDifficulty].tolerance} rpm`:`Openen: ${openTimes[i]} s`),make('span',isCadence?`Code: ${i<2?3:5} × ${5+i} s`:isCombination?`Code: ${i<2?3:5} × ${5+i} s · ±${cadenceSettings[i as VaultDifficulty].tolerance} rpm`:`Cadans: ${i<2?3:5} × ${5+i} s (later)`)); b.onclick=()=>m.select(i as VaultDifficulty); choice.append(b); return b; });
+    const choices = vaultDifficulties.map((name,i)=>{ const b=make('button'); const thumbnail=make('div'); thumbnail.className='vault-choice-thumbnail'; const picture=make('img'); picture.src=root+`vault-selection-door-0${i===0?1:i===1?2:3}.webp`; picture.alt=''; picture.style.height=`${vaultScales[i as VaultDifficulty]*100}%`;picture.style.width='100%'; thumbnail.append(picture); b.append(thumbnail,make('strong',name),make('span',isCadence?`${cadenceSettings[i as VaultDifficulty].min}–${cadenceSettings[i as VaultDifficulty].max} rpm · ${vaultSeconds[i]} s`:`${game?game.band(i as VaultDifficulty)+' W · ':''}${bands[i]}% FTP · ${vaultSeconds[i]} s`),make('span',isCadence?`ERG ${cadenceSettings[i as VaultDifficulty].erg}% FTP · ±${cadenceSettings[i as VaultDifficulty].tolerance} rpm`:`Openen: ${openTimes[i]} s`),make('span',isCadence?`Code: ${i<2?3:5} × ${5+i} s`:isCombination?`Code: ${i<2?3:5} × ${5+i} s · ±${cadenceSettings[i as VaultDifficulty].tolerance} rpm`:`Cadans: ${i<2?3:5} × ${5+i} s (later)`)); b.onclick=()=>m.select(i as VaultDifficulty); choice.append(b); return b; });
     const same=make('button'); same.onclick=()=>m.select(m.difficulty); choice.append(same);
     const stage=make('div'); stage.className='vault-stage'; const dialogue=make('div');dialogue.className='vault-warm-dialogue';dialogue.append(make('strong','FIXER · WARMING-UP'),make('p',isCombination?'Dubbele beveiliging! Houd je vermogen binnen de zone en kraak de cadanscode. Te veel kracht veroorzaakt alarmen. Drie alarmen en deze kluis sluit!':isCadence?'Deze kluis heeft een geheime code. Houd de juiste cadans lang genoeg vast om elke stap te kraken. Blijf geconcentreerd en pak die buit!':'Die kluis heeft een gevoelige beveiliging. Houd je vermogen binnen de aangegeven zone. Te weinig kracht en de deur sluit. Te veel kracht en het alarm gaat af. Drie alarmen en deze kluis is voorbij!'),make('small','De kluis blijft gesloten tot de warming-up voorbij is.'));dialogue.hidden=true;const scene=make('div');scene.className='vault-scene';scene.append(canvas,dialogue);stage.append(scene,choice);const showPhase=vaultPhaseOverlay(scene);
     let lootStart=-Infinity; const lootTest=button('Test buit',()=>{lootStart=performance.now();m.money+=100;loot.value=String(Math.min(100,Number(loot.value)+20));});
     const skip = button('Fase overslaan',()=>m.advance(m.remaining));
     const close = button('Kluis sluiten',()=>m.close());
-    const stop = button('Stoppen',()=>{m.stop();if(lease?.active)lease.release();});
-    button('Terug',back);
+    const stop = button('Stop',()=>{if(live)finish('user');else m.stop();});stop.className='stop';
+    if(!live)button('Terug',back);
     if(live){for(const e of [power,opening,cadence,alarm,loot]) if(e.parentElement)e.parentElement.hidden=true;lootTest.hidden=skip.hidden=close.hidden=true;}
-    const hidden=()=>{if(document.hidden&&live){m.stop();lease?.release();}};document.addEventListener('visibilitychange',hidden);
+    const hidden=()=>{if(document.hidden&&live)finish('user');};document.addEventListener('visibilitychange',hidden);
+    const offDisconnect=live?.onDisconnect?.(()=>finish('disconnect'));
     const sound=live?.audio?vaultAudio(live.audio):null; if(sound)controls.append(sound.el);
     page.append(title,info,hud,stats,lamps,stage,controls);
     const images = new Map<string,HTMLImageElement>();
     for (const f of [...files,'rider']) { const im = new Image(); im.src=f==='rider'?(live?riderSheet(live.rider?.()):riderUrl):root+f; images.set(f,im); }
     const g = canvas.getContext('2d');
     let last = performance.now(), phase=0, handle=0, dead=false, previousRound=1, roundMoney=0;
+    const startedAt=live?.now?.()??Date.now(); let elapsed=0,distance=0,lastSample=-1;
+    const samples:RideSample[]=[];
+    function finish(reason:ResultReason):void {
+      if(dead||!game)return;
+      m.stop();
+      dispose();
+      const result:GameResult={gameId:isCombination?'vault-combination':isCadence?'vault-cadence':'vault-power',startedAt,durationS:elapsed,samples,
+        metrics:[{name:'geopende kluizen',value:game.opened,unit:''},{name:'alarmen',value:game.totalAlarms,unit:''},
+          {name:'behaalde buit',value:m.money,unit:'$'},{name:'arbeid',value:game.energy,unit:'kJ'},{name:'afstand',value:distance/1000,unit:'km'}]};
+      if(live?.onFinish)live.onFinish(result,reason);else back();
+    }
     const draw = (now: number) => {
       if(dead) return;
       const dt=Math.max(0,Math.min(250,now-last)); last=now;
       const sample=live?.sample();
-      if(game&&m.phase!=='finished'){const valid=isCadence?sample?.cadence!=null:isCombination?sample?.power!=null&&sample?.cadence!=null:sample?.power!=null;if(valid)lastValid=now;else if(now-lastValid>=10000){m.stop();if(lease?.active)lease.release();}}
+      if(game){
+        if(!lease?.active){finish('disconnect');return;}
+        const valid=isCadence?sample?.cadence!=null:isCombination?sample?.power!=null&&sample?.cadence!=null:sample?.power!=null;
+        if(valid){lastValid=now;elapsed+=dt/1000;distance+=Math.max(0,sample?.speed??0)*dt/3600;
+          if(sample&&elapsed-lastSample>=1){lastSample=elapsed;samples.push(vaultSample(elapsed,sample,distance));}
+        }else if(now-lastValid>=10000){finish('disconnect');return;}
+      }
       if(game){if(!lease?.active){m.stop();}else if(m.phase!=='finished'){lease.touch();const before=m.money;if(game instanceof VaultCadenceModel){const target=game.targetPower();if(target!==lastTarget){lease.setTargetPower(target);lastTarget=target;}game.tick(dt/1000,sample?.power??null,sample?.cadence??null);}else if(game instanceof VaultCombinationModel)game.tick(dt/1000,sample?.power??null,sample?.cadence??null);else game.tick(dt/1000,sample?.power??null);if(m.money>before&&now-lootStart>1200)lootStart=now;}if(m.phase==='finished'&&lease?.active)lease.release();}else m.advance(dt/1000);
+      if(game&&m.phase==='finished'){finish('finished');return;}
       if(previousRound!==m.round){ opening.value='0'; alarm.value='0'; loot.value='0'; previousRound=m.round; roundMoney=m.money; }
       if(!live&&m.phase==='vault'){ m.opening=Number(opening.value); m.alarms=Number(alarm.value); }
       const missing = [...images.values()].filter(im=>im.complete&&!im.naturalWidth).length;
@@ -83,7 +104,7 @@ export function vaultPreviewScreen(back: () => void, live?: { audio?:AudioEngine
       same.textContent=`Zelfde niveau: ${vaultDifficulties[m.difficulty]} (standaard) · gekozen: ${vaultDifficulties[m.next]}`;
       indicators.forEach((e,i)=>{const active=i<m.alarms; e.classList.toggle('active',active); e.setAttribute('aria-label',`Alarm ${i+1}: ${active?'aan':'uit'}`);});
       const watts=game?game.band():bands[m.difficulty].split('–').map(v=>Math.round(Number(v)*2.5)).join('–');
-      [ `${Math.ceil(m.remaining)} s`, game instanceof VaultCadenceModel?`${game.target??'—'} rpm`:`${watts} W`, `${live?(sample?.power??'—'):power.value} W`, `${live?(sample?.cadence??'—'):cadence.value} rpm${game instanceof VaultCombinationModel&&m.phase==='vault'?' / '+(game.target??'—')+' doel':''}`, `$${m.money}` ].forEach((v,i)=>{ const cell=cells[i]; if(cell) cell.textContent=v; });
+      [ `${Math.ceil(m.remaining)} s`, game instanceof VaultCadenceModel?`${['warmup','countdown','vault'].includes(m.phase)?game.target??'—':'—'} rpm`:`${watts} W`, `${live?(sample?.power??'—'):power.value} W`, `${live?(sample?.cadence??'—'):cadence.value} rpm${game instanceof VaultCombinationModel&&['warmup','countdown','vault'].includes(m.phase)?' / '+(game.target??'—')+' doel':''}`, `$${m.money}` ].forEach((v,i)=>{ const cell=cells[i]; if(cell) cell.textContent=v; });
       const tone=(value:number|null|undefined,min:number,max:number,margin:number)=>value==null?'neutral':value>=min&&value<=max?'good':value>=min-margin&&value<=max+margin?'near':'bad';
       const [lo,hi]=powerBands[m.difficulty]; const ftp=game?.ftp??250;
       const target=game instanceof VaultCadenceModel||game instanceof VaultCombinationModel?game.target:null;
@@ -119,7 +140,8 @@ export function vaultPreviewScreen(back: () => void, live?: { audio?:AudioEngine
       handle=requestAnimationFrame(draw);
     };
     handle=requestAnimationFrame(draw);
-    dispose=()=>{sound?.dispose();dead=true;cancelAnimationFrame(handle);if(lease?.active)lease.release();document.removeEventListener('visibilitychange',hidden);};
+    requestExit=()=>{if(!live||dead)return true;setTimeout(()=>finish('user'),0);return false;};
+    dispose=()=>{if(dead)return;dead=true;requestExit=null;sound?.dispose();cancelAnimationFrame(handle);offDisconnect?.();if(lease?.active)lease.release();document.removeEventListener('visibilitychange',hidden);};
     return page;
-  }, onLeave(){dispose();}, dispose(){dispose();} };
+  }, canLeave(){return requestExit?.()??true;}, onLeave(){dispose();}, dispose(){dispose();} };
 }

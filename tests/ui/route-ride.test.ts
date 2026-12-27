@@ -73,9 +73,7 @@ describe('ROUTE RIJDEN – opslag met route-ID', () => {
     clock.advance(6000); app!.loopTick();
     await waitUntil(() => app!.session.state === 'running');
     for (let i = 0; i < 30; i++) { sim.emit({ power: 180, cadence: 85 }); clock.advance(1000); app!.loopTick(); }
-    btn('✖ Afbreken')!.click();
-    await waitUntil(() => !!btn('JA, AFBREKEN'));
-    btn('JA, AFBREKEN')!.click();
+    btn('Stop')!.click();
     const rides = new Repo<RideRecord, string>(db!, 'rideHistory');
     let all: RideRecord[] = [];
     for (let i = 0; i < 200; i++) { all = await rides.all(); if (all.length > 0) break; await new Promise((r) => setTimeout(r, 10)); }
@@ -94,9 +92,7 @@ describe('ROUTE RIJDEN – opslag met route-ID', () => {
     clock.advance(6000); app!.loopTick();
     await waitUntil(() => app!.session.state === 'running');
     for (let i = 0; i < 30; i++) { sim.emit({ power: 180, cadence: 85 }); clock.advance(1000); app!.loopTick(); }
-    btn('⏹ Stop')!.click();
-    await waitUntil(() => !!btn('JA, STOPPEN'));
-    btn('JA, STOPPEN')!.click();
+    btn('Stop')!.click();
     const rides = new Repo<RideRecord, string>(db!, 'rideHistory');
     let all: RideRecord[] = [];
     for (let i = 0; i < 200; i++) { all = await rides.all(); if (all.length > 0) break; await new Promise((r) => setTimeout(r, 10)); }

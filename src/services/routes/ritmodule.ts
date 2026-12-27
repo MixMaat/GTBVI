@@ -162,6 +162,7 @@ export function createRouteRideModule(route: RouteDef): GameModule {
           const metrics: { name: string; value: number; unit: string }[] = [
             { name: 'duur', value: elapsed, unit: 's' },
             { name: 'afstand', value: st.distanceM / 1000, unit: 'km' },
+            { name: 'voortgang', value: Math.min(100, 100 * st.distanceM / Math.max(1, route.distanceM)), unit: '%' },
             { name: 'gem. snelheid', value: st.seconds > 0 ? (st.distanceM / st.seconds) * 3.6 : 0, unit: 'km/u' },
             { name: 'max snelheid', value: st.maxSpeedKmh, unit: 'km/u' },
             { name: 'gem. vermogen', value: st.powerS > 0 ? st.sumPower / st.powerS : 0, unit: 'W' },
@@ -173,7 +174,16 @@ export function createRouteRideModule(route: RouteDef): GameModule {
             { name: 'min helling', value: st.minG === Infinity ? 0 : st.minG, unit: '%' },
             { name: 'helling begrensd', value: st.begrensdS, unit: 's' },
           ];
-          if (route.ascentM !== null) metrics.push({ name: 'stijging (route)', value: route.ascentM, unit: 'm' });
+          if (route.profile && route.profile.d.length > 1) {
+            let climbed=0;
+            for(let i=1;i<route.profile.d.length;i++){
+              const a=route.profile.d[i-1]!,b=route.profile.d[i]!;
+              if(a>=st.distanceM)break;
+              if(b>a)climbed+=Math.max(0,route.profile.e[i]!-route.profile.e[i-1]!)*Math.min(1,(st.distanceM-a)/(b-a));
+            }
+            metrics.push({name:'gereden stijging (profiel)',value:climbed,unit:'m'});
+          }
+          if (route.ascentM !== null) metrics.push({ name: 'stijging (totale route)', value: route.ascentM, unit: 'm' });
           return { gameId: 'route-ride', startedAt, durationS: elapsed, metrics, samples };
         },
         dispose() {

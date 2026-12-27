@@ -102,22 +102,19 @@ describe('actief ritscherm: navigatie onderaan, geen Logboek', () => {
   });
 });
 
-describe('bevestigingsdialoog Rit beëindigen', () => {
-  it('toont NEE en JA, AFBREKEN bij Afbreken tijdens een rit (Free Ride)', async () => {
-    const { clock, sim } = await setup();
+describe('uniforme Stop-knop', () => {
+  it('een Stop-knop sluit de rit en opent het eindscherm zonder bevestigingsdialoog', async () => {
+    const { clock } = await setup();
     btn('FREE RIDE')!.click();
     await waitUntil(() => !!btn('▶ Start'));
     btn('▶ Start')!.click();
     await waitUntil(() => app!.session.state === 'countdown');
     clock.advance(6000); app!.loopTick();
     await waitUntil(() => app!.session.state === 'running');
-    sim.emit({ power: 150, cadence: 85 });
-    btn('✖ Afbreken')!.click();
-    await waitUntil(() => !!btn('JA, AFBREKEN'));
-    expect(btn('NEE')).toBeDefined();
-    expect(document.querySelector('.modal h2')?.textContent).toBe('RIT AFBREKEN?');
-    btn('NEE')!.click();
-    await waitUntil(() => !btn('NEE'));
-    expect(app!.session.state).toBe('running');     // NEE laat de rit ongemoeid
+    expect(document.querySelectorAll('.screen.game .stop').length).toBe(1);
+    btn('Stop')!.click();
+    await waitUntil(() => !!document.querySelector('.gtb-result-card'));
+    expect(document.querySelector('.modal')).toBeNull();
+    expect(app!.session.state).toBe('closed');
   });
 });

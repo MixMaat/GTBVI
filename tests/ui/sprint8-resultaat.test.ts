@@ -1,4 +1,4 @@
-// Sprint 8 resultaat in de app: volledige run toont de resultaatkaart; afbreken levert geen kaart, score of viering.
+// Sprint 8 resultaat in de app: volledige run toont de resultaatkaart; Stop levert een deelbaar eindscherm zonder officiele score of viering.
 import { describe, it, expect, afterEach } from 'vitest';
 import { createApp, type App } from '../../src/app';
 import { SimulatorAdapter } from '../../src/services/device/adapters/simulator';
@@ -58,26 +58,26 @@ describe('Sprint 8 resultaat', () => {
     expect(document.querySelector('.s8-res-raster')?.textContent).toContain('8 VAN 8');
     expect(document.querySelector('.s8-res-overzicht')?.textContent).toContain('Ronde 8:');
     expect(document.querySelector('.s8-res-overzicht')?.textContent).toContain('Beste ronde:');
-    expect(document.querySelector('.s8-res-status')?.textContent).toBe('RIT OPGESLAGEN');
-    expect(document.querySelector('.s8-res-knoppen')?.textContent).not.toContain('OPSLAAN');
+    expect(document.querySelector('.screen.summary .saved')?.textContent).toBe('Opgeslagen (afgemaakt)');
+    expect(document.querySelector('.gtb-result-actions')?.textContent).not.toContain('OPSLAAN');
     await new Promise((r) => setTimeout(r, 50));
     const ritten = await new Repo<RideRecord, string>(db!, 'rideHistory').all();
     expect(ritten.filter((r) => r.gameId === 'sprint8').length).toBe(1);
   }, 15000);
 
-  it('afbreken: geen resultaatkaart, geen score en geen opgeslagen rit', async () => {
+  it('Stop: deelresultaat zonder officiele score, wel opgeslagen', async () => {
     const clock = await setup();
     await start(clock);
     for (let s = 0; s < 300; s++) { clock.advance(500); app!.loopTick(); }
-    [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Afbreken'))!.click();
-    await waitUntil(() => !!btn('JA, AFBREKEN'));
-    btn('JA, AFBREKEN')!.click();
+    [...document.querySelectorAll('button')].find((b) => b.textContent === 'Stop')!.click();
     await waitUntil(() => app!.session.state === 'closed');
     await new Promise((r) => setTimeout(r, 50));
     expect(document.querySelector('.s8-res-kaart')).toBeNull();
-    expect(document.querySelector('.screen.summary')).toBeNull();
+    expect(document.querySelector('.gtb-result-status')?.textContent).toBe('GESTOPT');
     expect(document.querySelector('.celebrate')).toBeNull();
     const ritten = await new Repo<RideRecord, string>(db!, 'rideHistory').all();
-    expect(ritten.length).toBe(0);
+    expect(ritten.length).toBe(1);
+    expect(ritten[0]!.status).toBe('afgebroken');
+    expect(ritten[0]!.metrics.some(m=>m.name==='GELD')).toBe(false);
   });
 });

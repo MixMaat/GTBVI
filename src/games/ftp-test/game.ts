@@ -150,6 +150,11 @@ const ftpTestModule: GameModule = {
       handle() {},
       pause() {},    // geen pauze in de FTP-test (shell-beleid)
       resume() {},
+      partialResult(): GameResult {
+        return { gameId: 'ftp-test', startedAt, durationS: t, partial: true, samples,
+          metrics: [{ name: 'afstand', value: distance / 1000, unit: 'km' },
+            { name: 'laatste stap', value: completedStep, unit: 'W' }] };
+      },
       stop(reason: StopReason): GameResult | null {
         fase = 'gestopt';
         // Alleen een normaal voltooide test levert een resultaat op. Afbreken en verlies: nooit.

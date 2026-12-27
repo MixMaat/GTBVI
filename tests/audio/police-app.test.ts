@@ -59,8 +59,7 @@ describe('politiesirene in de app', () => {
 
   it('beëindigen stopt de sirene: niveau 0 en gain 0', async () => {
     const { app: a, ctx, audio } = await ride();
-    btn('⏹ Stop')!.click(); await waitUntil(() => !!btn('JA, STOPPEN'));
-    btn('JA, STOPPEN')!.click();
+    btn('Stop')!.click();
     await waitUntil(() => !audio.isMusicPlaying);
     expect(audio.sirenLevelNow).toBe(0);
     expect(ctx.gainParams[1]!.value).toBe(0);

@@ -80,11 +80,13 @@ describe('FTP-test in de app', () => {
     clock.advance(6000); app!.loopTick();
     await waitUntil(() => app!.session.state === 'running');
     for (let i = 0; i < 70; i++) { sim.emit({ power: 150, cadence: 90 }); clock.advance(1000); app!.loopTick(); }
-    [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Afbreken'))!.click();
-    await waitUntil(() => !!btn('JA, AFBREKEN'));
-    btn('JA, AFBREKEN')!.click();
+    [...document.querySelectorAll('button')].find((b) => b.textContent === 'Stop')!.click();
     await waitUntil(() => app!.session.state === 'closed');
     await new Promise((r) => setTimeout(r, 50));
-    expect((await new Repo<RideRecord, string>(db!, 'rideHistory').all()).length).toBe(0);
+    const partial = await new Repo<RideRecord, string>(db!, 'rideHistory').all();
+    expect(partial.length).toBe(1);
+    expect(partial[0]!.status).toBe('afgebroken');
+    expect(partial[0]!.metrics.some(m => m.name === 'FTP')).toBe(false);
+    expect(document.querySelector('.gtb-result-card')).not.toBeNull();
   });
 });

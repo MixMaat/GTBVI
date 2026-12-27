@@ -83,7 +83,7 @@ describe('route-rit: start, SIM en voortgang', () => {
     expect(sims.every((s) => s === 0)).toBe(true);
     expect(g.hud().fields.find((f) => f.key === '_geenHoogte')!.value).toBe(1);
     const res = g.stop('finished');
-    expect(res!.metrics.some((m) => m.name === 'stijging (route)')).toBe(false);
+    expect(res!.metrics.some((m) => m.name === 'stijging (totale route)')).toBe(false);
   });
 });
 
@@ -119,7 +119,7 @@ describe('pauze, einde en opslag', () => {
     const res = g.stop('finished');
     expect(res!.gameId).toBe('route-ride');
     expect(res!.samples!.length).toBeGreaterThan(0);
-    expect(res!.metrics.find((m) => m.name === 'stijging (route)')!.value).toBe(42);
+    expect(res!.metrics.find((m) => m.name === 'stijging (totale route)')!.value).toBe(42);
   });
 
   it('dispose geeft de trainer vrij (veilige vrijgave)', () => {

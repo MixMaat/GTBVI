@@ -154,6 +154,17 @@ const sim8Module: GameModule = {
       },
       pause() {},      // geen pauze (shell-beleid)
       resume() {},
+      partialResult(): GameResult {
+        const totals = sim?.totalen();
+        return { gameId: 'sprint8', startedAt, durationS: sim?.el ?? 0, partial: true, samples,
+          metrics: [
+            { name: 'afstand', value: (sim?.D ?? 0) / 1000, unit: 'km' },
+            { name: 'afgeronde sprints', value: sim?.res.length ?? 0, unit: 'van 8' },
+            { name: 'SPRINTS GEHAALD', value: totals?.gehaald ?? 0, unit: 'van 8' },
+            ...(sim?.res.length ? [{ name: 'GEM. SPRINTVERMOGEN', value: totals?.avgAll ?? 0, unit: 'W' }, { name: 'PIEK', value: totals?.peakAll ?? 0, unit: 'W' }] : []),
+            { name: 'voorlopige score', value: Math.round(sim?.score ?? 0), unit: '$' },
+          ] };
+      },
       stop(reason: StopReason): GameResult | null {
         // Alleen een volledig afgeronde sessie (acht sprints) telt als resultaat.
         if (reason !== 'finished' || !sim || !sim.done || geenTrainer) return null;

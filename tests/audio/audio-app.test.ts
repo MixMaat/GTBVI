@@ -72,8 +72,7 @@ describe('audio in de ritcyclus', () => {
     const s = await setup(audio); app = s.app; db = s.db;
     await startRide(s.app, s.clock);
     expect(audio.isMusicPlaying).toBe(true);
-    btn('⏹ Stop')!.click(); await waitUntil(() => !!btn('JA, STOPPEN'));
-    btn('JA, STOPPEN')!.click();
+    btn('Stop')!.click();
     await waitUntil(() => !audio.isMusicPlaying);          // de bevestiging wordt asynchroon verwerkt
     expect(audio.isMusicPlaying).toBe(false);
   });
