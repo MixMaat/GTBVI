@@ -1,6 +1,6 @@
 import type { Screen } from '../core/router';
 import { validateTraining, type Training, type Segment } from '../services/training/model';
-import { sceneryChoices, sceneryPreference, setSceneryPreference } from './scenery-627';
+import { trainingLocations, trainingLocation, setTrainingLocation } from './training-scene';
 const key='gtb-training-library-v1';
 type Entry={id:string;training:Training};
 export function trainingCreator(back:()=>void,start:(t:Training)=>void,rules?:()=>void):Screen<void>{
@@ -23,5 +23,5 @@ export function trainingCreator(back:()=>void,start:(t:Training)=>void,rules?:()
  add('button','Verwijderen').onclick=()=>safe(()=>{if(id&&confirm('Training verwijderen?')){persist(entries.filter(e=>e.id!==id));id='';list();}});
  add('button','Export JSON').onclick=()=>safe(()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(current(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='training.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  const file=add('input','');file.type='file';file.accept='.json,application/json';file.onchange=async()=>{try{const f=file.files?.[0];if(!f)return;if(f.size>1000000)throw Error('Bestand te groot');const t=validateTraining(JSON.parse(await f.text()) as Training);id='';title=t.name;name.value=title;segments=t.segments;list();draw();}catch(e){error.textContent=String(e);}};
- const env=add('select','');env.setAttribute('aria-label','Omgeving');for(const [v,l] of sceneryChoices)env.add(new Option(l,v));env.value=sceneryPreference('training');env.onchange=()=>setSceneryPreference('training',env.value);
+ const env=add('select','');env.setAttribute('aria-label','Omgeving');for(const [v,l] of trainingLocations)env.add(new Option(l,v));env.value=trainingLocation();env.onchange=()=>setTrainingLocation(env.value);
  add('button','START TRAINING').onclick=()=>safe(()=>start(current()));add('button','TERUG').onclick=back;return page;}};}

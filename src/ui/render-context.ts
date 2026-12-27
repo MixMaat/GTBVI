@@ -24,7 +24,22 @@ export function createRenderContext(ctx: CanvasRenderingContext2D | null, game =
         if (!ctx) return; ctx.strokeStyle = color; ctx.lineWidth = width;
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
       },
-      scenery: (w,h,top,bottom,offset,crowd) => ctx ? drawScenery(ctx,w,h,top,bottom,offset,crowd,game === 'achtervolging' || game === 'speed' ? sceneryPreference(game) : game === 'training-creator' ? sceneryPreference('training') : crowd ? 'vice-city' : sceneryPreference('vluchten')) : false,
+      scenery: (w,h,top,bottom,offset,crowd) => {
+        if (!ctx) return false;
+        const chase = game === 'achtervolging' || game === 'speed';
+        if (drawScenery(ctx,w,h,top,bottom,offset,crowd,chase ? sceneryPreference(game) : game === 'training-creator' ? sceneryPreference('training') : crowd ? 'vice-city' : sceneryPreference('vluchten'))) return true;
+        if (!chase) return false;
+        // Temporary moving fallback while scenery images load; same positive-distance convention.
+        const d = Number.isFinite(offset) ? offset : 0;
+        const wrap = (v:number,p:number) => ((v%p)+p)%p;
+        ctx.fillStyle='#452650'; ctx.fillRect(0,0,w,h);
+        ctx.fillStyle='#21152f';
+        for (let x=-wrap(d*.25,60)-60;x<w;x+=60) ctx.fillRect(x,top-45,44,45);
+        ctx.fillStyle='#252139'; ctx.fillRect(0,top,w,bottom-top);
+        ctx.fillStyle='#ffe066';
+        for(let x=-wrap(d,48);x<w;x+=48) ctx.fillRect(x,(top+bottom)/2,24,2);
+        return true;
+      },
       sprite: (id, x, y, height, left, wheelAngle) => ctx ? drawSprite(ctx, id, x, y, height, left, wheelAngle, undefined) : false,
       emoji: (v, x, y, size) => { if (!ctx) return; ctx.font = `${Math.round(size)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(v, x, y); },
     };

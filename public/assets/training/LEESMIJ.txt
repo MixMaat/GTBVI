@@ -1,0 +1,8 @@
+Place the four static PNG backgrounds here (1920x1080, 16:9):
+training-ocean-drive.png
+training-skyline.png
+training-underground.png
+training-sunset-villa.png
+No rider, rollers or rider shadow. The engine draws these separately.
+Roller floor contact is approximately y=900 in the 1920x1080 reference.
+Until supplied, the existing vault room is used as a static fallback.

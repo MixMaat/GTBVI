@@ -50,7 +50,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
     rc.circle(560, 145, 62, '#ff9c49');
     rc.circle(560, 145, 76, 'rgba(255,76,151,.14)');
     for (const b of STAD) {
-      const x = (b.x + (s.distanceM * 1.8) % W) % W;
+      const x = ((b.x - (s.distanceM * 1.8) % W) % W + W) % W;
       rc.rect(x, horizon - b.h, b.w, b.h, '#100b27');
       rc.rect(x + 5, horizon - b.h + 13, 4, 7, '#00dff5');
       rc.rect(x + 15, horizon - b.h + 30, 4, 7, '#ff4ca5');

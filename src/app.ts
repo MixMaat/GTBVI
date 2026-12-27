@@ -57,6 +57,8 @@ import { WebBluetoothLayer, type BleLayer } from './services/device/ftms/ble';
 import { listRides } from './services/storage/rides';
 import './ui/game-rules.css';
 import './ui/menu-standard.css';
+import './ui/game-standard.css';
+import { createTrainingScene } from './ui/training-scene';
 
 export interface AppOptions {
   readonly root: HTMLElement;
@@ -184,6 +186,7 @@ export function createApp(opts: AppOptions): App {
   let countdownEl: HTMLDivElement | null = null;
   let pauseReason: 'gebruiker' | 'achtergrond' | 'trainer' | null = null;
   let gameCanvas: HTMLCanvasElement | null = null;
+  let trainingScene: ReturnType<typeof createTrainingScene> | null = null;
   let hudEl: HTMLElement | null = null;
   let pauseEl: HTMLElement | null = null;
   let pendingSummary: Summary | null = null;
@@ -694,8 +697,10 @@ export function createApp(opts: AppOptions): App {
       gameCanvas = el('canvas');
       // Vluchten tekent in een vaste 720x440-scène. De oude 360x240-buffer sneed
       // de fietser, weg en verhaalmelding onderin volledig af.
-      gameCanvas.width = module.meta.id === 'vluchten' ? CHASE_VIEW.width : 360;
-      gameCanvas.height = module.meta.id === 'vluchten' ? CHASE_VIEW.height : 240;
+      const generic = ['speed','achtervolging','training-creator','free-ride'].includes(module.meta.id);
+      gameCanvas.width = module.meta.id === 'vluchten' ? CHASE_VIEW.width : generic ? 1080 : 360;
+      if (module.meta.id === 'training-creator') trainingScene = createTrainingScene(activeProfile?.rider);
+      gameCanvas.height = module.meta.id === 'vluchten' ? CHASE_VIEW.height : generic ? 720 : 240;
       gameCanvas.setAttribute('aria-label', module.meta.id === 'vluchten' ? 'Animatie van de politieachtervolging' : 'Spelweergave');
       const controls = el('div', 'controls');
       for (const c of module.meta.controls ?? []) {
@@ -790,7 +795,10 @@ export function createApp(opts: AppOptions): App {
         if (verder) scene.append(verder);
         s.append(header, scene, controls, pauseEl);
       } else {
-        s.append(...(beleidVoor(module.meta.id) ? [] : [stop]), pauseBtn, abort, mute, next, radioEl, gameCanvas, controls, pauseEl, hudEl);
+        s.classList.add('gtb-generic-game');
+        const nav = el('div', 'gtb-game-nav');
+        nav.append(...(beleidVoor(module.meta.id) ? [] : [stop]), pauseBtn, abort, mute, next);
+        s.append(el('h2','gtb-game-title',module.meta.title), hudEl, gameCanvas, controls, nav, pauseEl, radioEl);
       }
       return s;
     },
@@ -1008,7 +1016,7 @@ export function createApp(opts: AppOptions): App {
     audio.frame({ intensity: 0, ambient: false, police: 0, now: clock.now() / 1000 });
     if (radioTimer !== null) { clearTimeout(radioTimer); radioTimer = null; }
     radioEl = null;
-    gameCanvas = null; hudEl = null; pauseEl = null;
+    gameCanvas = null; trainingScene = null; hudEl = null; pauseEl = null;
     void wake.release();
   }
 
@@ -1292,7 +1300,12 @@ export function createApp(opts: AppOptions): App {
     renderStartCountdown();
     if (session.state === 'running' || session.state === 'paused' || (session.state === 'countdown' && activeGame?.meta.id === 'vluchten')) {
       const ctx = gameCanvas?.getContext?.('2d') ?? null;
-      renderFrame(ctx, context => session.render(context), activeGame?.meta.id === 'vluchten' ? CHASE_VIEW : undefined, activeGame?.meta.id);
+      renderFrame(ctx, context => {
+        if (ctx && activeGame?.meta.id === 'training-creator' && trainingScene) {
+          trainingScene(ctx, hudNumber('cadence'), moving, clock.now());
+          session.render({...context, scenery: () => true, sprite: () => true});
+        } else session.render(context);
+      }, activeGame?.meta.id === 'vluchten' ? CHASE_VIEW : {width:360,height:240}, activeGame?.meta.id);
     }
     // Scherm aanhouden tijdens een rit (fallback: zonder Wake Lock gaat de rit gewoon door)
     if (session.state === 'running' && !wake.held && clock.now() - lastWakeTryT >= 5000) {
@@ -1477,12 +1490,18 @@ export function createApp(opts: AppOptions): App {
         if (box) box.textContent = `G ${val('_gear') ?? 12}`;
       }
     }
-    for (const f of hud.fields) {
+    const priority = activeGame?.meta.id === 'speed' ? ['speed','minimum','waarschuwing'] : activeGame?.meta.id === 'achtervolging' ? ['gap','doelzone','waarschuwing'] : activeGame?.meta.id === 'training-creator' ? ['power','target','segment','resterend'] : [];
+    const order = [...new Set([...priority,'time','speed','power','cadence','heartRate','distance','gear','grade','pctFtp'])];
+    const rank = (key:string) => order.includes(key) ? order.indexOf(key) : order.length;
+    const fields = priority.length ? [...hud.fields].sort((a,b)=>rank(a.key)-rank(b.key)) : hud.fields;
+    for (const f of fields) {
       // Velden met een "_" zijn een intern kanaal: nooit zichtbaar
       if (activeGame?.meta.id === 'vluchten' && f.key === 'stars' && hud.fields.some(x => x.key === '_escaped' && x.value === 1)) continue;
       if (f.key.startsWith('_') && !(activeGame?.meta.id === 'vluchten' && f.key === '_energy')) continue;
       const tile = el('div', 'tile');
-      tile.append(el('span', 'lbl', f.key === '_energy' ? 'ENERGIE' : LABELS[f.key] ?? f.key.toUpperCase()));
+      tile.dataset.metric = f.key;
+      if (priority.includes(f.key)) tile.classList.add('gtb-primary-metric');
+      tile.append(el('span', 'lbl', f.key === '_energy' ? 'ENERGIE' : f.key === 'gap' && activeGame?.meta.id === 'achtervolging' ? 'AFSTAND VERDACHTE' : f.key === 'target' ? 'DOEL' : LABELS[f.key] ?? f.key.toUpperCase()));
       tile.append(el('b', undefined, `${f.value ?? '—'}${f.unit ? ' ' + f.unit : ''}`));
       if (activeGame?.meta.id === 'vluchten' && f.key === 'gap') {
         const trend = Number(hud.fields.find(x => x.key === '_gapTrend')?.value ?? 0);
