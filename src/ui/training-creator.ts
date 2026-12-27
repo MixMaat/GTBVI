@@ -1,3 +1,5 @@
+import {rivalTrainingScreen} from './rival-training';
+import type {RivalCoach} from '../services/training/rivals';
 import { studioInbox } from './studio-inbox';
 import { studioLinks } from './studio-links';
 import type { Screen } from '../core/router';
@@ -5,12 +7,12 @@ import { validateTraining, type Training, type Segment } from '../services/train
 import { trainingLocations, trainingLocation, setTrainingLocation } from './training-scene';
 const key='gtb-training-library-v1';
 type Entry={id:string;training:Training};
-export function trainingCreator(back:()=>void,start:(t:Training)=>void,rules?:()=>void):Screen<void>{
+export function trainingCreator(back:()=>void,start:(t:Training,coach?:RivalCoach)=>void,rules?:()=>void):Screen<void>{
  let entries:Entry[]=[];try{entries=JSON.parse(localStorage.getItem(key)??'[]') as Entry[];}catch{/* empty */}
  let id='', title='', segments:Segment[]=[];
  return {id:'training-creator',mount(){
  const page=document.createElement('section');page.className='screen game-choice training-editor';const add=<K extends keyof HTMLElementTagNameMap>(tag:K,text:string,parent:HTMLElement=page)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;};
- add('h2','TRAININGEN');if(rules)add('button','Spelregels').onclick=rules;
+ add('h2','TRAININGEN'); const rivalPage=add('button','TRAIN WITH THE RIVALS'); rivalPage.onclick=()=>{const original=Array.from(page.childNodes);rivalTrainingScreen(page,()=>page.replaceChildren(...original),start);};if(rules)add('button','Spelregels').onclick=rules;
  const library=add('select','');const name=add('input','');name.readOnly=true;name.value=title;name.maxLength=100;name.setAttribute('aria-label','Naam training');name.oninput=()=>{title=name.value;};
  const profile=add('div','');profile.className='training-profile';const stats=add('p','');const error=add('p','');error.setAttribute('role','alert');
  const current=()=>validateTraining({name:title,segments});const safe=(fn:()=>void)=>{try{error.textContent='';fn();}catch(e){error.textContent=String(e);}};

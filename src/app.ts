@@ -306,7 +306,7 @@ export function createApp(opts: AppOptions): App {
         })),
         { id: 'route', title: 'ROUTE RIJDEN', sub: 'EIGEN ROUTE · RIJD JE EIGEN GPX-ROUTE', action: () => void router.push(routeChoiceScreen, undefined) },
       ];
-      cards.push({id:'training-creator',title:'TRAININGEN',sub:'Rijd je eigen programma',action:()=>void router.push(trainingCreator(()=>void router.pop(),t=>{const module=trainingModule(t);activeView?.dispose();activeView=null;activeGame=module;void beginRide(module,{});},()=>void router.push(rulesScreen('training-creator'),undefined)),undefined)});
+      cards.push({id:'training-creator',title:'TRAININGEN',sub:'Rijd je eigen programma',action:()=>void router.push(trainingCreator(()=>void router.pop(),(t,coach)=>{const module=trainingModule(t,coach);activeView?.dispose();activeView=null;activeGame=module;void beginRide(module,{});},()=>void router.push(rulesScreen('training-creator'),undefined)),undefined)});
       const order = ['vluchten', 'sprint8', 'route', 'ftp-test','training-creator','achtervolging','speed'];
       cards.sort((a, b) => (order.indexOf(a.id)+1 || 99) - (order.indexOf(b.id)+1 || 99));
       for (const card of cards) {
@@ -1330,7 +1330,7 @@ export function createApp(opts: AppOptions): App {
       const ctx = gameCanvas?.getContext?.('2d') ?? null;
       renderFrame(ctx, context => {
         if (ctx && activeGame?.meta.id === 'training-creator' && trainingScene) {
-          trainingScene(ctx, hudNumber('cadence'), moving, clock.now());
+          trainingScene(ctx, hudNumber('cadence'), moving, clock.now(), String(session.hud()?.fields.find(f=>f.key==='_coach')?.value ?? 'maya'), hudNumber('_coachCadence'));
           session.render({...context, scenery: () => true, sprite: () => true});
         } else session.render(context);
       }, activeGame?.meta.id === 'vluchten' ? CHASE_VIEW : {width:360,height:240}, activeGame?.meta.id);
