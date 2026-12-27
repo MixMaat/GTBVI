@@ -40,7 +40,7 @@ export function createTrainingScene(rider: unknown) {
     const frame=Math.floor(phase*8);
     if (ready(cyclist)) g.drawImage(cyclist,frame%4*384,Math.floor(frame/4)*384,384,384,rx,ry,384*scale,384*scale);
     };
-    if(coachImage) drawRider(coachImage,coachPhase,1330,345,1.332);
+    if(coachImage) drawRider(coachImage,coachPhase,1330,390,1.332);
     drawRider(cyclist,phase,590,375,1.48);
     g.restore();
   };

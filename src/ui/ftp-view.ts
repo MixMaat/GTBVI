@@ -27,6 +27,7 @@ export function createFtpView(): FtpView {
     const tile = el('div','mw-tile'); const value = el('b',key === 'resterend' ? 'ftp-timer' : '',key === 'resterend' ? '5:00' : '—'); values[key!] = value; tile.append(el('span','',label),value); grid.append(tile);
   }
   const scene = el('div','mw-scene'); const canvas = el('canvas'); canvas.width=CHASE_VIEW.width; canvas.height=CHASE_VIEW.height; canvas.setAttribute('aria-label','Most Wanted politieachtervolging'); scene.append(canvas);
+  info.hidden = true;
   root.append(title,nav,info,phaseLabel,grid,scene);
   const status = nieuweStatus();
   const traffic = newTraffic();
