@@ -40,6 +40,7 @@ export function vaultPreviewScreen(back: () => void, live?: { audio?:AudioEngine
     const canvas = make('canvas'); canvas.width = 1920; canvas.height = 1080; canvas.setAttribute('aria-label','Grafische kluisdemonstratie');
     const controls = make('div'); controls.className = 'vault-preview-controls';
     const button = (text: string, fn: () => void) => { const b = make('button',text); b.type='button'; b.onclick=fn; controls.append(b); return b; };
+    if(document.documentElement.requestFullscreen) button('⛶',()=>{void (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});});
     const range = (name: string, max: number, value: number) => { const label = make('label',name); const input = make('input'); input.type='range'; input.min='0'; input.max=String(max); input.value=String(value); label.append(input); controls.append(label); return input; };
     const power = range('Vermogen (W)',500,185);
     const opening = range('Deur',100,0), cadence = range('Cadans (rpm)',130,85), alarm = range('Alarmen',3,0), loot = range('Buit (demo)',100,0);

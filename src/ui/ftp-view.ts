@@ -37,7 +37,7 @@ export function createFtpView(): FtpView {
       const get = (k:string) => fields.find(f=>f.key===k)?.value;
       const phase = String(get('phase') ?? 'warm');
       phaseLabel.textContent = ({warm:'WARMING-UP',ramp:'ACHTERVOLGING',busted:'BUSTED! – TEST AFGEROND',cool:'COOLING-DOWN'} as Record<string,string>)[phase] ?? phase;
-      for (const key of Object.keys(values)) { const v=get(key); values[key]!.textContent = v == null ? '—' : key==='resterend' ? mmss(Number(v)) : key==='_stars' ? `${v}/6` : `${v}${['power','doel','estimate'].includes(key)?' W':key==='cadence'?' rpm':key==='hr'?' bpm':key==='speed'?' km/u':''}`; }
+      for (const key of Object.keys(values)) { const v=get(key); values[key]!.textContent = v == null ? '—' : key==='resterend' ? mmss(Number(v)) : key==='_stars' ? `${v}/6` : `${typeof v==='number' ? new Intl.NumberFormat('nl-NL',{maximumFractionDigits:key==='speed'?1:0,useGrouping:false}).format(v) : v}${['power','doel','estimate'].includes(key)?' W':key==='cadence'?' rpm':key==='hr'?' bpm':key==='speed'?' km/u':''}`; }
       const elapsed = Number(get('_visualElapsed') ?? 0);
       const distance = Number(get('_visualDistance') ?? 0);
       stepTraffic(traffic, Math.max(0, elapsed-status.elapsed), Math.max(0, distance-status.distanceM)*5);

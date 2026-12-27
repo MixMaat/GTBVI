@@ -59,6 +59,7 @@ import { listRides } from './services/storage/rides';
 import './ui/game-rules.css';
 import './ui/menu-standard.css';
 import './ui/game-standard.css';
+import './ui/responsive-a.css';
 import { createTrainingScene } from './ui/training-scene';
 
 export interface AppOptions {
@@ -755,6 +756,10 @@ export function createApp(opts: AppOptions): App {
       hudEl = el('div', 'hud');
       const mute = el('button', 'mute', '🔊');
       mute.addEventListener('click', () => { audio.setMuted(!audio.isMuted); mute.textContent = audio.isMuted ? '🔇' : '🔊'; });
+      const fullscreen = el('button', 'gtb-fullscreen', '⛶');
+      fullscreen.title = 'Volledig scherm'; fullscreen.setAttribute('aria-label','Volledig scherm wisselen');
+      fullscreen.hidden = !document.documentElement.requestFullscreen;
+      fullscreen.addEventListener('click', () => { const task = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); void task.catch(() => overlays.toast('Volledig scherm niet beschikbaar.', 2500)); });
       const next = el('button', 'next', '⏭');
       next.addEventListener('click', () => showRadio(audio.nextTrack()));
       radioEl = el('div', 'radio');
@@ -784,7 +789,7 @@ export function createApp(opts: AppOptions): App {
         gameCanvas.hidden = true; if (hudEl) hudEl.hidden = true;
         // stop links bij het segment; geluid en volgend nummer rechts onder de tegels; Terug, Pauze, Afbreken en Logboek bovenaan
         // Stop is weggehaald: Afbreken doet hetzelfde (rit beëindigen, opslaan als afgebroken)
-        routeView.plaatsKnoppen(['sprint8', 'ftp-test'].includes(module.meta.id) ? [abort] : [], ['sprint8', 'ftp-test'].includes(module.meta.id) ? [mute, next, radioEl] : [mute, next]);
+        routeView.plaatsKnoppen(['sprint8', 'ftp-test'].includes(module.meta.id) ? [abort] : [], ['sprint8', 'ftp-test'].includes(module.meta.id) ? [mute, next, fullscreen, radioEl] : [mute, next, fullscreen]);
         const navRij = el('div', 'rv-navknoppen');
         navRij.append(pauseBtn);
         if (module.meta.id === 'sprint8') {
@@ -804,7 +809,7 @@ export function createApp(opts: AppOptions): App {
         const sirene = el('button', 'sirene-toggle', sireneMuted ? 'Sirene uit' : 'Sirene aan');
         sirene.setAttribute('aria-pressed', String(!sireneMuted));
         sirene.addEventListener('click', () => { sireneMuted = !sireneMuted; sirene.textContent = sireneMuted ? 'Sirene uit' : 'Sirene aan'; sirene.setAttribute('aria-pressed', String(!sireneMuted)); });
-        nav.append(pauseBtn, abort, mute, next, sirene);
+        nav.append(pauseBtn, abort, mute, next, fullscreen, sirene);
         left.append(el('h2', 'vlucht-title', 'VLUCHTEN'), nav, radioEl, el('div', 'vlucht-chat'));
         header.append(left, hudEl);
         const scene = el('div', 'vlucht-scene');
@@ -820,8 +825,10 @@ export function createApp(opts: AppOptions): App {
       } else {
         s.classList.add('gtb-generic-game');
         const nav = el('div', 'gtb-game-nav');
-        nav.append(...(beleidVoor(module.meta.id) ? [] : [stop]), pauseBtn, abort, mute, next);
-        s.append(el('h2','gtb-game-title',module.meta.title), hudEl, gameCanvas, controls, nav, pauseEl, radioEl);
+        nav.append(...(beleidVoor(module.meta.id) ? [] : [stop]), pauseBtn, abort, mute, next, fullscreen);
+        const communication = el('div','gtb-communication','');
+        communication.setAttribute('aria-label','Spelcommunicatie');
+        s.append(el('h2','gtb-game-title',module.meta.title), hudEl, gameCanvas, communication, controls, nav, pauseEl, radioEl);
       }
       return s;
     },
@@ -1526,7 +1533,10 @@ export function createApp(opts: AppOptions): App {
     const order = [...new Set([...priority,'time','speed','power','cadence','heartRate','distance','gear','grade','pctFtp'])];
     const rank = (key:string) => order.includes(key) ? order.indexOf(key) : order.length;
     const fields = priority.length ? [...hud.fields].sort((a,b)=>rank(a.key)-rank(b.key)) : hud.fields;
+    const communication = hudEl.closest('.screen')?.querySelector('.gtb-communication');
+    if (communication) communication.textContent = String(fields.find(f => f.key === 'coach')?.value ?? '');
     for (const f of fields) {
+      if (f.key === 'coach' && communication) continue;
       // Velden met een "_" zijn een intern kanaal: nooit zichtbaar
       if (activeGame?.meta.id === 'vluchten' && f.key === 'stars' && hud.fields.some(x => x.key === '_escaped' && x.value === 1)) continue;
       if (f.key.startsWith('_') && !(activeGame?.meta.id === 'vluchten' && f.key === '_energy')) continue;
@@ -1534,7 +1544,7 @@ export function createApp(opts: AppOptions): App {
       tile.dataset.metric = f.key;
       if (priority.includes(f.key)) tile.classList.add('gtb-primary-metric');
       tile.append(el('span', 'lbl', f.key === '_energy' ? 'ENERGIE' : f.key === 'gap' && activeGame?.meta.id === 'achtervolging' ? 'AFSTAND VERDACHTE' : f.key === 'target' ? 'DOEL' : LABELS[f.key] ?? f.key.toUpperCase()));
-      tile.append(el('b', undefined, `${f.value ?? '—'}${f.unit ? ' ' + f.unit : ''}`));
+      tile.append(el('b', undefined, `${typeof f.value === 'number' ? (Number.isFinite(f.value) ? new Intl.NumberFormat('nl-NL',{maximumFractionDigits:f.key==='speed'||f.key==='grade'?1:f.key==='distance'?2:0,useGrouping:false}).format(f.value) : '—') : f.value ?? '—'}${f.unit ? ' ' + f.unit : ''}`));
       if (activeGame?.meta.id === 'vluchten' && f.key === 'gap') {
         const trend = Number(hud.fields.find(x => x.key === '_gapTrend')?.value ?? 0);
         tile.classList.add(trend > 0 ? 'gap-growing' : trend < 0 ? 'gap-shrinking' : 'gap-steady');
