@@ -1295,7 +1295,10 @@ export function createApp(opts: AppOptions): App {
     if (opts.adapter.kind === 'simulator' && clock.now() - simLastEmit >= 500) emitSim();
 
     if (session.state === 'countdown' || session.state === 'running' || session.state === 'paused') session.tick();
-    const frozenChase = activeGame?.meta.id === 'vluchten' && Number(session.hud()?.fields.find(f => f.key === '_bustedReady')?.value ?? 0) === 1;
+    const frozenChase = (activeGame?.meta.id === 'vluchten' && hudNumber('_bustedReady') === 1)
+      || (['speed','achtervolging'].includes(activeGame?.meta.id ?? '') && hudNumber('_busted') === 1)
+      || (activeGame?.meta.id === 'ftp-test' && session.hud()?.fields.find(f => f.key === 'phase')?.value === 'busted');
+    gameCanvas?.classList.toggle('gtb-busted-scene', frozenChase);
     const moving = session.state === 'running' && !frozenChase;
     setPlayerCadence(moving ? Number(session.hud()?.fields.find(f => f.key === 'cadence')?.value ?? 0) : 0, session.state === 'running' || session.state === 'paused', moving);
     setVehicleSpeed(moving ? Number(session.hud()?.fields.find(f => f.key === (activeGame?.meta.id === 'ftp-test' ? '_visualSpeed' : 'speed'))?.value ?? 0) : 0, session.state === 'running' || session.state === 'paused');
@@ -1357,9 +1360,7 @@ export function createApp(opts: AppOptions): App {
     }
     if (['speed','achtervolging'].includes(activeGame?.meta.id ?? '') && hudNumber('_busted') === 1 && !bustedShown && session.state === 'running') {
       bustedShown = true;
-      const banner = el('div','vlucht-einde busted gtb-busted-overlay','BUSTED!');
-      opts.root.append(banner); audio.playVluchtEffect('busted');
-      setTimeout(()=>banner.remove(),3000);
+      audio.playVluchtEffect('busted');
     }
     renderHud();
     renderPause();

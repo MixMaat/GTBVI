@@ -39,7 +39,7 @@ const ftpTestModule: GameModule = {
     let lowPower = 0, rampTime = 0, recovery = 0, completedStep = 0, distance = 0;
     let phase: 'warm' | 'ramp' | 'busted' | 'cool' = 'warm';
     let stars = 0;
-    let visualDistance = 0, visualSpeed = 0;
+    let visualDistance = 0, visualSpeed = 0, visualElapsed = 0;
     let powerWindow: { power: number; dt: number }[] = [];
     const recoveryW = () => Math.max(50, Math.min(100, Math.round(params.ftp * .5)));
     const target = () => phase === 'ramp' ? rampDoel(rampTime) : recoveryW();                     // cadansteller (s)
@@ -60,7 +60,7 @@ const ftpTestModule: GameModule = {
       },
       start(startAt: number) {
         startedAt = startAt;
-        powerWindow = []; visualDistance = visualSpeed = 0;
+        powerWindow = []; visualDistance = visualSpeed = visualElapsed = 0;
         t = 0; laag = 0; lowPower = rampTime = recovery = completedStep = distance = stars = 0; phase = 'warm'; verzondenDoel = -1; eindBereikt = false; sampleAcc = 0; samples = [];
         lease = ctx.device.requestControl('erg');
         if (!lease) {
@@ -85,7 +85,7 @@ const ftpTestModule: GameModule = {
         lastSpeed = frame.speed ?? 0;
         distance += Math.max(0, lastSpeed) * dt / 3.6;
         visualSpeed = snelheidKmh({ power: frame.power, cadence: frame.cadence, speedKmh: frame.speed }, params.ftp);
-        visualDistance += visualSpeed * dt / 3.6;
+        if (phase !== 'busted') { visualDistance += visualSpeed * dt / 3.6; visualElapsed += dt; }
         powerWindow.push({ power: lastPower, dt });
         let excess = powerWindow.reduce((sum, p) => sum + p.dt, 0) - 3;
         while (excess > 0 && powerWindow.length) {
@@ -141,7 +141,7 @@ const ftpTestModule: GameModule = {
           { key: 'verstreken', value: Math.round(t) },
           { key: 'resterend', value: Math.ceil(phase === 'warm' ? Math.max(0, WARMUP_S-t) : phase === 'ramp' ? 60-rampTime%60 : phase === 'busted' ? Math.max(0, BUSTED_S-recovery) : Math.max(0, BUSTED_S+COOLDOWN_S-recovery)) },
           { key: 'phase', value: phase }, { key: '_stars', value: phase === 'ramp' ? Math.max(ftpStars(target(), params.ftp),stars) : 0 },
-          { key: '_visualDistance', value: visualDistance }, { key: '_visualSpeed', value: visualSpeed }, { key: '_visualElapsed', value: t },
+          { key: '_visualDistance', value: visualDistance }, { key: '_visualSpeed', value: visualSpeed }, { key: '_visualElapsed', value: visualElapsed },
           { key: 'distance', value: distance }, { key: 'estimate', value: ftpUitStap(completedStep) },
           { key: '_chaseElapsed', value: rampTime }, { key: '_polNear', value: phase === 'ramp' ? .7 : 0 },
           { key: '_done', value: eindBereikt ? 1 : 0 },     // de shell rondt af met reason 'finished'

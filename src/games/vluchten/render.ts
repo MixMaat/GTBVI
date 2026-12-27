@@ -1,3 +1,4 @@
+import { drawBusted } from '../../ui/busted-scene';
 import { CHASE_VIEW } from '../../ui/chase-viewport';
 import { civilianVehicles } from '../../ui/civilian-vehicles';
 import { type TrafficCar } from './traffic';
@@ -172,9 +173,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
   if (s.fase === 'gepakt') {
     // Canvas-overlay: stilstaand eindbeeld. De shell schakelt de canvasweergave
     // naar grijstinten; de speler bevestigt daarna zelf het resultaat.
-    rc.rect(0, 0, W, H, 'rgba(110,110,120,.72)');
-    rc.rect(0, 0, W, H, 'rgba(5,5,12,.28)');
-    rc.text('BUSTED!', 360, 232, 44, 'center');
+    drawBusted(rc, W, H);
   } else if (s.fase === 'ontsnapt') {
     rc.text('ESCAPED!', 360, 90, 44, 'center');
     rc.text('DE ACHTERVOLGING IS VOORBIJ', 360, 120, 18, 'center');
