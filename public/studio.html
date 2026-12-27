@@ -191,8 +191,8 @@ async function loadElevation(token){
  if(!routeCoords.length)return;
  $('profileHint').textContent='Hoogteprofiel ophalen…';
  // Open-Meteo accepteert coördinaten als komma-gescheiden arrays. Beperk de aanvraag.
- const n=Math.min(80,routeCoords.length),sample=[];
- for(let i=0;i<n;i++){const idx=Math.round(i*(routeCoords.length-1)/Math.max(1,n-1));sample.push(routeCoords[idx])}
+ const n=Math.min(80,routeCoords.length),sample=[],sampleIndices=[];
+ for(let i=0;i<n;i++){const idx=Math.round(i*(routeCoords.length-1)/Math.max(1,n-1));sampleIndices.push(idx);sample.push(routeCoords[idx])}
  try{
   const latitudes=sample.map(p=>p[0].toFixed(5)).join(',');
   const longitudes=sample.map(p=>p[1].toFixed(5)).join(',');
@@ -200,8 +200,8 @@ async function loadElevation(token){
   const res=await fetch(url);
   if(!res.ok)throw new Error('Hoogteservice gaf HTTP '+res.status);
   const data=await res.json();if(token!==requestToken)return;
-  elevations=Array.isArray(data.elevation)?data.elevation.filter(v=>Number.isFinite(v)):[];
-  if(elevations.length<2)throw new Error('Geen bruikbare hoogtepunten ontvangen');
+  elevations=Array.isArray(data.elevation)?data.elevation:[];
+  if(elevations.length!==sampleIndices.length||elevations.length<2||!elevations.every(Number.isFinite))throw new Error('Geen bruikbare hoogtepunten ontvangen');
   // Interpoleer de maximaal 80 hoogtemetingen naar ieder punt van de volledige OSRM-route.
   routeElevations=routeCoords.map((_,idx)=>{
    let j=0;while(j<sampleIndices.length-2&&sampleIndices[j+1]<idx)j++;
