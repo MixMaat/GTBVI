@@ -1,0 +1,84 @@
+/* GTBVI menu standard. Only presentation; gameplay views are excluded.
+   Loaded after existing UI styles. Existing artwork and state classes remain. */
+:root {
+  --menu-font: Orbitron, system-ui, sans-serif;
+  --menu-title: Bungee, system-ui, sans-serif;
+  --menu-cyan: #00f0ff;
+  --menu-pink: #ff2e97;
+  --menu-yellow: #ffe066;
+  --menu-panel: #190f2c;
+  --menu-width: 900px;
+  --menu-form: 540px;
+  --menu-radius: 9px;
+}
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.routes,.route-detail,.game-rules-screen):not(:has(.mp-sprint-view,.mp-vault-play)) {
+  color-scheme: dark;
+  gap: 12px;
+  padding: max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  align-items: center;
+  justify-content: flex-start;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.routes,.route-detail,.game-rules-screen):not(:has(.mp-sprint-view,.mp-vault-play)) > * { box-sizing:border-box; max-width:100%; flex-shrink:0; }
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.routes,.route-detail,.game-rules-screen):not(:has(.mp-sprint-view,.mp-vault-play)) :is(h1,h2) {
+  font:400 clamp(24px,4vw,34px)/1.2 var(--menu-title) !important;
+  color:var(--menu-pink) !important; letter-spacing:1px; margin:4px 0; overflow-wrap:anywhere;
+}
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.routes,.route-detail,.game-rules-screen):not(:has(.mp-sprint-view,.mp-vault-play)) h3 { font:800 clamp(15px,2.5vw,19px)/1.35 var(--menu-font); color:var(--menu-cyan); letter-spacing:.5px; }
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.routes,.route-detail,.game-rules-screen):not(:has(.mp-sprint-view,.mp-vault-play)) :is(p,small,td) { font-family:system-ui,sans-serif; font-size:15px; line-height:1.5; overflow-wrap:anywhere; }
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.routes,.route-detail,.game-rules-screen):not(:has(.mp-sprint-view,.mp-vault-play)) label { font:700 12px/1.4 var(--menu-font); letter-spacing:.5px; }
+/* Shared controls, including the previously unstyled rules button. */
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.routes,.route-detail,.game-rules-screen):not(:has(.mp-sprint-view,.mp-vault-play)) button,
+.modal button, .s8-start button, .vault-preview-choices button {
+  font:800 clamp(12px,2vw,15px)/1.35 var(--menu-font) !important;
+  color:var(--menu-cyan); background-color:var(--menu-panel); border:1px solid currentColor;
+  border-radius:var(--menu-radius); box-sizing:border-box; min-width:0; max-width:100%;
+  white-space:normal; overflow-wrap:anywhere; transform:none; cursor:pointer;
+}
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.routes,.route-detail,.game-rules-screen):not(:has(.mp-sprint-view,.mp-vault-play)) button:not(.gtb-game-card), .modal button, .s8-start button { min-height:46px; padding:10px 14px; }
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.routes,.route-detail,.game-rules-screen):not(:has(.mp-sprint-view,.mp-vault-play)) button:is(.p,.gtb-choice-solo), .s8-start .s8-start-knop, .modal button:first-of-type { color:var(--menu-pink); border-color:var(--menu-pink); background:#30102e; }
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.routes,.route-detail,.game-rules-screen):not(:has(.mp-sprint-view,.mp-vault-play)) button:is(.sel,.active,[aria-pressed=true]), .s8-start button.sel, .vault-preview-choices button[aria-pressed=true] { color:var(--menu-yellow); border-color:var(--menu-yellow); background:#30243c; }
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.routes,.route-detail,.game-rules-screen):not(:has(.mp-sprint-view,.mp-vault-play)) button:disabled, .s8-start button:disabled, .vault-preview-choices button:disabled { opacity:.45; cursor:default; }
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.routes,.route-detail,.game-rules-screen):not(:has(.mp-sprint-view,.mp-vault-play)) :is(button,input,select,textarea,summary):focus-visible, .modal button:focus-visible, .s8-start button:focus-visible, .vault-preview-choices button:focus-visible { outline:2px solid var(--menu-pink); outline-offset:3px; }
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.routes,.route-detail,.game-rules-screen):not(:has(.mp-sprint-view,.mp-vault-play)) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea) { font:700 14px/1.4 var(--menu-font); color:#f5e6ff; background:var(--menu-panel); border:1px solid #00e5ff88; border-radius:var(--menu-radius); min-height:46px; max-width:100%; min-width:0; box-sizing:border-box; }
+.screen:is(.home,.settings,.profile-form,.game-choice,.history,.ride-detail,.routes,.route-detail,.game-rules-screen) input::file-selector-button { font:800 12px var(--menu-font); color:var(--menu-cyan); background:#201432; border:1px solid #00e5ff88; border-radius:5px; padding:7px; }
+.screen:is(.settings,.profile-form,.game-choice):not(:has(.mp-sprint-view,.mp-vault-play)) > :is(button,input:not([type=checkbox],[type=radio],[type=range]),select,.gtb-choice-option,.gtb-environment-picker) { width:min(100%,var(--menu-form)); margin:0; }
+.screen.gtb-home .gtb-game-grid { width:min(100%,var(--menu-width)); gap:10px; align-items:stretch; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.screen.gtb-home .gtb-game-card { display:flex; flex-direction:column; justify-content:flex-start; align-items:center; text-align:center; min-height:166px; padding:10px; gap:7px; transform:none; }
+.screen.gtb-home .gtb-game-icon { width:min(100%,140px); height:86px; flex:0 0 86px; display:grid; place-items:center; }
+.screen.gtb-home .gtb-game-artwork { width:100%; height:100%; object-fit:contain; }
+.screen.gtb-home .gtb-game-copy strong { font:800 clamp(12px,2.3vw,16px)/1.3 var(--menu-font); letter-spacing:.4px; }
+.screen.gtb-home .gtb-game-copy::after { font:700 10px/1.35 var(--menu-font); letter-spacing:.3px; }
+.screen.gtb-home .gtb-utility { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.screen.gtb-home .gtb-utility-button { min-height:104px; }
+.screen.gtb-home .gtb-utility-button .gtb-game-icon { height:48px; flex-basis:48px; }
+.screen.game-choice .gtb-choice-card { grid-template-columns:minmax(0,68px) minmax(0,1fr); transform:none; }
+.screen.game-choice .gtb-choice-card > span:not(.gtb-choice-icon) { font-family:var(--menu-font); font-size:14px; letter-spacing:.5px; }
+.screen.game-choice .gtb-choice-help { margin:6px 0; text-align:center; }
+.screen.game-choice .gtb-choice-soon { margin:4px 0; text-align:center; }
+.screen.game-rules-screen { position:fixed; inset:0; width:100%; max-width:none; margin:0; border:0; border-radius:0; }
+.screen.game-rules-screen > p:not(.gtb-kicker,.rules-kicker) { width:min(100%,720px); max-width:720px; text-align:left; font-size:16px; line-height:1.6; }
+.screen.game-rules-screen button { align-self:center; position:static; width:min(100%,var(--menu-form)); }
+.screen .game-rules-button { background:var(--menu-panel) !important; color:var(--menu-cyan) !important; border:1px solid var(--menu-cyan) !important; }
+.screen.gtb-lobby:not(:has(.mp-sprint-view,.mp-vault-play)) > div { width:min(100%,var(--menu-form)); display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+.screen.gtb-lobby:not(:has(.mp-sprint-view,.mp-vault-play)) > div > :is(p,h3,input,select) { width:100%; }
+.screen.training-editor .training-segment { grid-template-columns:repeat(3,minmax(0,1fr)) auto; }
+.screen.training-editor .training-segment :is(input,select) { padding:6px; }
+.modal { color-scheme:dark; }
+.modal p { font:15px/1.5 system-ui,sans-serif; }
+@media (min-width:800px) { .screen.gtb-home .gtb-game-grid:not(.gtb-utility) { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (max-width:360px) { .screen.gtb-home .gtb-game-grid:not(.gtb-utility) { grid-template-columns:1fr; } }
+@media (orientation:landscape) and (max-height:550px) {
+ .screen.gtb-home .gtb-game-grid:not(.gtb-utility) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+ .screen.gtb-home .gtb-game-card { min-height:110px; padding:6px; }
+ .screen.gtb-home .gtb-game-icon { height:52px; flex-basis:52px; }
+}
+/* Explicit state overrides for older high-specificity start-screen rules. */
+.screen.game[data-spel="sprint8"] .s8-start button.sel { color:var(--menu-yellow); background:#30243c; border-color:var(--menu-yellow); }
+.screen.game[data-spel="sprint8"] .s8-start button { border-radius:var(--menu-radius); transform:none; }
+.screen.game-choice .gtb-choice-solo:not([data-badge])::before { display:none; }
+.screen.game-choice .gtb-choice-card { gap:10px; }
+.screen.game-choice .gtb-choice-card > span { min-width:0; }
+.screen.game-choice .gtb-choice-card > .gtb-choice-icon { min-width:48px; }
+.screen.game-rules-screen .rules-copy { white-space:pre-wrap; }

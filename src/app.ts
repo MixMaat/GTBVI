@@ -55,6 +55,8 @@ import type { RouteDef } from './services/routes/types';
 import { HeartRateSource } from './services/device/hr/hr-source';
 import { WebBluetoothLayer, type BleLayer } from './services/device/ftms/ble';
 import { listRides } from './services/storage/rides';
+import './ui/game-rules.css';
+import './ui/menu-standard.css';
 
 export interface AppOptions {
   readonly root: HTMLElement;
