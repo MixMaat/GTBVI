@@ -82,3 +82,32 @@
 .screen.game-choice .gtb-choice-card > span { min-width:0; }
 .screen.game-choice .gtb-choice-card > .gtb-choice-icon { min-width:48px; }
 .screen.game-rules-screen .rules-copy { white-space:pre-wrap; }
+
+/* A1: generous setup spacing, scoped to menus (not active ride HUDs). */
+.screen:is(.settings,.game-choice,.profile-form,.routes,.route-detail,.history,.ride-detail):not(:has(.mp-sprint-view,.mp-vault-play)) {
+  gap:16px; padding-block: max(20px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-bottom));
+}
+.screen:is(.settings,.game-choice,.profile-form):not(:has(.mp-sprint-view,.mp-vault-play)) > :is(h2,h3,p,label,button,select,input:not([type=checkbox],[type=radio],[type=range]),.gtb-choice-option,.gtb-environment-picker,.training-studio-feature,.training-profile) {
+  width:min(100%,var(--menu-form)); box-sizing:border-box; margin:0;
+}
+.screen:is(.settings,.game-choice,.profile-form,.routes,.route-detail):not(:has(.mp-sprint-view,.mp-vault-play)) button:not(.gtb-game-card) { min-height:52px; padding:12px 16px; }
+.screen:is(.settings,.game-choice,.profile-form) > label { text-align:left; margin-bottom:-8px; color:#ffd1eb; }
+.screen.game-choice .gtb-choice-option { display:grid; gap:8px; padding:12px; border:1px solid #00e5ff55; border-radius:12px; background:#190f2c; }
+.screen.game-choice .gtb-choice-option > button { width:100%; min-height:64px; }
+.screen.game-choice .gtb-choice-help,.screen.game-choice .gtb-choice-soon { margin:0; }
+.screen:is(.settings,.game-choice) .gtb-environment-picker { padding:16px; }
+.screen:is(.settings,.game-choice) .gtb-environment-picker label { gap:10px; }
+.screen:is(.settings,.game-choice,.profile-form) > :is(button.p,.gtb-back) { margin-top:4px; }
+.screen.gtb-home .gtb-game-grid { gap:14px; }
+.screen.gtb-home .gtb-game-card { padding:12px; }
+.screen.game[data-spel="sprint8"] .s8-start { gap:14px; }
+.screen.game[data-spel="sprint8"] .s8-start .s8-keuze { gap:10px; flex-wrap:wrap; }
+.screen.game[data-spel="sprint8"] .s8-start button { min-height:48px; }
+.screen .vault-preview-choices { gap:12px; }
+.screen.training-editor .training-studio-feature { gap:12px; padding:16px; }
+.screen.training-editor .training-studio-feature button { width:100%; }
+.screen.training-editor > button.training-rivals-feature { padding:20px; min-height:140px; }
+.screen.training-editor > .training-own-heading { color:#ff69b6; margin-top:8px; }
+@media (orientation:landscape) and (max-height:550px) {
+  .screen:is(.settings,.game-choice,.profile-form,.routes,.route-detail):not(:has(.mp-sprint-view,.mp-vault-play)) { gap:12px; padding-block:12px 20px; }
+}

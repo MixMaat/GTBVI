@@ -1,3 +1,4 @@
+import './training-menu.css';
 import {rivalTrainingScreen} from './rival-training';
 import type {RivalCoach} from '../services/training/rivals';
 import { studioInbox } from './studio-inbox';
@@ -7,12 +8,18 @@ import { validateTraining, type Training, type Segment } from '../services/train
 import { trainingLocations, trainingLocation, setTrainingLocation } from './training-scene';
 const key='gtb-training-library-v1';
 type Entry={id:string;training:Training};
-export function trainingCreator(back:()=>void,start:(t:Training,coach?:RivalCoach)=>void,rules?:()=>void):Screen<void>{
+export function trainingCreator(back:()=>void,start:(t:Training,coach?:RivalCoach)=>void,_rules?:()=>void):Screen<void>{
  let entries:Entry[]=[];try{entries=JSON.parse(localStorage.getItem(key)??'[]') as Entry[];}catch{/* empty */}
  let id='', title='', segments:Segment[]=[];
  return {id:'training-creator',mount(){
  const page=document.createElement('section');page.className='screen game-choice training-editor';const add=<K extends keyof HTMLElementTagNameMap>(tag:K,text:string,parent:HTMLElement=page)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;};
- add('h2','TRAININGEN'); const rivalPage=add('button','TRAIN WITH THE RIVALS'); rivalPage.onclick=()=>{const original=Array.from(page.childNodes);rivalTrainingScreen(page,()=>page.replaceChildren(...original),start);};if(rules)add('button','Spelregels').onclick=rules;
+ add('h2','TRAININGEN');
+ const rivalPage=add('button','');rivalPage.type='button';rivalPage.className='training-rivals-feature';
+ add('strong','TRAIN WITH THE RIVALS',rivalPage);add('span','Train samen met een van de zeven Sprint 8-rivalen. Kies je coach, trainingsduur en moeilijkheid en volg zijn of haar persoonlijke trainingsprogramma.',rivalPage);add('span','KIES JE RIVAL →',rivalPage).className='training-rivals-cta';
+ rivalPage.onclick=()=>{const original=Array.from(page.childNodes);rivalTrainingScreen(page,()=>page.replaceChildren(...original),start);};
+ add('h3','Of kies of maak een eigen training').className='training-own-heading';
+ const studio=add('div','');studio.className='training-studio-feature';add('strong','GTBVI STUDIO',studio);add('p','Maak je eigen ERG- of SIM-training in Studio. Sla deze op in GTBVI en kies hieronder je training.',studio);
+ studioLinks(studio,'training');
  const library=add('select','');const name=add('input','');name.readOnly=true;name.value=title;name.maxLength=100;name.setAttribute('aria-label','Naam training');name.oninput=()=>{title=name.value;};
  const profile=add('div','');profile.className='training-profile';const stats=add('p','');const error=add('p','');error.setAttribute('role','alert');
  const current=()=>validateTraining({name:title,segments});const safe=(fn:()=>void)=>{try{error.textContent='';fn();}catch(e){error.textContent=String(e);}};
@@ -26,7 +33,6 @@ export function trainingCreator(back:()=>void,start:(t:Training,coach?:RivalCoac
  add('button','Verwijderen').onclick=()=>safe(()=>{if(id&&confirm('Training verwijderen?')){persist(entries.filter(e=>e.id!==id));id='';title='';segments=[];name.value='';list();draw();}});
  add('button','Export JSON').onclick=()=>safe(()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(current(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='training.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  const file=add('input','');file.type='file';file.accept='.json,application/json';file.onchange=async()=>{try{const f=file.files?.[0];if(!f)return;if(f.size>1000000)throw Error('Bestand te groot');const t=validateTraining(JSON.parse(await f.text()) as Training);id=crypto.randomUUID();persist([...entries,{id,training:t}]);title=t.name;name.value=title;segments=t.segments;list();draw();}catch(e){error.textContent=String(e);}};
- studioLinks(page,'training');
  add('button','Ververs Studio-trainingen').onclick=sync;
  const env=add('select','');env.setAttribute('aria-label','Omgeving');for(const [v,l] of trainingLocations)env.add(new Option(l,v));env.value=trainingLocation();env.onchange=()=>setTrainingLocation(env.value);
  add('button','START TRAINING').onclick=()=>safe(()=>start(current()));add('button','TERUG').onclick=back;return page;}};}
