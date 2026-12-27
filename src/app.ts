@@ -1054,6 +1054,7 @@ export function createApp(opts: AppOptions): App {
     lastVluchtEffect = 0;
     gameCues.reset();
     escapeCelebrated = false;
+    bustedShown = false;
     powerReadySince = null;
     rideStartedAt = clock.now();
     rideId = `ride-${rideStartedAt}`;
@@ -1177,7 +1178,7 @@ export function createApp(opts: AppOptions): App {
         const comparable = previous.filter(r=>r.gameId===sum.result.gameId && r.status==='afgemaakt' && r.id!==rideId &&
           r.metrics.find(m=>m.name==='spelvariant')?.value===metric('spelvariant')?.value &&
           r.metrics.find(m=>m.name==='moeilijkheid')?.unit===metric('moeilijkheid')?.unit);
-        const recordKey=sum.result.gameId!=='vluchten' && metric('spelvariant')?.value===0?'overleving':'score';
+        const recordKey=sum.result.gameId!=='vluchten'?'overleving':'score';
         sum.record = (metric(recordKey)?.value ?? 0) > Math.max(-1,...comparable.map(r=>r.metrics.find(m=>m.name===recordKey)?.value ?? 0));
       }
       const out = await saveRide(rides, { sessionId: rideId || `ride-${sum.result.startedAt}`, profileId: activeProfile.id, title: sum.title, result: sum.result, completed: sum.completed, settings: {}, routeId: activeRouteId ?? undefined });
@@ -1285,6 +1286,7 @@ export function createApp(opts: AppOptions): App {
   const gameCues = new GameCues();
   let lastVluchtEffect = 0;
   let escapeCelebrated = false;
+  let bustedShown = false;
   let sireneMuted = false;
   let powerReadySince: number | null = null;
   function loopTick(): void {
@@ -1352,6 +1354,12 @@ export function createApp(opts: AppOptions): App {
       activeView.update(f);
       // Route uitgereden: rit netjes beëindigen (zelfde route als "stop", afgemaakt)
       if (session.state === 'running' && f.find((x) => x.key === '_done')?.value === 1) finishRide('finished', true);
+    }
+    if (['speed','achtervolging'].includes(activeGame?.meta.id ?? '') && hudNumber('_busted') === 1 && !bustedShown && session.state === 'running') {
+      bustedShown = true;
+      const banner = el('div','vlucht-einde busted gtb-busted-overlay','BUSTED!');
+      opts.root.append(banner); audio.playVluchtEffect('busted');
+      setTimeout(()=>banner.remove(),3000);
     }
     renderHud();
     renderPause();
@@ -1519,7 +1527,7 @@ export function createApp(opts: AppOptions): App {
     if (shuttingDown || activeGame?.meta.id !== 'vluchten' || session.state !== 'running' || !gameCanvas) return;
     const ctx = gameCanvas.getContext('2d');
     if (!ctx) return;
-    renderFrame(ctx, context => session.render(context), CHASE_VIEW);
+    renderFrame(ctx, context => session.render(context), CHASE_VIEW, 'vluchten');
   }) : () => {};
 
   // Start: profiel en concept-rit laden, dan het startscherm

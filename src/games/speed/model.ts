@@ -15,7 +15,7 @@ export function advance(s:SpeedState,dt:number,speed:number,c:SpeedConfig):Speed
   const used=good?step:Math.min(step,Math.max(0,l.warning-next.warning));
   next.elapsed+=used;dt-=used;
   next.warning=good?Math.max(0,next.warning-used):next.warning+used;
-  if(good)next.score+=used*l.reward;
+  
   if(next.warning>=l.warning)next.outcome='lost';else if(next.elapsed>=c.duration)next.outcome='won';
  }
  return next;

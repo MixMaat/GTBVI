@@ -1,6 +1,6 @@
 import { advanceCycle } from './animation-clock';
 import { riderSheet } from './rider-choice';
-export const trainingLocations = [ ['ocean-drive','Ocean Drive Fitness – baai'], ['skyline','Skyline Penthouse'], ['underground','Underground Gym'], ['sunset-villa','Sunset Villa'], ['vault','Kluis (tijdelijke vijfde locatie)'] ] as const;
+export const trainingLocations = [ ['ocean-drive','Ocean Drive Fitness – baai'], ['skyline','Skyline Penthouse'], ['underground','Underground Gym'], ['sunset-villa','Sunset Villa'] ] as const;
 type Location = typeof trainingLocations[number][0];
 let selected: Location = 'ocean-drive';
 const key = 'gtb-training-location-v1';
@@ -16,7 +16,7 @@ export function createTrainingScene(rider: unknown) {
   const root = `${import.meta.env.BASE_URL}assets/`;
   const load = (url: string) => { const im = new Image(); im.src = url; return im; };
   const location = trainingLocation();
-  const background = load(location === 'vault' ? `${root}vault/vault-room-01.webp` : `${root}training/training-${location}.webp`);
+  const background = load(`${root}training/training-${location}.webp`);
   const fallback = load(`${root}vault/vault-room-01.webp`);
   const base = load(`${root}vault/vault-bike-trainer-base.webp`);
   const roller = load(`${root}vault/vault-bike-trainer-roller-01.webp`);
@@ -30,7 +30,7 @@ export function createTrainingScene(rider: unknown) {
     g.save(); g.scale(360/1920,360/1920);
     img(ready(background)?background:fallback,0,0,1920,1080);
     // Same wheel anchors and roller geometry as Open de kluis, centred in the training room.
-    const scale=1.48, rx=960-192*scale, ry=location === 'vault' ? 285 : 375, rear=rx+82*scale, front=rx+302*scale, axle=ry+301*scale;
+    const scale=1.48, rx=960-192*scale, ry=375, rear=rx+82*scale, front=rx+302*scale, axle=ry+301*scale;
     const k=(front-rear)/702, bx=rear-159*k, by=axle+87*scale-57*k;
     img(base,bx,by,1040*k,137*k);
     for (const pos of [67,251,953]) { g.save(); g.translate(bx+pos*k,by+57*k); g.rotate(-phase*Math.PI*2); img(roller,-52*k,-52*k,104*k,104*k); g.restore(); }

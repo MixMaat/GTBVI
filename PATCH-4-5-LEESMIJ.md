@@ -1,0 +1,10 @@
+# GTBVI patch 4/5
+Basis: GTBVI-main (1), met patches 1, 2 en training-assets toegepast. Kopieer de bestanden over de bestaande repository. Geen patch 3 nodig. De vier bestaande WebP-assets blijven vereist.
+
+Studio: public/studio.html, zelfstandig HTML-bestand. Kaarteditor gebaseerd op aangeleverde v1.4; kaart, routing en online hoogtegegevens vereisen internet. Handmatige route en training werken zonder kaartbibliotheek. Export GTBVI JSON voor de game; bewerkbare kaart export behoudt oorspronkelijke kaartstructuur. Bij Training en Route rijden staan open- en downloadknoppen. Interne editor niet meer bereikbaar via menu; bronbestand route-creator blijft behouden. Training import slaat direct lokaal op. Geen gedeelde opslag tussen Studio en game; JSON is de koppeling.
+
+Speed/Achtervolging: virtuele snelheid volgens Vluchten (vermogen/FTP en cadans), gemeten snelheid als fallback bij ontbrekend vermogen. Dezelfde snelheid voor HUD, afstand en spelbeoordeling. Dit verandert de feitelijke spelbalans t.o.v. trainer-snelheid; doelwaarden en waarschuwingen blijven gelijk. Geen geldopbouw of nieuwe geldmetrics. Records op overlevingstijd. Oude opgeslagen ritten niet gewijzigd. BUSTED gebruikt bestaande bannerstijl en geluid bij verlies, met overlay van 3 seconden; cooling-down blijft 30 seconden. Geen volledige politieanimatie toegevoegd.
+
+Parallax: Vluchten en Sprint 8 negatieve renderoffset; Speed/Achtervolging positieve offset. Vluchten ook in snelle sprite-loop gecorrigeerd. Multiplayer niet aangepast. Training: Kluis niet meer selecteerbaar; bestaande fallback blijft bij ontbrekende afbeelding.
+
+Controles: JS-syntax Studio, TS-transpilatie gewijzigde bestanden en vier pure modelasserties (verlies en nul score). Volledige typecheck/build geblokkeerd door ontbrekende node/vite/vitest dependencies. Geen browser-, hardware-, offline- of live kaarttest uitgevoerd. Controleer met name snelheid/balans, parallax, BUSTED, mobiele layout, JSON-import en offline download. Tests aangepast aan nul geldscore, volledige suite niet uitgevoerd.

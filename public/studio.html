@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GTB VI – Route Editor</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2e;--panel2:#17243a;--line:#263650;--text:#eef4ff;--muted:#9aabc4;--green:#32d583;--blue:#60a5fa;--red:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{height:auto;min-height:66px;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);background:#0e192a}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#22c55e,#0ea5e9);display:grid;place-items:center;font-size:21px;font-weight:900;color:#061321}.brand h1{font-size:17px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
+header .actions{display:flex;gap:8px;flex-wrap:wrap}
+button,.filebtn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 12px;border-radius:9px;font-weight:650;cursor:pointer;font-size:13px}
+button:hover,.filebtn:hover{border-color:#5b769b;background:#20324d}button.primary{background:#087f5b;border-color:#0b9b70}button.danger{color:#ffb4c0}button:disabled{opacity:.4;cursor:not-allowed}
+main{display:grid;grid-template-columns:340px minmax(0,1fr);height:calc(100vh - 66px);min-height:600px}
+aside{overflow:auto;padding:16px;border-right:1px solid var(--line);background:var(--panel)}
+.section{border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:12px;background:#101b2c}
+.section h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#c3d2e8;margin:0 0 11px}
+label{display:block;color:var(--muted);font-size:12px;margin:9px 0 5px}
+input,textarea,select{width:100%;border:1px solid var(--line);border-radius:8px;background:#0b1525;color:var(--text);padding:9px 10px;font:inherit;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--blue)}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{background:#0b1525;border:1px solid var(--line);padding:10px;border-radius:9px}.stat small{display:block;color:var(--muted);font-size:11px}.stat strong{font-size:19px;display:block;margin-top:2px;font-variant-numeric:tabular-nums}
+.hint{color:var(--muted);font-size:12px;margin:9px 0 0}
+#mapwrap{position:relative;min-width:0}#map{height:100%;width:100%;background:#17243a}
+.map-tools{position:absolute;z-index:500;top:12px;left:12px;display:flex;gap:7px;flex-wrap:wrap;max-width:calc(100% - 24px)}
+.map-tools button{box-shadow:0 4px 16px #0005;background:#101c2dcc;backdrop-filter:blur(8px)}
+.map-search{display:flex;gap:6px;align-items:center;padding:6px;background:#101c2deF;border:1px solid var(--line);border-radius:11px;box-shadow:0 4px 16px #0005;backdrop-filter:blur(8px);width:min(440px,100%)}
+.map-search input{min-width:0;flex:1;background:#0b1525;padding:8px 10px}.map-search button{white-space:nowrap}
+.search-results{position:absolute;top:52px;left:0;width:min(440px,100%);max-height:250px;overflow:auto;background:#101c2d;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0008;display:none;padding:5px;pointer-events:auto}
+.search-results button{display:block;width:100%;text-align:left;margin:2px 0;white-space:normal;font-weight:500;background:transparent;box-shadow:none}
+.search-results button:hover{background:#20324d}
+.status{position:absolute;z-index:500;bottom:18px;left:12px;right:12px;pointer-events:none;display:flex;justify-content:center}
+#status{background:#0b1525e8;border:1px solid var(--line);padding:8px 13px;border-radius:20px;color:#dbeafe;font-size:12px;box-shadow:0 4px 16px #0005}
+.point-list{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow:auto}
+.point{display:flex;align-items:center;gap:8px;padding:7px 8px;background:#0b1525;border:1px solid var(--line);border-radius:8px;font-size:12px}
+.point b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#164e3c;color:#a7f3d0;flex:none}
+.point span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.point button{padding:3px 7px}
+#profile{width:100%;height:100px;background:#0b1525;border:1px solid var(--line);border-radius:8px}
+.filebtn input{display:none}
+footer{padding:9px 12px;color:var(--muted);font-size:11px;text-align:center}
+.leaflet-control-attribution{font-size:10px!important}
+@media(max-width:850px){main{grid-template-columns:1fr;height:auto;min-height:0}#mapwrap{height:56vh;min-height:380px;grid-row:1}aside{border-right:0;border-top:1px solid var(--line);overflow:visible}.map-tools{max-width:calc(100% - 24px)}header{align-items:flex-start}.brand p{display:none}}
+@media(max-width:480px){header{padding:10px}.brand h1{font-size:14px}header .actions button{padding:8px;font-size:11px}.section{padding:11px}}
+</style>
+<style>
+:root{--bg:#100719;--panel:#190d29;--panel2:#160c24;--line:#35cddd;--text:#f4eaff;--muted:#f1a4d5;--blue:#35e5f4}header,.section,aside,.stat{background:var(--panel)}body{background:linear-gradient(145deg,#100719,#321445);min-height:100vh}button,.filebtn,input,select,textarea,.section,.stat{border-radius:0}button,.filebtn{color:#35e5f4;border-color:#35e5f4;min-height:42px;letter-spacing:.04em}button.primary{background:#29102c;border-color:#ff329b;color:#ff78bf}button:hover,.filebtn:hover{background:#253044}input,select,textarea{background:#100719;min-width:0}h1,h2{color:#ff78bf}#studioTabs{display:flex;gap:8px;padding:12px;flex-wrap:wrap}#studioTabs button[aria-selected=true]{border-color:#ff329b;color:#ff78bf}#manual{max-width:850px;margin:auto;padding:16px}#manual .segment{border:1px solid #35cddd;padding:12px;margin:10px 0;background:#190d29}#manual .fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#manual .tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#manual canvas{width:100%;height:160px;background:#100719}#manual label{font-weight:bold}#manual .tools button{flex:0 1 auto}#manual [role=alert]{color:#ff9ab6} @media(max-width:500px){#manual .fields{grid-template-columns:repeat(2,minmax(0,1fr))}header{flex-wrap:wrap}#studioTabs button{flex:1;font-size:11px;padding:6px}}
+</style></head>
+<body><nav id="studioTabs"><button data-tab="map">KAARTROUTE</button><button data-tab="route">EIGEN ROUTE</button><button data-tab="training">TRAINING</button></nav><section id="mapPanel">
+<header>
+ <div class="brand"><div class="logo">↗</div><div><h1>GTBVI STUDIO</h1><p>Maak, bewerk en exporteer je eigen fietsroutes</p></div></div>
+ <div class="actions">
+  <label class="filebtn">Importeren <input id="importFile" type="file" accept=".gpx,.json,application/gpx+xml,application/json"></label>
+  <button id="saveBtn">Opslaan</button><button class="primary" id="gpxBtn">Export GPX</button><button id="jsonBtn">Export GTBVI JSON</button><button id="draftExport">Export bewerkbare kaart</button>
+ </div>
+</header>
+<main>
+<aside>
+ <div class="section">
+  <h2>Routegegevens</h2>
+  <label for="routeName">Naam van de route</label><input id="routeName" value="Mijn GTB-route" maxlength="70">
+  <label for="routeDesc">Beschrijving (optioneel)</label><textarea id="routeDesc" rows="2" placeholder="Bijvoorbeeld: rondje door de Betuwe"></textarea>
+  <div class="row">
+   <div><label for="surface">Routeprofiel</label><select id="surface"><option value="cycling">Fietsen (wegen)</option><option value="foot">Wandelen / paden</option></select></div>
+   <div><label for="direction">Richting</label><select id="direction"><option value="forward">Vooruit</option><option value="reverse">Omgekeerd</option></select></div>
+  </div>
+  <p class="hint">Klik op de kaart om routepunten toe te voegen. De editor probeert automatisch de wegen tussen de punten te volgen.</p>
+ </div>
+ <div class="section">
+  <h2>Routeoverzicht</h2>
+  <div class="stats">
+   <div class="stat"><small>Afstand</small><strong id="distance">0,0 km</strong></div>
+   <div class="stat"><small>Hoogtemeters</small><strong id="climb">— m</strong></div>
+   <div class="stat"><small>Routepunten</small><strong id="pointCount">0</strong></div>
+   <div class="stat"><small>Geschatte rijtijd*</small><strong id="duration">—</strong></div>
+  </div>
+  <p class="hint">*Berekend met een gemiddelde snelheid van 25 km/u. Hoogtegegevens zijn indicatief.</p>
+ </div>
+ <div class="section">
+  <h2>Routeonderdelen</h2>
+  <p class="hint">Bouw één route op uit losse stukken en rondjes. Na elk opgeslagen onderdeel kun je automatisch vanaf het eindpunt verder tekenen.</p>
+  <label for="segmentType">Soort onderdeel</label>
+  <select id="segmentType"><option value="loop">Rondje (sluit automatisch)</option><option value="ride">Doorrijden naar nieuw punt</option></select>
+  <label for="segmentLaps">Aantal rondes (alleen bij rondje)</label>
+  <input id="segmentLaps" type="number" min="1" max="99" value="1" inputmode="numeric">
+  <button id="saveSegmentBtn" class="primary" style="width:100%;margin-top:9px" disabled>Onderdeel opslaan</button>
+  <div id="segments" class="point-list" style="margin-top:10px"><p class="hint">Nog geen onderdelen opgeslagen.</p></div>
+  <p class="hint" id="segmentHint">Klik op de kaart om het eerste punt te plaatsen. Kies daarna of je een rondje of doorrijgedeelte maakt.</p>
+ </div>
+ <div class="section">
+  <h2>Routepunten</h2>
+  <div id="points" class="point-list"><p class="hint">Nog geen punten. Klik op de kaart om te beginnen.</p></div>
+  <div class="row" style="margin-top:9px"><button id="undoBtn" disabled>Laatste punt</button><button id="reverseBtn" disabled>Route omkeren</button><button id="clearBtn" class="danger" disabled>Wissen</button></div>
+ </div>
+ <div class="section">
+  <h2>Hoogteprofiel</h2>
+  <canvas id="profile" width="600" height="130"></canvas>
+  <p class="hint" id="profileHint">Hoogteprofiel verschijnt zodra de route is berekend en hoogtegegevens beschikbaar zijn.</p>
+ </div>
+ <div class="section">
+  <h2>Handige tip</h2>
+  <p class="hint">Voor een mooie route plaats je meerdere tussenpunten op kruisingen of plekken waar je een bepaalde weg wilt volgen. Sleep een marker om een punt te verplaatsen.</p>
+  <p class="hint">Kaartdata © OpenStreetMap-bijdragers. Routeberekening via de openbare OSRM-demo-service. Gebruik deze demo met mate.</p>
+ </div>
+ <footer>GTB VI Route Editor · Zelfstandig HTML-bestand</footer>
+</aside>
+<div id="mapwrap">
+ <div id="map"></div>
+ <div class="map-tools">
+  <div style="position:relative;width:min(440px,100%)">
+   <div class="map-search"><input id="mapSearch" type="search" placeholder="Zoek plaats, adres of postcode…" aria-label="Zoek op de kaart"><button id="searchBtn">Zoeken</button></div>
+   <div id="searchResults" class="search-results"></div>
+  </div>
+  <button id="locateBtn">Mijn locatie</button><button id="fitBtn">Hele route tonen</button><button id="routeBtn" class="primary">Route berekenen</button>
+ </div>
+ <div class="status"><div id="status">Klik op de kaart om je eerste routepunt te plaatsen.</div></div>
+</div>
+</main></section><section id="manual" hidden></section>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+if(typeof L==='undefined'){document.getElementById('map').textContent='Kaart vereist internet. Eigen Route en Training werken offline.';return;}
+const map=L.map('map',{zoomControl:false}).setView([51.96,5.42],11);
+L.control.zoom({position:'bottomright'}).addTo(map);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+let points=[],markers=[],routeLayer=null,routeCoords=[],elevations=[],routeElevations=[],routeDistance=0,requestToken=0,segments=[],segmentLayers=[];
+const status=t=>$('status').textContent=t;
+const fmt=n=>n.toLocaleString('nl-NL',{maximumFractionDigits:1});
+function updateButtons(){
+ $('saveSegmentBtn').disabled=points.length<2; $('undoBtn').disabled=!points.length;$('reverseBtn').disabled=points.length<2;$('clearBtn').disabled=!points.length;
+ $('pointCount').textContent=points.length;
+}
+function renderPoints(){
+ $('points').innerHTML='';
+ if(!points.length){$('points').innerHTML='<p class="hint">Nog geen punten. Klik op de kaart om te beginnen.</p>';updateButtons();return}
+ points.forEach((p,i)=>{
+  const div=document.createElement('div');div.className='point';
+  const b=document.createElement('b');b.textContent=i+1;
+  const span=document.createElement('span');span.textContent=p.lat.toFixed(5)+', '+p.lng.toFixed(5);
+  const del=document.createElement('button');del.textContent='×';del.title='Verwijder punt';del.onclick=()=>{points.splice(i,1);refreshMarkers();};
+  div.append(b,span,del);$('points').append(div);
+ });updateButtons();
+}
+function refreshMarkers(){
+ markers.forEach(m=>map.removeLayer(m));markers=[];
+ points.forEach((p,i)=>{
+  const marker=L.marker([p.lat,p.lng],{draggable:true}).addTo(map).bindTooltip('Punt '+(i+1));
+  marker.on('dragend',e=>{const ll=e.target.getLatLng();points[i]={lat:ll.lat,lng:ll.lng};invalidateRoute();renderPoints();});
+  marker.on('click',()=>{if(points.length>2&&confirm('Dit routepunt verwijderen?')){points.splice(i,1);refreshMarkers();}});
+  markers.push(marker);
+ });renderPoints();invalidateRoute();
+}
+function invalidateRoute(){
+ routeCoords=[];elevations=[];routeElevations=[];routeDistance=0;
+ if(routeLayer){map.removeLayer(routeLayer);routeLayer=null}
+ $('distance').textContent='0,0 km';$('climb').textContent='— m';$('duration').textContent='—';drawProfile([]);
+}
+function addPoint(latlng){points.push({lat:latlng.lat,lng:latlng.lng});refreshMarkers();if(points.length>=2)calculateRoute();}
+map.on('click',e=>addPoint(e.latlng));
+function drawProfile(values){
+ const c=$('profile'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#0b1525';ctx.fillRect(0,0,w,h);
+ if(!values.length){ctx.fillStyle='#8294ad';ctx.font='14px system-ui';ctx.fillText('Nog geen hoogtegegevens',18,55);return}
+ const min=Math.min(...values),max=Math.max(...values),range=Math.max(1,max-min);
+ ctx.strokeStyle='#263650';ctx.lineWidth=1;for(let i=1;i<4;i++){let y=i*h/4;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+ ctx.beginPath();values.forEach((v,i)=>{const x=i/(values.length-1)*w,y=h-12-(v-min)/range*(h-28);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fillStyle='rgba(50,213,131,.18)';ctx.fill();
+ ctx.beginPath();values.forEach((v,i)=>{const x=i/(values.length-1)*w,y=h-12-(v-min)/range*(h-28);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.strokeStyle='#32d583';ctx.lineWidth=3;ctx.stroke();
+ ctx.fillStyle='#a9bad0';ctx.font='12px system-ui';ctx.fillText(Math.round(max)+' m',8,14);ctx.fillText(Math.round(min)+' m',8,h-5);
+}
+async function calculateRoute(){
+ if(points.length<2){status('Voeg minimaal twee routepunten toe.');return}
+ const token=++requestToken;status('Route wordt berekend…');
+ const profile=$('surface').value;
+ const coords=points.map(p=>p.lng+','+p.lat).join(';');
+ const url=`https://router.project-osrm.org/route/v1/${profile}/${coords}?overview=full&geometries=geojson&steps=false`;
+ try{
+  const res=await fetch(url);if(!res.ok)throw new Error('Route-service niet bereikbaar');const data=await res.json();
+  if(token!==requestToken)return;if(data.code!=='Ok'||!data.routes?.length)throw new Error('Geen route gevonden tussen deze punten.');
+  const r=data.routes[0];routeCoords=r.geometry.coordinates.map(c=>[c[1],c[0]]);routeDistance=r.distance;
+  if(routeLayer)map.removeLayer(routeLayer);
+  routeLayer=L.polyline(routeCoords,{color:'#32d583',weight:5,opacity:.9,lineJoin:'round'}).addTo(map);
+  updateTotals();$('duration').title='Geschatte tijd op basis van 25 km/u; feitelijke fietstijd kan afwijken';
+  map.fitBounds(routeLayer.getBounds(),{padding:[35,35]});status('Route berekend. Je kunt punten verslepen of extra punten toevoegen.');
+  await loadElevation(token);
+ }catch(e){if(token===requestToken)status(e.message+' Je kunt de punten aanpassen en opnieuw proberen.');}
+}
+async function loadElevation(token){
+ if(!routeCoords.length)return;
+ $('profileHint').textContent='Hoogteprofiel ophalen…';
+ // Open-Meteo accepteert coördinaten als komma-gescheiden arrays. Beperk de aanvraag.
+ const n=Math.min(80,routeCoords.length),sample=[];
+ for(let i=0;i<n;i++){const idx=Math.round(i*(routeCoords.length-1)/Math.max(1,n-1));sample.push(routeCoords[idx])}
+ try{
+  const latitudes=sample.map(p=>p[0].toFixed(5)).join(',');
+  const longitudes=sample.map(p=>p[1].toFixed(5)).join(',');
+  const url='https://api.open-meteo.com/v1/elevation?latitude='+encodeURIComponent(latitudes)+'&longitude='+encodeURIComponent(longitudes);
+  const res=await fetch(url);
+  if(!res.ok)throw new Error('Hoogteservice gaf HTTP '+res.status);
+  const data=await res.json();if(token!==requestToken)return;
+  elevations=Array.isArray(data.elevation)?data.elevation.filter(v=>Number.isFinite(v)):[];
+  if(elevations.length<2)throw new Error('Geen bruikbare hoogtepunten ontvangen');
+  // Interpoleer de maximaal 80 hoogtemetingen naar ieder punt van de volledige OSRM-route.
+  routeElevations=routeCoords.map((_,idx)=>{
+   let j=0;while(j<sampleIndices.length-2&&sampleIndices[j+1]<idx)j++;
+   const a=sampleIndices[j],b=sampleIndices[j+1],t=b===a?0:(idx-a)/(b-a);
+   return elevations[j]+(elevations[j+1]-elevations[j])*Math.max(0,Math.min(1,t));
+  });
+  let gain=0;for(let i=1;i<routeElevations.length;i++)if(routeElevations[i]>routeElevations[i-1])gain+=routeElevations[i]-routeElevations[i-1];
+  $('climb').textContent=Math.round(gain)+' m';drawProfile(elevations);$('profileHint').textContent='Hoogteprofiel geladen via Open-Meteo · indicatieve hoogte en positieve hoogtemeters.';
+ }catch(e){if(token!==requestToken)return;elevations=[];routeElevations=[];$('climb').textContent='— m';$('profileHint').textContent='Hoogteprofiel tijdelijk niet beschikbaar ('+e.message+'). De route is wel berekend; probeer later opnieuw.';drawProfile([])}
+}
+function updateSegmentList(){
+ const box=$('segments');box.innerHTML='';
+ if(!segments.length){box.innerHTML='<p class="hint">Nog geen onderdelen opgeslagen.</p>';return}
+ segments.forEach((seg,i)=>{const div=document.createElement('div');div.className='point';const b=document.createElement('b');b.textContent=i+1;const span=document.createElement('span');span.textContent=(seg.type==='loop'?'Rondje':'Doorrijden')+' · '+fmt(seg.distance/1000*seg.laps)+' km'+(seg.type==='loop'?' · '+seg.laps+'×':'');const del=document.createElement('button');del.textContent='×';del.title='Verwijder dit en volgende onderdelen';del.onclick=()=>{if(!confirm('Dit onderdeel en alle volgende onderdelen verwijderen?'))return;segments.splice(i);segmentLayers.splice(i).forEach(l=>map.removeLayer(l));const last=segments.at(-1);points=last?last.points.map(p=>({...p})):[];refreshMarkers();updateSegmentList();updateTotals();status('Onderdelen bijgewerkt.');};div.append(b,span,del);box.append(div)});
+}
+function updateTotals(){
+ const total=segments.reduce((a,s)=>a+s.distance*s.laps,0)+routeDistance;
+ $('distance').textContent=fmt(total/1000)+' km';
+ const seconds=segments.reduce((a,s)=>a+s.duration*s.laps,0);
+ $('duration').textContent=fmt((seconds+(routeDistance?routeDistance/25*3.6:0))/3600)+' u';
+ $('pointCount').textContent=segments.reduce((a,s)=>a+s.points.length,0)+points.length;
+}
+async function saveSegment(){
+ const type=$('segmentType').value;let laps=type==='loop'?Math.max(1,Math.min(99,parseInt($('segmentLaps').value,10)||1)):1;
+ if(points.length<2){status('Plaats minimaal twee punten voor dit onderdeel.');return}
+ if(type==='loop'){
+  const first=points[0],last=points[points.length-1];
+  if(Math.abs(first.lat-last.lat)>0.00001||Math.abs(first.lng-last.lng)>0.00001)points.push({...first});
+  refreshMarkers();
+ }
+ await calculateRoute();
+ if(!routeCoords.length||routeDistance<=0){status('Onderdeel niet opgeslagen: bereken eerst een geldige route.');return}
+ const seg={type,laps,points:points.map(p=>({...p})),geometry:routeCoords.map(p=>[...p]),elevations:routeElevations.slice(),distance:routeDistance,duration:routeDistance/25*3.6};
+ segments.push(seg);
+ const color=['#32d583','#60a5fa','#f59e0b','#c084fc','#fb7185'][ (segments.length-1)%5 ];
+ const layer=L.polyline(seg.geometry,{color,weight:6,opacity:.95,lineJoin:'round'}).addTo(map);segmentLayers.push(layer);
+ const endpoint=seg.points[seg.points.length-1];
+ if(routeLayer){map.removeLayer(routeLayer);routeLayer=null}
+ points=[{...endpoint}];routeCoords=[];routeDistance=0;elevations=[];routeElevations=[];refreshMarkers();
+ $('climb').textContent='— m';drawProfile([]);updateSegmentList();updateTotals();
+ $('segmentHint').textContent='Onderdeel opgeslagen. Teken vanaf het laatste punt verder of start een nieuw rondje.';
+ status((type==='loop'?'Rondje':'Doorrijgedeelte')+' opgeslagen. Je kunt verder tekenen vanaf het eindpunt.');
+}
+$('saveSegmentBtn').onclick=saveSegment;
+$('routeBtn').onclick=calculateRoute;
+$('undoBtn').onclick=()=>{points.pop();refreshMarkers()};
+$('clearBtn').onclick=()=>{if(confirm('De volledige route inclusief opgeslagen onderdelen verwijderen?')){points=[];segments=[];segmentLayers.forEach(l=>map.removeLayer(l));segmentLayers=[];updateSegmentList();refreshMarkers();updateTotals();status('Route gewist.')}};
+$('reverseBtn').onclick=()=>{points.reverse();refreshMarkers();calculateRoute()};
+$('fitBtn').onclick=()=>{if(routeLayer)map.fitBounds(routeLayer.getBounds(),{padding:[35,35]});else if(markers.length)map.fitBounds(L.featureGroup(markers).getBounds(),{padding:[35,35]});};
+$('direction').onchange=()=>{if($('direction').value==='reverse'){points.reverse();$('direction').value='forward';refreshMarkers();calculateRoute()}};
+$('surface').onchange=()=>{if(points.length>1)calculateRoute()};
+let lastSearchAt=0;
+async function searchMap(){
+ const query=$('mapSearch').value.trim();if(query.length<2){status('Vul minimaal twee tekens in om te zoeken.');return}
+ const wait=1100-(Date.now()-lastSearchAt);if(wait>0)await new Promise(resolve=>setTimeout(resolve,wait));
+ lastSearchAt=Date.now();$('searchResults').style.display='block';$('searchResults').innerHTML='<p class="hint" style="padding:8px">Zoeken…</p>';
+ try{
+  const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q='+encodeURIComponent(query);
+  const res=await fetch(url,{headers:{'Accept':'application/json','Accept-Language':'nl'}});
+  if(!res.ok)throw new Error('Zoekdienst niet bereikbaar (HTTP '+res.status+')');
+  const results=await res.json();const box=$('searchResults');box.innerHTML='';
+  if(!results.length){box.innerHTML='<p class="hint" style="padding:8px">Geen resultaten gevonden.</p>';return}
+  results.forEach(item=>{const btn=document.createElement('button');btn.textContent=item.display_name;btn.onclick=()=>{const lat=Number(item.lat),lon=Number(item.lon);map.setView([lat,lon],15);L.popup().setLatLng([lat,lon]).setContent(item.display_name).openOn(map);box.style.display='none';status('Kaart verplaatst naar de gekozen locatie.');};box.append(btn)});
+ }catch(err){$('searchResults').innerHTML='<p class="hint" style="padding:8px">'+err.message+'</p>'}
+}
+$('searchBtn').onclick=searchMap;
+$('mapSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchMap()}if(e.key==='Escape')$('searchResults').style.display='none'});
+document.addEventListener('click',e=>{if(!e.target.closest('.map-search')&&!e.target.closest('.search-results'))$('searchResults').style.display='none'});
+$('locateBtn').onclick=()=>{if(!navigator.geolocation){status('Locatie wordt niet ondersteund door deze browser.');return}status('Locatie bepalen…');navigator.geolocation.getCurrentPosition(pos=>{map.setView([pos.coords.latitude,pos.coords.longitude],14);status('Kaart verplaatst naar je locatie.')},()=>status('Locatie niet beschikbaar. Geef toestemming of verplaats de kaart handmatig.'),{enableHighAccuracy:true,timeout:10000})};
+function fullGeometry(){
+ const all=[];segments.forEach(seg=>{const reps=seg.type==='loop'?seg.laps:1;for(let n=0;n<reps;n++){const geom=seg.geometry;if(all.length&&geom.length&&Math.abs(all[all.length-1][0]-geom[0][0])<0.00001&&Math.abs(all[all.length-1][1]-geom[0][1])<0.00001)all.push(...geom.slice(1));else all.push(...geom)}});
+ if(routeCoords.length){if(all.length&&Math.abs(all[all.length-1][0]-routeCoords[0][0])<0.00001&&Math.abs(all[all.length-1][1]-routeCoords[0][1])<0.00001)all.push(...routeCoords.slice(1));else all.push(...routeCoords)}
+ return all;
+}
+function fullTrackPoints(){
+ const all=[];
+ const append=(geom,ele)=>{geom.forEach((p,i)=>{const point={lat:p[0],lng:p[1],ele:Number.isFinite(ele?.[i])?ele[i]:null};if(all.length&&Math.abs(all[all.length-1].lat-point.lat)<0.00001&&Math.abs(all[all.length-1].lng-point.lng)<0.00001){if(point.ele!==null)all[all.length-1].ele=point.ele;}else all.push(point);});};
+ segments.forEach(seg=>{const reps=seg.type==='loop'?seg.laps:1;for(let n=0;n<reps;n++)append(seg.geometry,seg.elevations)});
+ if(routeCoords.length)append(routeCoords,routeElevations);
+ return all;
+}
+function routeObject(){const geometry=fullGeometry();return {format:'gtb-route',version:2,name:$('routeName').value.trim()||'Mijn GTB-route',description:$('routeDesc').value.trim(),createdAt:new Date().toISOString(),distanceMeters:Math.round(segments.reduce((a,s)=>a+s.distance*s.laps,0)+routeDistance),segments:segments.map(s=>({type:s.type,laps:s.laps,distanceMeters:Math.round(s.distance),durationSeconds:Math.round(s.duration),points:s.points.map(p=>({lat:+p.lat.toFixed(7),lng:+p.lng.toFixed(7)})),geometry:s.geometry.map((p,i)=>({lat:p[0],lng:p[1],...(Number.isFinite(s.elevations?.[i])?{ele:s.elevations[i]}:{})}))})),points:geometry.map(p=>({lat:p[0],lng:p[1]})),geometry:geometry.map(p=>({lat:p[0],lng:p[1]}))};}
+function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+function safeName(){return ($('routeName').value.trim()||'gtb-route').toLowerCase().replace(/[^a-z0-9-_]+/gi,'-').replace(/^-|-$/g,'')}
+$('jsonBtn').onclick=()=>{if(!segments.length&&points.length<2){status('Voeg minimaal twee punten toe of sla een onderdeel op.');return}try{download(safeName()+'.json',JSON.stringify(studioTrack(fullTrackPoints(),$('routeName').value),null,2),'application/json');status('JSON-route geëxporteerd.')}catch(e){status(e.message)}};
+$('gpxBtn').onclick=()=>{
+ if(!segments.length&&points.length<2){status('Voeg minimaal twee punten toe of sla een onderdeel op.');return}
+ const track=fullTrackPoints().length?fullTrackPoints():(routeCoords.length?routeCoords.map((p,i)=>({lat:p[0],lng:p[1],ele:routeElevations[i]})):points.map(p=>({lat:p.lat,lng:p.lng,ele:null})));
+ const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+ const trk=track.map(p=>`<trkpt lat="${p.lat}" lon="${p.lng}">${Number.isFinite(p.ele)?`<ele>${p.ele.toFixed(1)}</ele>`:''}</trkpt>`).join('');
+ const missing=track.filter(p=>!Number.isFinite(p.ele)).length;
+ if(missing)status('Let op: '+missing+' routepunten hebben geen hoogtegegevens; die punten worden zonder <ele> geëxporteerd.');
+ const gpx=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="GTB VI Route Editor" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>${esc($('routeName').value)}</name><desc>${esc($('routeDesc').value)}</desc></metadata><trk><name>${esc($('routeName').value)}</name><trkseg>${trk}</trkseg></trk></gpx>`;
+ download(safeName()+'.gpx',gpx,'application/gpx+xml');status('GPX-bestand geëxporteerd.');
+};
+$('draftExport').onclick=()=>download(safeName()+'-kaart.json',JSON.stringify(routeObject(),null,2),'application/json');
+$('saveBtn').onclick=()=>{if(!segments.length&&points.length<2){status('Voeg minimaal twee punten toe of sla een onderdeel op.');return}localStorage.setItem('gtb-route-editor-draft',JSON.stringify(routeObject()));status('Route lokaal in deze browser opgeslagen.')};
+function importJSON(obj){
+ if(obj.format==='gtbvi-route'&&obj.route?.geo){const r=obj.route;obj={name:r.name,points:r.geo.map(p=>({lat:p[0],lng:p[1]}))};}
+
+ segments=[];segmentLayers.forEach(l=>map.removeLayer(l));segmentLayers=[];points=[];routeCoords=[];routeDistance=0;updateSegmentList();
+ $('routeName').value=obj.name||'Geïmporteerde route';$('routeDesc').value=obj.description||'';
+ if(Array.isArray(obj.segments)&&obj.segments.length){
+  obj.segments.forEach((raw,i)=>{const ps=(raw.points||[]).map(p=>({lat:Number(p.lat),lng:Number(p.lng)}));const geom=(raw.geometry||[]).map(p=>[Number(p.lat),Number(p.lng)]);if(ps.length<2||geom.length<2||ps.some(p=>!Number.isFinite(p.lat)||!Number.isFinite(p.lng)))throw new Error('Ongeldig routeonderdeel in JSON.');const seg={type:raw.type==='loop'?'loop':'ride',laps:raw.type==='loop'?Math.max(1,Number(raw.laps)||1):1,points:ps,geometry:geom,elevations:geom.map((_,j)=>raw.geometry?.[j]?.ele!=null&&Number.isFinite(Number(raw.geometry[j].ele))?Number(raw.geometry[j].ele):null),distance:Number(raw.distanceMeters)||0,duration:Number(raw.durationSeconds)||0};segments.push(seg);const color=['#32d583','#60a5fa','#f59e0b','#c084fc','#fb7185'][i%5];segmentLayers.push(L.polyline(seg.geometry,{color,weight:6,opacity:.95,lineJoin:'round'}).addTo(map));});
+  const last=segments[segments.length-1].points.at(-1);points=[{...last}];refreshMarkers();updateSegmentList();updateTotals();const all=L.featureGroup(segmentLayers);map.fitBounds(all.getBounds(),{padding:[35,35]});status('Route met '+segments.length+' onderdelen geïmporteerd.');return;
+ }
+ const arr=obj.points||obj.waypoints;if(!Array.isArray(arr)||arr.length<2)throw new Error('Dit JSON-bestand bevat niet minimaal twee routepunten.');
+ points=arr.map(p=>({lat:Number(p.lat),lng:Number(p.lng)}));if(points.some(p=>!Number.isFinite(p.lat)||!Number.isFinite(p.lng)))throw new Error('Ongeldige coördinaten in JSON.');
+ refreshMarkers();map.fitBounds(L.featureGroup(markers).getBounds(),{padding:[35,35]});calculateRoute();
+}
+function importGPX(xml){
+ const doc=new DOMParser().parseFromString(xml,'application/xml');if(doc.querySelector('parsererror'))throw new Error('Ongeldig GPX-bestand.');
+ let els=[...doc.getElementsByTagNameNS('*','trkpt')];if(!els.length)els=[...doc.getElementsByTagNameNS('*','rtept')];if(!els.length)els=[...doc.getElementsByTagNameNS('*','wpt')];
+ if(els.length<2)throw new Error('Geen route met minimaal twee punten gevonden.');
+ segments=[];segmentLayers.forEach(l=>map.removeLayer(l));segmentLayers=[];updateSegmentList();points=els.map(el=>({lat:Number(el.getAttribute('lat')),lng:Number(el.getAttribute('lon'))}));
+ const name=doc.getElementsByTagNameNS('*','name')[0]?.textContent;$('routeName').value=name||'Geïmporteerde GPX-route';refreshMarkers();map.fitBounds(L.featureGroup(markers).getBounds(),{padding:[35,35]});calculateRoute();
+}
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const txt=await f.text();if(f.name.toLowerCase().endsWith('.gpx'))importGPX(txt);else importJSON(JSON.parse(txt));status('Route geïmporteerd.');}catch(err){alert('Importeren mislukt: '+err.message)}e.target.value=''};
+let draft;try{draft=localStorage.getItem('gtb-route-editor-draft')}catch(e){}if(draft){try{const obj=JSON.parse(draft);if(confirm('Er staat een eerder lokaal opgeslagen route klaar. Wil je die openen?'))importJSON(obj)}catch(e){}}
+})();
+</script>
+<script>
+function studioTrack(points,name){if(points.length<2||points.length>30000)throw Error('Ongeldig aantal routepunten');const d=[0],e=[];let up=0,down=0,max=-Infinity;const rad=Math.PI/180;for(let i=0;i<points.length;i++){const p=points[i];e.push(p.ele);if(i){const a=points[i-1],v=Math.sin((p.lat-a.lat)*rad/2)**2+Math.cos(a.lat*rad)*Math.cos(p.lat*rad)*Math.sin((p.lng-a.lng)*rad/2)**2;const len=12742000*Math.asin(Math.sqrt(Math.min(1,v)));if(!(len>0))throw Error('Dubbele routepunten');d.push(d.at(-1)+len);const h=p.ele-a.ele;up+=Math.max(0,h);down+=Math.max(0,-h);max=Math.max(max,h/len*100);}}if(d.at(-1)>500000)throw Error('Maximaal 500 km');const has=e.every(Number.isFinite);return {format:'gtbvi-route',version:1,route:{id:'studio-'+Date.now(),name:name.trim()||'Mijn route',bron:'gpx',fileName:null,distanceM:d.at(-1),ascentM:has?Math.round(up):null,descentM:has?Math.round(down):null,maxGradePct:has?max:null,ascentBron:has?'routeprofiel':null,profile:has?{d,e}:null,geo:points.map(p=>[p.lat,p.lng]),hoogteNotitie:'Indicatieve kaartgegevens'}}}
+(()=>{const panel=document.getElementById('manual'),map=document.getElementById('mapPanel');let tab='route';const states={route:{name:'Mijn route',segments:[{name:'Segment 1',length:500,grade:3}]},training:{name:'Mijn training',segments:[{mode:'erg',seconds:300,target:60}]}};const node=(tag,txt,parent)=>{const e=document.createElement(tag);e.textContent=txt;parent.append(e);return e};function button(parent,txt,fn,primary=false){const b=node('button',txt,parent);if(primary)b.className='primary';b.onclick=fn;return b}function field(parent,label,value,fn,type='number'){const l=node('label',label,parent),i=node('input','',l);i.type=type;i.value=value;i.oninput=()=>{fn(type==='number'?i.valueAsNumber:i.value);preview()};return i}let canvas,stats,err;function preview(){if(!canvas)return;const a=states[tab].segments,g=canvas.getContext('2d'),w=canvas.width,h=canvas.height;g.clearRect(0,0,w,h);const route=tab==='route',length=a.reduce((n,s)=>n+(route?s.length:s.seconds),0);if(!Number.isFinite(length)||length<=0)return;let x=0,y=0;const heights=[0];if(route)a.forEach(s=>heights.push(heights.at(-1)+s.length*s.grade/100));const lo=Math.min(...heights),hi=Math.max(...heights);a.forEach((s,i)=>{const dx=(route?s.length:s.seconds)/length*w;g.fillStyle=route?(s.grade>5?'#b47742':'#34856e'):s.mode==='sim'?'#8754ba':s.target>100?'#db527e':'#287c91';if(route){const Y=v=>h-8-(v-lo)/(hi-lo||1)*(h-16);g.beginPath();g.moveTo(x,h);g.lineTo(x,Y(heights[i]));g.lineTo(x+dx,Y(heights[i+1]));g.lineTo(x+dx,h);g.fill();g.strokeStyle='#eee';g.beginPath();g.moveTo(x,Y(heights[i]));g.lineTo(x+dx,Y(heights[i+1]));g.stroke()}else{const bar=s.mode==='sim'?h*.5:h*Math.max(0,Math.min(150,s.target))/150;g.fillRect(x,h-bar,Math.max(0,dx-2),bar)}x+=dx});stats.textContent=route?`${(length/1000).toFixed(2)} km · ${a.length} segmenten`:`${Math.floor(length/60)} min ${length%60} s · ${a.length} segmenten`}
+function output(){const {name,segments:a}=states[tab];if(!name.trim()||!a.length)throw Error('Naam en segmenten verplicht');if(tab==='training'){if(name.length>100||a.length>100||a.some(s=>!Number.isInteger(s.seconds)||s.seconds<10||s.seconds>3600||!Number.isFinite(s.target)||(s.mode==='erg'?(s.target<20||s.target>150):s.mode!=='sim'||s.target< -10||s.target>15))||a.reduce((n,s)=>n+s.seconds,0)>14400)throw Error('10–3600 s per segment; ERG 20–150%, SIM −10 tot 15%, maximaal 4 uur');return {name,segments:a}}const d=[0],e=[0];let up=0,down=0;if(a.length>1000)throw Error('Maximaal 1000 segmenten');for(const s of a){if(!Number.isFinite(s.length)||s.length<10||!Number.isFinite(s.grade)||Math.abs(s.grade)>20)throw Error('Minimaal 10 m; helling −20 tot 20%');const l=Math.round(s.length),v=l*s.grade/100;d.push(d.at(-1)+l);e.push(e.at(-1)+v);up+=Math.max(0,v);down+=Math.max(0,-v)}if(d.at(-1)>500000)throw Error('Maximaal 500 km');return {format:'gtbvi-route',version:1,route:{id:'studio-'+Date.now(),name,bron:'gpx',fileName:null,distanceM:d.at(-1),ascentM:Math.round(up),descentM:Math.round(down),ascentBron:'routeprofiel',maxGradePct:Math.max(...a.map(s=>s.grade)),profile:{d,e},geo:null,hoogteNotitie:'Zelf samengesteld hoogteprofiel.',segmentNames:a.map(s=>s.name)}}}
+function draw(){panel.replaceChildren();const st=states[tab];node('h1',tab==='route'?'EIGEN ROUTE':'TRAINING',panel);field(panel,'Naam',st.name,v=>st.name=v,'text');canvas=node('canvas','',panel);canvas.width=800;canvas.height=160;stats=node('p','',panel);st.segments.forEach((s,i)=>{const card=node('div','',panel);card.className='segment';node('strong','SEGMENT '+(i+1),card);const fields=node('div','',card);fields.className='fields';if(tab==='route'){field(fields,'Naam',s.name,v=>s.name=v,'text');field(fields,'Lengte (m)',s.length,v=>s.length=v);field(fields,'Helling (%)',s.grade,v=>s.grade=v)}else{const l=node('label','Modus',fields),sel=node('select','',l);for(const m of ['erg','sim'])sel.add(new Option(m.toUpperCase(),m));sel.value=s.mode;sel.onchange=()=>{s.mode=sel.value;s.target=s.mode==='erg'?60:0;draw()};field(fields,'Duur (s)',s.seconds,v=>s.seconds=v);field(fields,s.mode==='erg'?'Doel (% FTP)':'Helling (%)',s.target,v=>s.target=v)}const tools=node('div','',card);tools.className='tools';button(tools,'↑',()=>{if(i){[st.segments[i-1],st.segments[i]]=[s,st.segments[i-1]];draw()}});button(tools,'↓',()=>{if(i<st.segments.length-1){[st.segments[i+1],st.segments[i]]=[s,st.segments[i+1]];draw()}});button(tools,'Verwijderen',()=>{st.segments.splice(i,1);draw()})});const tools=node('div','',panel);tools.className='tools';button(tools,'+ Segment',()=>{st.segments.push(tab==='route'?{name:'Segment '+(st.segments.length+1),length:500,grade:0}:{mode:'erg',seconds:60,target:80});draw()});if(tab==='route')button(tools,'Omkeren',()=>{st.segments.reverse().forEach(s=>s.grade=-s.grade);draw()});const file=node('input','',panel);file.type='file';file.accept='.json';file.onchange=async()=>{try{const o=JSON.parse(await file.files[0].text());if(tab==='training'){if(!Array.isArray(o.segments))throw Error('Geen training');states.training=o}else{const r=o.route;if(o.format!=='gtbvi-route'||!r?.profile||r.geo)throw Error('Geen handmatig routeprofiel');states.route={name:r.name,segments:r.profile.d.slice(1).map((d,i)=>({name:r.segmentNames?.[i]||'Segment '+(i+1),length:d-r.profile.d[i],grade:100*(r.profile.e[i+1]-r.profile.e[i])/(d-r.profile.d[i])}))}}draw()}catch(e){err.textContent=e.message}};button(tools,'Export JSON',()=>{try{const o=output(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:'application/json'}));a.download=(st.name||tab)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}catch(e){err.textContent=e.message}},true);err=node('p','',panel);err.setAttribute('role','alert');preview()}
+function select(t){tab=t;map.hidden=t!=='map';panel.hidden=t==='map';document.querySelectorAll('#studioTabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));if(t!=='map')draw();else setTimeout(()=>window.dispatchEvent(new Event('resize')),50)}document.querySelectorAll('#studioTabs button').forEach(b=>b.onclick=()=>select(b.dataset.tab));select(['route','training'].includes(location.hash.slice(1))?location.hash.slice(1):'map');})();
+</script></body>
+</html>

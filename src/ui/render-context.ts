@@ -27,7 +27,7 @@ export function createRenderContext(ctx: CanvasRenderingContext2D | null, game =
       scenery: (w,h,top,bottom,offset,crowd) => {
         if (!ctx) return false;
         const chase = game === 'achtervolging' || game === 'speed';
-        if (drawScenery(ctx,w,h,top,bottom,offset,crowd,chase ? sceneryPreference(game) : game === 'training-creator' ? sceneryPreference('training') : crowd ? 'vice-city' : sceneryPreference('vluchten'))) return true;
+        if (drawScenery(ctx,w,h,top,bottom,game === 'vluchten' ? -offset : offset,crowd,chase ? sceneryPreference(game) : game === 'training-creator' ? sceneryPreference('training') : crowd ? 'vice-city' : sceneryPreference('vluchten'))) return true;
         if (!chase) return false;
         // Temporary moving fallback while scenery images load; same positive-distance convention.
         const d = Number.isFinite(offset) ? offset : 0;

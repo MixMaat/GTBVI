@@ -10,7 +10,7 @@ import { bewaarRoute, alleEigenRoutes, verwijderRoute } from '../services/routes
 import { listRides, type RideRecord } from '../services/storage/rides';
 import { Repo } from '../services/storage/db';
 import './routes.css';
-import { creatorScreen } from './route-creator';
+import { studioLinks } from './studio-links';
 import { importRoute, exportRoute, downloadRoute, trackGpx } from '../services/routes/creator';
 import { tekenRouteKaart } from './route-kaart';
 import type { RouteDef } from '../services/routes/types';
@@ -205,7 +205,7 @@ export function createRouteScreens(o: RouteScreensOpts) {
         render();
       });
       s.append(importeer, invoer);
-      for (const [mode,label] of [['profile','PROFIEL MAKEN']] as const) { const b=el('button','route-import',label); b.disabled=!o.db; b.onclick=()=>o.router.push(creatorScreen(o,mode,r=>o.router.replace(detail(r),undefined)),undefined); s.append(b); }
+      studioLinks(s,'route');
 
       const lijst = el('div', 'route-lijst');
       s.append(lijst);
@@ -276,7 +276,7 @@ export function createRouteScreens(o: RouteScreensOpts) {
         }
         s.append(tabel);
         if(r.description) s.append(el('p','notitie',r.description));
-        if(o.db && r.bron==='gpx' && !r.fileName && !r.geo && r.profile && r.ascentBron==='routeprofiel' && r.profile.d.length<=61){const edit=el('button',undefined,'ROUTE BEWERKEN');edit.onclick=()=>o.router.push(creatorScreen(o,'profile',updated=>o.router.replace(detail(updated),undefined),r),undefined);s.append(edit); }
+
         if(r.segmentNames?.length && r.profile && r.segmentNames.length===r.profile.d.length-1){const list=el('ol');r.segmentNames.forEach((name,i)=>{const length=r.profile!.d[i+1]!-r.profile!.d[i]!;const grade=(r.profile!.e[i+1]!-r.profile!.e[i]!)/length*100;list.append(el('li',undefined,`${name} · ${length} m · ${grade.toFixed(1)}%`));});s.append(list);}
         if (r.hoogteNotitie) s.append(el('p', 'notitie', r.hoogteNotitie));
 

@@ -7,6 +7,6 @@ export function zone(diff:Difficulty,elapsed:number,survival:boolean){const l=le
 export function advance(s:ChaseState,dt:number,follower:number,target:number,diff:Difficulty,duration:number):ChaseState {
  if(s.outcome!=='running')return s;
  const step=Math.max(0,Math.min(dt,duration-s.elapsed));const elapsed=s.elapsed+step;const gap=s.gap+(target-follower)/3.6*step;const z=zone(diff,elapsed,!Number.isFinite(duration));const inside=gap>=z.min&&gap<=z.max;const warning=inside?0:s.warning+step;
- return {elapsed,gap,warning,score:s.score+(inside?step*levels[diff].reward:0),outcome:warning>=levels[diff].warning?'lost':elapsed>=duration?'won':'running'};
+ return {elapsed,gap,warning,score:s.score,outcome:warning>=levels[diff].warning?'lost':elapsed>=duration?'won':'running'};
 }
 export function targetSpeed(ftp:number,diff:Difficulty,elapsed:number,survival:boolean){const l=levels[diff];const base=25*Math.cbrt(Math.max(50,ftp)/200)*(diff==='Easy'?.9:diff==='Hard'?1.08:1);return base+Math.sin(elapsed*2*Math.PI/Math.max(6,l.period-(survival?elapsed/90:0)))*(diff==='Easy'?2:diff==='Hard'?5:3)+(survival?Math.min(8,elapsed/120):0);}

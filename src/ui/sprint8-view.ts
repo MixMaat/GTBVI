@@ -207,7 +207,7 @@ export function createSprint8View(opts: {
     const fs = Math.max(54, Math.min(w / 13, 70 * s));
     const bounce = fase === 'sprint' ? fs * 0.25 : fs * 0.05;
     g.clearRect(0, 0, w, h);
-    if (!drawScenery(g,w,h,ty,ty+th,D,true)) {
+    if (!drawScenery(g,w,h,ty,ty+th,-D,true)) {
     const bg = g.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0, '#0a0016'); bg.addColorStop(0.5, '#2a0a3a'); bg.addColorStop(1, '#120020');
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
