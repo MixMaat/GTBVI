@@ -18,8 +18,24 @@ describe('hosting – GitHub Pages /GTBVI/', () => {
     const m = JSON.parse(read('public/manifest.webmanifest'));
     expect(m.start_url).toBe('./');
     expect(m.scope).toBe('./');
-   expect(m.display).toBe('fullscreen');
+    expect(m.display).toBe('fullscreen');
     for (const icon of m.icons) expect(icon.src.startsWith('./') || !icon.src.startsWith('/')).toBe(true);
+  });
+
+  it('Studio start geinstalleerd in fullscreen en behoudt relatieve scope', () => {
+    const m = JSON.parse(read('public/studio/manifest.webmanifest'));
+    expect(m.display).toBe('fullscreen');
+    expect(m.display_override).toEqual(['fullscreen', 'standalone']);
+    expect(m.scope).toBe('./');
+    expect(m.start_url).toBe('./#route');
+  });
+
+  it('de browser vraagt eerst om fullscreen in game en Studio', () => {
+    for (const f of ['index.html', 'public/studio/index.html', 'public/studio.html']) {
+      expect(read(f)).toContain('Wil je overschakelen naar volledig scherm?');
+      expect(read(f)).toContain('gtb-fullscreen-no');
+    }
+    expect(read('src/app.ts')).not.toContain('autoFullscreenAttempted');
   });
 
   it('de iconen die het manifest noemt bestaan', () => {

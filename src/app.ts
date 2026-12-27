@@ -199,7 +199,6 @@ export function createApp(opts: AppOptions): App {
   let lastWakeTryT = -Infinity;
   let simLastEmit = -Infinity;
   const simState = { power: 200, cadence: 100, ftp: 200 };
-  let autoFullscreenAttempted = false;
   const currentFtp = () => opts.adapter.kind === 'simulator' ? simState.ftp : activeProfile?.ftp ?? 200;
 
   function makeSession(): GameSession {
@@ -281,9 +280,8 @@ export function createApp(opts: AppOptions): App {
       page.append(top);
       const full = el('button','gtb-mode-button gtb-home-fullscreen','⛶ VOLLEDIG SCHERM');
       full.hidden = !document.documentElement.requestFullscreen;
-      full.onclick = () => { autoFullscreenAttempted = true; void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(()=>overlays.toast('Volledig scherm niet beschikbaar.')); };
+      full.onclick = () => { void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(()=>overlays.toast('Volledig scherm niet beschikbaar.')); };
       page.append(full);
-      page.addEventListener('click', e => { if (autoFullscreenAttempted || e.target === full || full.contains(e.target as Node)) return; autoFullscreenAttempted = true; if (!document.fullscreenElement && document.documentElement.requestFullscreen) void document.documentElement.requestFullscreen().catch(()=>{}); }, {capture:true});
 
       const profileBar = el('div', 'gtb-profilebar profile');
       const profileText = activeProfile

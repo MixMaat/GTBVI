@@ -4,7 +4,7 @@
   "id": "./",
   "start_url": "./#route",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#100719",
   "theme_color": "#ff329b",
   "icons": [
@@ -18,5 +18,10 @@
       "sizes": "512x512",
       "type": "image/png"
     }
-  ]
+  ],
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any"
 }

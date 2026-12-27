@@ -1,0 +1,3 @@
+# A4.1 Fullscreen
+Uitpakken over A4. Game en Studio vragen in de browser direct om toestemming; keuze per tabblad (sessionStorage). Geen automatische fullscreen bij menu-klik meer. Geinstalleerde apps gebruiken fullscreen manifest, met standalone fallback. Handmatige knoppen blijven. De losse offline Studio is eveneens aangepast. Studio cacheversie verhoogd. Een bestaande PWA-installatie kan pas na manifestupdate of herinstallatie het nieuwe display-mode gebruiken. Browser/OS kan fullscreen bij rotatie of appwissel beeindigen; geen gedwongen heractivering.
+Validatie: inline scripts syntax, 15 gesimuleerde scenario's; Vitest ontbreekt lokaal. Android en echte PWA-installatie niet getest.

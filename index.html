@@ -12,6 +12,29 @@
     <meta name="theme-color" content="#ff2e97" />
   </head>
   <body>
+<style>
+#gtb-fullscreen-choice{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#090412e8;padding:16px;box-sizing:border-box;font:16px/1.5 system-ui,sans-serif;color:#f4eaff}
+#gtb-fullscreen-choice[hidden]{display:none}#gtb-fullscreen-choice section{width:min(100%,440px);box-sizing:border-box;background:#190d29;border:1px solid #35e5f4;border-radius:12px;padding:24px;text-align:center;box-shadow:0 0 24px #35e5f433}#gtb-fullscreen-choice h2{color:#35e5f4;margin:0 0 12px;font-size:22px}#gtb-fullscreen-choice button,#studioFullscreen{font:700 15px system-ui,sans-serif;padding:12px 16px;border:1px solid #35e5f4;background:#190d29;color:#35e5f4;border-radius:6px;cursor:pointer}#gtb-fullscreen-choice button:last-of-type{border-color:#ff329b;color:#ff78bf}#gtb-fullscreen-choice .choices{display:flex;justify-content:center;flex-wrap:wrap;gap:12px}#gtb-fullscreen-choice button:focus-visible{outline:2px solid white;outline-offset:3px}
+</style>
+<div id="gtb-fullscreen-choice" hidden role="dialog" aria-modal="true" aria-labelledby="gtb-fullscreen-title"><section><h2 id="gtb-fullscreen-title">VOLLEDIG SCHERM</h2><p>Wil je overschakelen naar volledig scherm?</p><div class="choices"><button type="button" id="gtb-fullscreen-yes">Ja, fullscreen</button><button type="button" id="gtb-fullscreen-no">Nee, doorgaan</button></div></section></div>
+<script>
+(function(){
+ const d=document, root=d.documentElement, dialog=d.getElementById('gtb-fullscreen-choice');
+ const yes=d.getElementById('gtb-fullscreen-yes'), no=d.getElementById('gtb-fullscreen-no');
+ const installed=!!(navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: fullscreen), (display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)').matches));
+ const supported=typeof root.requestFullscreen==='function' && d.fullscreenEnabled!==false;
+ const key='gtb-fullscreen-choice-v1';
+ let decided=false; try{decided=sessionStorage.getItem(key)==='done'}catch(e){}
+ function remember(){try{sessionStorage.setItem(key,'done')}catch(e){}}
+ function close(){dialog.hidden=true;remember();}
+ function toggle(){try{return Promise.resolve(d.fullscreenElement?d.exitFullscreen():root.requestFullscreen()).catch(function(){window.alert('Volledig scherm is niet beschikbaar.');});}catch(e){window.alert('Volledig scherm is niet beschikbaar.');return Promise.resolve();}}
+ yes.addEventListener('click',function(){toggle();close();}); no.addEventListener('click',close);
+ dialog.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();close();}if(e.key==='Tab'){e.preventDefault();(d.activeElement===yes?no:yes).focus();}});
+ if(!installed && !decided && supported && !d.fullscreenElement){dialog.hidden=false;no.focus();}
+ function bindStudio(){const b=d.getElementById('studioFullscreen');if(!b)return;b.hidden=!supported;b.addEventListener('click',function(){remember();toggle();});}
+ if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',bindStudio,{once:true});else bindStudio();
+})();
+</script>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
