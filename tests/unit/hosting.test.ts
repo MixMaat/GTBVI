@@ -18,7 +18,7 @@ describe('hosting – GitHub Pages /GTBVI/', () => {
     const m = JSON.parse(read('public/manifest.webmanifest'));
     expect(m.start_url).toBe('./');
     expect(m.scope).toBe('./');
-    expect(m.display).toBe('fullscreen');
+   expect(m.display).toBe('fullscreen');
     for (const icon of m.icons) expect(icon.src.startsWith('./') || !icon.src.startsWith('/')).toBe(true);
   });
 
