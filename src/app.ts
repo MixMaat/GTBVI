@@ -198,7 +198,9 @@ export function createApp(opts: AppOptions): App {
   let lastDraftT = -Infinity;
   let lastWakeTryT = -Infinity;
   let simLastEmit = -Infinity;
-  const simState = { power: 0, cadence: 0 };
+  const simState = { power: 200, cadence: 100, ftp: 200 };
+  let autoFullscreenAttempted = false;
+  const currentFtp = () => opts.adapter.kind === 'simulator' ? simState.ftp : activeProfile?.ftp ?? 200;
 
   function makeSession(): GameSession {
     sessionCounter += 1;
@@ -237,9 +239,9 @@ export function createApp(opts: AppOptions): App {
 
 
 
-  const vaultPower = vaultPreviewScreen(() => void router.pop(), {audio,rider:()=>activeProfile?.rider,ftp:()=>activeProfile?.ftp??200,sample:()=>device.snapshot(),lease:()=>device.requestControl('vault-power','sim')});
-  const vaultCadence = vaultPreviewScreen(() => void router.pop(), {audio,mode:'cadence',rider:()=>activeProfile?.rider,ftp:()=>activeProfile?.ftp??200,sample:()=>device.snapshot(),lease:()=>device.requestControl('vault-cadence','erg')});
-  const vaultCombination = vaultPreviewScreen(() => void router.pop(), {audio,mode:'combination',rider:()=>activeProfile?.rider,ftp:()=>activeProfile?.ftp??200,sample:()=>device.snapshot(),lease:()=>device.requestControl('vault-combination','sim')});
+  const vaultPower = vaultPreviewScreen(() => void router.pop(), {audio,rider:()=>activeProfile?.rider,ftp:()=>currentFtp(),sample:()=>device.snapshot(),lease:()=>device.requestControl('vault-power','sim')});
+  const vaultCadence = vaultPreviewScreen(() => void router.pop(), {audio,mode:'cadence',rider:()=>activeProfile?.rider,ftp:()=>currentFtp(),sample:()=>device.snapshot(),lease:()=>device.requestControl('vault-cadence','erg')});
+  const vaultCombination = vaultPreviewScreen(() => void router.pop(), {audio,mode:'combination',rider:()=>activeProfile?.rider,ftp:()=>currentFtp(),sample:()=>device.snapshot(),lease:()=>device.requestControl('vault-combination','sim')});
   const vaultChoice: Screen<void> = { id:'vault-choice', mount(){
     const page=el('section','screen game-choice'); page.append(el('h2','gtb-choice-title','OPEN DE KLUIS · COMBINATIE'));
     for(const [label,detail,action] of [
@@ -277,6 +279,11 @@ export function createApp(opts: AppOptions): App {
       top.append(brand);
       top.append(el('p', 'version gtb-version', `VERSIE ${__APP_VERSION__}`));
       page.append(top);
+      const full = el('button','gtb-mode-button gtb-home-fullscreen','⛶ VOLLEDIG SCHERM');
+      full.hidden = !document.documentElement.requestFullscreen;
+      full.onclick = () => { autoFullscreenAttempted = true; void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(()=>overlays.toast('Volledig scherm niet beschikbaar.')); };
+      page.append(full);
+      page.addEventListener('click', e => { if (autoFullscreenAttempted || e.target === full || full.contains(e.target as Node)) return; autoFullscreenAttempted = true; if (!document.fullscreenElement && document.documentElement.requestFullscreen) void document.documentElement.requestFullscreen().catch(()=>{}); }, {capture:true});
 
       const profileBar = el('div', 'gtb-profilebar profile');
       const profileText = activeProfile
@@ -350,14 +357,6 @@ export function createApp(opts: AppOptions): App {
       const studioArt = el('img', 'gtb-game-artwork'); studioArt.src = `${import.meta.env.BASE_URL}studio/icon-512.png`; studioArt.alt = '';
       studioIcon.append(studioArt); const studioCopy = el('span', 'gtb-game-copy'); studioCopy.append(el('strong', undefined, 'GTBVI STUDIO')); studioTile.append(studioIcon, studioCopy);
       studioTile.onclick = () => router.push(studioScreen, undefined); studioGrid.append(studioTile); page.append(studioGrid);
-      // In simulator mode exposeerbare testbediening op het startscherm; bij een echte trainer verborgen.
-      if (opts.adapter.kind === 'simulator') {
-        const simDetails = el('details', 'gtb-simulator-tools');
-        simDetails.append(el('summary', undefined, 'SIMULATORBEDIENING'));
-        simDetails.append(simulatorPanel());
-        page.append(simDetails);
-      }
-
       page.append(el('h2', 'gtb-section-title', 'Instellingen'));
       const utility = el('nav', 'gtb-game-grid', undefined);
       const utilities: Array<{ id: string; label: string; action: () => void }> = [
@@ -380,13 +379,13 @@ export function createApp(opts: AppOptions): App {
       const modeButton = el('button', 'gtb-mode-button', opts.adapter.kind === 'simulator' ? 'SIMULATOR UIT · ECHTE TRAINER' : 'SIMULATOR AAN');
       modeButton.addEventListener('click', () => {
         const url = new URL(location.href);
-        if (opts.adapter.kind === 'simulator') url.searchParams.delete('adapter');
+        if (opts.adapter.kind === 'simulator') url.searchParams.set('adapter', 'ftms');
         else url.searchParams.set('adapter', 'simulator');
         location.assign(url.href);
       });
       page.append(modeButton);
       const install = el('button', 'gtb-mode-button', 'INSTALLEER GTB VI');
-      install.hidden = window.matchMedia?.('(display-mode: standalone)').matches ?? false;
+      install.hidden = window.matchMedia?.('(display-mode: standalone), (display-mode: fullscreen)').matches ?? false;
       install.addEventListener('click', () => {
         const prompt = installPrompt;
         if (!prompt) { overlays.toast('Open in Chrome/Edge: menu → App installeren. Op iOS: Safari → Deel → Zet op beginscherm.', 7000); return; }
@@ -395,6 +394,14 @@ export function createApp(opts: AppOptions): App {
       });
       page.append(install);
       page.append(el('p', 'gtb-footer', '© GRAND THEFT BIKE VI'));
+      // In simulator mode exposeerbare testbediening op het startscherm; bij een echte trainer verborgen.
+      if (opts.adapter.kind === 'simulator') {
+        const simDetails = el('details', 'gtb-simulator-tools');
+        simDetails.append(el('summary', undefined, 'Simulator bedienen'));
+        simDetails.append(simulatorPanel());
+        page.append(simDetails);
+      }
+
       return page;
     },
   };
@@ -404,7 +411,7 @@ export function createApp(opts: AppOptions): App {
 
   function openLobby(game: string, invite?: string): void {
     if (game !== 'sprint8' && game !== 'vluchten' && game !== 'vault-coop' && game !== 'vault-versus') return;
-    router.push(lobbyScreen({ audio, game, name: activeProfile?.name ?? 'Speler', ftp: activeProfile?.ftp ?? 200, rider: riderId(activeProfile?.rider),
+    router.push(lobbyScreen({ audio, game, name: activeProfile?.name ?? 'Speler', ftp: currentFtp(), rider: riderId(activeProfile?.rider),
       trainer: () => device.connection !== 'connected' ? 'none' : opts.adapter.kind === 'simulator' ? 'simulator' : 'real',
       lease: mode=>device.requestControl(game,mode), connect: () => device.connect(), sample: () => { const s = device.snapshot(); return s.power === null ? null : { power: s.power, cadence: s.cadence, speed: s.speed }; },
       ...(opts.adapter.kind === 'simulator' ? { simulator: simulatorPanel } : {}), back: () => void router.pop(), ...(invite ? { invite } : {}) }), undefined);
@@ -578,7 +585,8 @@ export function createApp(opts: AppOptions): App {
       lbl.textContent = `Simulator: vermogen ${pw.value} W · cadans ${cad.value} rpm`;
     };
     pw.addEventListener('input', push); cad.addEventListener('input', push);
-    box.append(lbl, el('label', undefined, 'Vermogen'), pw, el('label', undefined, 'Cadans'), cad);
+    const ftp = el('input'); ftp.type='number'; ftp.min='50'; ftp.max='600'; ftp.value=String(simState.ftp); ftp.addEventListener('change',()=>{simState.ftp=Math.max(50,Math.min(600,Number(ftp.value)||200));ftp.value=String(simState.ftp);});
+    box.append(lbl, el('label', undefined, 'FTP (W, volgende sessie)'), ftp, el('label', undefined, 'Vermogen'), pw, el('label', undefined, 'Cadans'), cad);
     return box;
   }
 
@@ -724,7 +732,7 @@ export function createApp(opts: AppOptions): App {
       const generic = ['speed','achtervolging','training-creator','free-ride'].includes(module.meta.id);
       gameCanvas.width = module.meta.id === 'vluchten' ? CHASE_VIEW.width : generic ? 1080 : 360;
       if (module.meta.id === 'training-creator') trainingScene = createTrainingScene(activeProfile?.rider);
-      gameCanvas.height = module.meta.id === 'vluchten' ? CHASE_VIEW.height : generic ? 720 : 240;
+      gameCanvas.height = module.meta.id === 'vluchten' ? CHASE_VIEW.height : module.meta.id === 'training-creator' ? 608 : generic ? 720 : 240;
       gameCanvas.setAttribute('aria-label', module.meta.id === 'vluchten' ? 'Animatie van de politieachtervolging' : 'Spelweergave');
       const controls = el('div', 'controls');
       for (const c of module.meta.controls ?? []) {
@@ -771,7 +779,7 @@ export function createApp(opts: AppOptions): App {
         activeGame = module;
         activeView = createSprint8View({
           rider: riderId(activeProfile?.rider),
-          ftp: activeProfile?.ftp ?? 200,
+          ftp: currentFtp(),
           onStart: (diff, mode, schaal, breedte) => {
           if (opts.adapter.kind === 'ftms' && device.connection !== 'connected') {
             overlays.toast('Geen fietstrainer verbonden. Verbind eerst je trainer en probeer opnieuw.', 5000);
@@ -829,6 +837,7 @@ export function createApp(opts: AppOptions): App {
         const communication = el('div','gtb-communication','');
         communication.setAttribute('aria-label','Spelcommunicatie');
         s.append(el('h2','gtb-game-title',module.meta.title), hudEl, gameCanvas, communication, controls, nav, pauseEl, radioEl);
+        if(module.meta.id==='training-creator'){ const profile=el('div','gtb-training-profile'); const segments=el('div','gtb-training-segments'); s.append(profile,segments); }
       }
       return s;
     },
@@ -1004,7 +1013,7 @@ export function createApp(opts: AppOptions): App {
       // Sprint 8: eerst het v1-startscherm (logo, moeilijkheid, modus, START); de sessie start pas bij START
       activeView = createSprint8View({
           rider: riderId(activeProfile?.rider),
-        ftp: activeProfile?.ftp ?? 200,
+        ftp: currentFtp(),
         onStart: (diff, mode, schaal, breedte) => {
           if (opts.adapter.kind === 'ftms' && device.connection !== 'connected') {
             overlays.toast('Geen fietstrainer verbonden. Verbind eerst je trainer en probeer opnieuw.', 5000);
@@ -1090,7 +1099,7 @@ export function createApp(opts: AppOptions): App {
     rideId = `ride-${rideStartedAt}`;
     pauseReason = null;
     sessieAfgebroken = false;
-    const params = { ...values, kg: activeProfile?.kg ?? 75, ftp: activeProfile?.ftp ?? 200 };
+    const params = { ...values, kg: activeProfile?.kg ?? 75, ftp: currentFtp() };
     session.open(module, params);
     // Het FTP-scherm is al open (Start-knop): dan niet opnieuw op de stapel zetten
     if (router.currentId !== `game:${module.meta.id}`) await router.push(gameScreen(module), undefined);
@@ -1338,9 +1347,9 @@ export function createApp(opts: AppOptions): App {
       renderFrame(ctx, context => {
         if (ctx && activeGame?.meta.id === 'training-creator' && trainingScene) {
           trainingScene(ctx, hudNumber('cadence'), moving, clock.now(), String(session.hud()?.fields.find(f=>f.key==='_coach')?.value ?? 'maya'), hudNumber('_coachCadence'));
-          session.render({...context, scenery: () => true, sprite: () => true});
+          // Training profile is drawn separately below the scene.
         } else session.render(context);
-      }, activeGame?.meta.id === 'vluchten' ? CHASE_VIEW : {width:360,height:240}, activeGame?.meta.id);
+      }, activeGame?.meta.id === 'vluchten' ? CHASE_VIEW : {width:360,height:activeGame?.meta.id === 'training-creator' ? 202.5 : 240}, activeGame?.meta.id);
     }
     // Scherm aanhouden tijdens een rit (fallback: zonder Wake Lock gaat de rit gewoon door)
     if (session.state === 'running' && !wake.held && clock.now() - lastWakeTryT >= 5000) {
@@ -1471,7 +1480,7 @@ export function createApp(opts: AppOptions): App {
     if (activeGame?.meta.id === 'ftp-test' && hud) {
       const pw = Number(hud.fields.find((f) => f.key === 'power')?.value ?? 0);
       const cad = Number(hud.fields.find((f) => f.key === 'cadence')?.value ?? 0);
-      return ftpMuziekIntensiteit(pw, cad, activeProfile?.ftp ?? 200);
+      return ftpMuziekIntensiteit(pw, cad, currentFtp());
     }
     // ROUTE RIJDEN: zelfde intensiteit als Klimmen/Eigen Route in v1 (op de gefilterde routehelling)
     if (activeView && activeGame?.meta.id === 'route-ride' && hud) {
@@ -1485,7 +1494,7 @@ export function createApp(opts: AppOptions): App {
     if (!hud || activeGame?.meta.id !== 'free-ride') return 0.3;
     const p = Number(hud.fields.find((f) => f.key === 'power')?.value ?? 0) || 0;
     const grade = parseFloat(String(hud.fields.find((f) => f.key === 'grade')?.value ?? '0')) || 0;
-    const ftp = activeProfile?.ftp ?? 200;
+    const ftp = currentFtp();
     return Math.min(1, 0.2 + 0.4 * Math.min(1, p / Math.max(100, ftp)) + 0.02 * Math.max(0, grade));
   }
 
@@ -1535,7 +1544,17 @@ export function createApp(opts: AppOptions): App {
     const fields = priority.length ? [...hud.fields].sort((a,b)=>rank(a.key)-rank(b.key)) : hud.fields;
     const communication = hudEl.closest('.screen')?.querySelector('.gtb-communication');
     if (communication) communication.textContent = String(fields.find(f => f.key === 'coach')?.value ?? '');
+    const profile = hudEl.closest('.screen')?.querySelector<HTMLElement>('.gtb-training-profile');
+    const segments = hudEl.closest('.screen')?.querySelector<HTMLElement>('.gtb-training-segments');
+    if(profile && segments){
+      const val=(key:string)=>fields.find(f=>f.key===key)?.value;
+      const raw=String(val('_profile')??'');
+      if(profile.dataset.source!==raw){profile.dataset.source=raw;profile.replaceChildren();const blocks=el('div','gtb-training-blocks');try{for(const seg of JSON.parse(raw) as {seconds:number;mode:string;target:number}[]){const b=el('div',seg.mode==='erg'?'erg':'sim');b.style.flexGrow=String(seg.seconds);b.style.height=`${seg.mode==='erg'?Math.max(4,seg.target/150*100):Math.max(4,(seg.target+10)/25*100)}%`;b.title=`${seg.mode.toUpperCase()} ${seg.target}% · ${seg.seconds}s`;blocks.append(b);}}catch{} profile.append(blocks,el('div','gtb-profile-marker'));}
+      const marker=profile.querySelector<HTMLElement>('.gtb-profile-marker');if(marker)marker.style.left=`${Math.max(0,Math.min(100,Number(val('_progress')??0)*100))}%`;
+      segments.replaceChildren();for(const [label,value] of [['NU',`${val('target')??'—'} · ${val('resterend')??0} s`],['STRAKS',String(val('hierna')??'—')],['DAARNA',String(val('daarna')??'—')]]){const card=el('div','rv-seg');card.append(el('span','rv-seg-lbl',label),el('b',undefined,value));segments.append(card);}
+    }
     for (const f of fields) {
+      if(profile && ['hierna','daarna'].includes(f.key)) continue;
       if (f.key === 'coach' && communication) continue;
       // Velden met een "_" zijn een intern kanaal: nooit zichtbaar
       if (activeGame?.meta.id === 'vluchten' && f.key === 'stars' && hud.fields.some(x => x.key === '_escaped' && x.value === 1)) continue;

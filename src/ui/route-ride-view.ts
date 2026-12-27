@@ -8,7 +8,7 @@ import { formatTijd, resttijdSec } from '../services/routes/eind';
 import type { RiderId } from './rider-choice';
 import { drawScenery } from './scenery';
 import { sceneryPreference } from './scenery-627';
-import { drawSprite, spriteLoop } from './sprites';
+import { drawSprite } from './sprites';
 import './routes.css';
 import './ritscherm.css';
 
@@ -102,7 +102,7 @@ export function createRouteRideView(route: RouteDef, rider?: RiderId): RouteRide
   const segKaarten = [0, 1, 2].map((i) => {
     const k = el('div', 'rv-seg');
     k.style.borderLeft = '5px solid #5dff7a';
-    const lbl = el('span', 'rv-seg-lbl', i === 0 ? 'NU' : 'STRAKS');
+    const lbl = el('span', 'rv-seg-lbl', ['NU','STRAKS','DAARNA'][i]!);
     const pct = el('div', 'rv-seg-pct', '—');
     const naam = el('div', 'rv-seg-naam', '');
     const extra = el('div', 'rv-seg-extra', '');
@@ -118,7 +118,7 @@ export function createRouteRideView(route: RouteDef, rider?: RiderId): RouteRide
   root.append(bericht, sub);
 
   // Rij 5: hoogteprofiel
-  const profC = el("canvas", "rv-profiel"); profC.width = 360; profC.height = 190;
+  const profC = el("canvas", "rv-profiel"); profC.width = 360; profC.height = 95;
   const profielWrap = el('div', 'rv-profile-wrap');
   if (route.profile) profielWrap.append(profC);
   else profielWrap.append(el('p', 'rv-geen', 'Geen hoogteprofiel: deze route heeft geen hoogtegegevens. De trainer rijdt vlak (0 %).'));
@@ -198,15 +198,7 @@ export function createRouteRideView(route: RouteDef, rider?: RiderId): RouteRide
     let eerste = true;
     for (let i = 0; i < pr.d.length; i++) { if (pr.d[i]! > xPos) break; if (eerste) g.moveTo(X(pr.d[i]!), Y(pr.e[i]!)); else g.lineTo(X(pr.d[i]!), Y(pr.e[i]!)); eerste = false; }
     g.stroke(); g.shadowBlur = 0;
-    // fietser: positie op het profiel, gedraaid naar de helling en gespiegeld
-    const hx = X(xPos), hy = Y(profHoogte(xPos));
-    const x2 = X(Math.min(tot, xPos + 30)), y2 = Y(profHoogte(Math.min(tot, xPos + 30)));
-    const ang = Math.atan2(y2 - hy, x2 - hx);
-    g.save(); g.translate(hx, hy - 6); g.rotate(ang);
-    if (!drawSprite(g, 'player', 0, 0, 26, false, 0, rider)) {
-      g.scale(-1, 1); g.font = '22px serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText('🚴', 0, 0);
-    }
-    g.restore();
+    g.strokeStyle='#fff'; g.lineWidth=2; g.beginPath(); g.moveTo(X(xPos),T); g.lineTo(X(xPos),B); g.stroke();
     g.font = '10px sans-serif'; g.fillStyle = '#ddd';
     g.textAlign = 'left'; g.fillText('0 km', L, B - 4);
     g.textAlign = 'right'; g.fillText(fmtKm(tot), W - R, B - 4);
@@ -308,7 +300,7 @@ export function createRouteRideView(route: RouteDef, rider?: RiderId): RouteRide
   zoomIn.addEventListener('click', () => { zoomDelta = Math.min(4, zoomDelta + 1); teken(); });
   zoomUit.addEventListener('click', () => { zoomDelta = Math.max(-4, zoomDelta - 1); teken(); });
 
-  let stopAnimation: (() => void) | undefined;
+
   return {
     el: root,
     plaatsKnoppen(knoppen, muziek) { knopRij.replaceChildren(...knoppen); if (muziek) muziekRij.replaceChildren(...muziek); },
@@ -326,8 +318,8 @@ export function createRouteRideView(route: RouteDef, rider?: RiderId): RouteRide
       helling = typeof g === 'string' ? parseFloat(g) : null;
       vulTekst(fields);
       teken();
-      stopAnimation ??= spriteLoop(tekenProfiel);
+
     },
-    dispose() { stopAnimation?.(); geldig = false; tegelCache.clear(); },
+    dispose() { geldig = false; tegelCache.clear(); },
   };
 }

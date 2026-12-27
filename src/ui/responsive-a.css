@@ -84,3 +84,108 @@
 .screen.game:has(.route-ride-view) .rv-navknoppen {position:sticky;bottom:0;background:#100a1d;z-index:2;}
 }
 @media (orientation:landscape) {.ftp-view .ftp-sub {grid-column:1/-1;grid-row:5;} }
+/* A2: explicit flow, no inherited absolute positioning or fixed-height tiles. */
+.screen.game .hud .tile,.screen.game .s8-tegel {height:auto!important;min-height:0;overflow:visible!important;align-self:stretch;}
+.screen.game .hud .tile b,.screen.game .s8-tegel b {line-height:1.2;overflow:visible;white-space:normal;}
+.screen.game .hud .tile .lbl {overflow-wrap:normal;word-break:normal;font-size:clamp(8px,2.4vmin,12px);}
+.screen.game .gtb-communication:empty {min-height:0;height:0;padding:0;border:0;}
+.screen.game:has(.route-ride-view) {display:flex;flex-flow:column nowrap;justify-content:flex-start;align-items:stretch;overflow:auto!important;}
+.screen.game:has(.route-ride-view) > .route-ride-view {display:flex;flex:0 0 auto;flex-direction:column;gap:5px;height:auto;overflow:visible;min-height:0;}
+.screen.game .route-ride-view > * {position:relative;inset:auto;order:0;flex:none;min-height:0;min-width:0;margin:0;}
+.screen.game .route-ride-view .rv-kaartrij {display:flex;flex-direction:row;align-items:center;}
+.screen.game .route-ride-view .rv-minimap {width:min(44vw,28dvh);flex:none;}
+.screen.game .route-ride-view .rv-scene {width:100%;height:auto;max-height:none;aspect-ratio:640/180;}
+.screen.game .route-ride-view .rv-profile-wrap .radio {position:static;transform:none;margin:auto;}
+.screen.game .route-ride-view .rv-profiel {height:clamp(48px,10dvh,85px);}
+.screen.game:has(.route-ride-view) .rv-navknoppen {position:static;flex:none;justify-content:center;}
+.screen.game:has(.route-ride-view) .rv-navknoppen button {flex:0 1 140px;min-height:32px;}
+.screen.game .route-ride-view .rv-muziek button {min-width:0;min-height:30px;padding:3px;transform:none;}
+.screen.game .route-ride-view .rv-msg {font-size:12px;}
+.screen.game .route-ride-view .rv-wanted {font-size:clamp(24px,6vmin,40px);}
+.screen.game .gtb-training-profile {position:relative;width:100%;height:70px;min-height:55px;border:1px solid #00e5ff;order:3;box-sizing:border-box;}
+.gtb-training-blocks {display:flex;align-items:flex-end;height:100%;gap:1px;overflow:hidden;}
+.gtb-training-blocks > div {flex-basis:0;min-width:0;background:#38a5bc;}
+.gtb-training-blocks > .sim {background:#a35ed5;}
+.gtb-profile-marker {position:absolute;top:0;bottom:0;width:2px;background:white;transform:translateX(-1px);}
+.gtb-training-segments {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:100%;order:3;font-size:11px;}
+.gtb-training-segments .rv-seg {border-left:3px solid #00e5ff;overflow-wrap:anywhere;}
+.screen.game.gtb-generic-game > canvas {margin:0;}
+.screen.game.gtb-generic-game > .gtb-game-nav {margin:0;}
+.screen.game.gtb-generic-game > .gtb-game-title {order:0;}
+.screen.game.gtb-generic-game .gtb-game-nav button,.screen.game .s8-radio button,.screen.game .s8-bed button {min-height:32px;padding:4px 7px;min-width:0;}
+.screen.game[data-spel="sprint8"]:has(.s8-race:not([hidden])) {overflow:auto!important;}
+.screen.game[data-spel="sprint8"] .sprint8-view:has(.s8-race:not([hidden])) {height:auto;min-height:0;flex:0 0 auto;width:100%;}
+.screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) {position:relative;inset:auto;height:auto;min-height:0;grid-template-rows:none;grid-auto-rows:auto;}
+.screen.game[data-spel="sprint8"] .s8-race > * {position:relative!important;inset:auto!important;min-height:0;}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-verhaal {height:4em;min-height:4em;overflow:auto;}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-scene {width:100%!important;height:auto;max-height:none;aspect-ratio:auto;}
+.screen.game[data-spel="vluchten"] .vlucht-chat {height:3.5em;min-height:3.5em;overflow:auto;}
+.screen.game[data-spel="vluchten"] .vlucht-header .hud .tile {height:auto;min-height:0;}
+.screen.game[data-spel="vluchten"] .controls button {min-height:32px;padding:4px;}
+.screen.vault-preview {display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;overflow:auto;gap:4px;}
+.screen.vault-preview > * {flex:none;min-width:0;margin:0;}
+.screen.vault-preview .vault-stage {display:flex;justify-content:center;align-items:center;min-height:0;height:auto;container-type:normal;}
+.screen.vault-preview .vault-scene,.screen.vault-preview .vault-stage:has(.vault-preview-choices:not([hidden])) .vault-scene {width:min(100%,65dvh * 16 / 9);height:auto;aspect-ratio:16/9;position:relative;}
+.screen.vault-preview .vault-preview-choices:not([hidden]) {position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr)) auto;gap:3px;overflow:auto;}
+.screen.vault-preview .vault-preview-choices button {min-height:0;padding:2px;font-size:10px;}
+.screen.vault-preview .vault-choice-thumbnail {min-height:0;max-height:45%;}
+.screen.vault-preview .vault-preview-controls {flex-wrap:wrap;}
+.gtb-home .gtb-home-fullscreen {border:2px solid #00e5ff;color:#00e5ff;font-size:16px;min-height:44px;}
+@media (orientation:landscape) {
+.screen.game.gtb-generic-game {grid-template-rows:auto auto auto auto;align-content:start;align-items:start;overflow:auto;}
+.screen.game.gtb-generic-game > canvas {width:100%;height:auto;max-height:65dvh;aspect-ratio:3/2;object-fit:contain;}
+.screen.game.gtb-generic-game > .gtb-game-nav {grid-row:auto;grid-column:1/-1;}
+.screen.game.gtb-generic-game > .gtb-training-profile {grid-column:1;grid-row:3;}
+.screen.game.gtb-generic-game > .gtb-training-segments {grid-column:2;grid-row:3;}
+.screen.game.gtb-generic-game[data-spel="training-creator"] > .gtb-communication {grid-column:1/-1;grid-row:4;}
+.screen.game:has(.route-ride-view) > .route-ride-view {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,34%);grid-template-rows:auto auto auto auto auto;align-items:start;}
+.screen.game .route-ride-view .rv-stats {grid-column:1/-1;grid-row:1;}
+.screen.game .route-ride-view .rv-scene {grid-column:1;grid-row:2;align-self:center;}
+.screen.game .route-ride-view .rv-kaartrij {grid-column:2;grid-row:2/4;flex-direction:column;}
+.screen.game .route-ride-view .rv-minimap {width:min(100%,35dvh);}
+.screen.game .route-ride-view .rv-rechts {width:100%;}
+.screen.game .route-ride-view .rv-segs {grid-column:1;grid-row:3;}
+.screen.game .route-ride-view .rv-msg {grid-column:1;grid-row:4;}
+.screen.game .route-ride-view .rv-sub {grid-column:2;grid-row:4;}
+.screen.game .route-ride-view .rv-profile-wrap {grid-column:1;grid-row:5;}
+.screen.game .route-ride-view .rv-balk {grid-column:2;grid-row:5;}
+.screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) {grid-template-columns:minmax(0,1fr) minmax(0,32%);grid-template-rows:auto auto auto auto auto auto;}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-scene {grid-column:1;grid-row:2/4;max-height:60dvh;}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-tegels {grid-column:2;grid-row:1/3;}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-radio {grid-column:2;grid-row:4;}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-verhaal {grid-column:2;grid-row:3;}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-msg {grid-column:1;grid-row:4;}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-subregel {grid-column:1;grid-row:5;}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-bed {grid-column:1/-1;grid-row:6;}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-tijdlijn {grid-column:1/-1;grid-row:7;}
+.screen.game[data-spel="vluchten"].chase-layout {grid-template-rows:auto auto;align-content:start;overflow:auto;}
+.screen.game[data-spel="vluchten"] > .vlucht-header {max-height:none;overflow:visible;}
+.screen.game[data-spel="vluchten"] > .vlucht-scene {height:auto;align-self:center;}
+.screen.game[data-spel="vluchten"] > .vlucht-scene canvas {height:auto;max-height:78dvh;}
+.screen.vault-preview {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,34%);grid-template-rows:auto auto auto auto auto;align-content:start;}
+.screen.vault-preview > h2 {grid-column:1/-1;grid-row:1;}
+.screen.vault-preview > p {grid-column:1/-1;grid-row:2;}
+.screen.vault-preview .vault-preview-hud {grid-column:2;grid-row:3;}
+.screen.vault-preview .vault-stats {grid-column:2;grid-row:4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+.screen.vault-preview .vault-lamps {grid-column:2;grid-row:5;}
+.screen.vault-preview .vault-stage {grid-column:1;grid-row:3/6;}
+.screen.vault-preview .vault-scene,.screen.vault-preview .vault-stage:has(.vault-preview-choices:not([hidden])) .vault-scene {width:100%;max-height:68dvh;}
+.screen.vault-preview .vault-preview-controls {grid-column:1/-1;grid-row:6;}
+}
+.screen.game.gtb-generic-game[data-spel="training-creator"] > canvas {aspect-ratio:16/9;}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-scene {aspect-ratio:16/9;object-fit:contain;}
+.screen.game .route-ride-view .rv-seg {min-height:0;}
+.screen.game .route-ride-view .rv-profile-wrap {order:0;}
+.screen.game .route-ride-view .rv-balk {order:0;}
+@media (orientation:portrait) {
+.screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) {grid-template-columns:repeat(2,minmax(0,1fr));}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-links {grid-column:1/-1;grid-row:1;}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-tegels {grid-column:1/-1;grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr));}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-verhaal {grid-column:1/-1;grid-row:3;}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-msg {grid-column:1/-1;grid-row:4;}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-scene {grid-column:1/-1;grid-row:5;}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-subregel {grid-column:1/-1;grid-row:6;}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-bed {grid-column:1/-1;grid-row:7;}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-tijdlijn {grid-column:1/-1;grid-row:8;}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-radio {grid-column:1/-1;grid-row:9;}
+}
