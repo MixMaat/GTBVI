@@ -73,7 +73,9 @@ async function setup(modules: GameModule[]) {
 
 /** Start een spel tot 'running'. */
 async function start(clock: ManualClock, sim: SimulatorAdapter, naam: string): Promise<void> {
-  btn(naam)!.click();
+  const tile = document.querySelector<HTMLButtonElement>(`button[data-game-id="${naam.toLowerCase()}"]`);
+  expect(tile).not.toBeNull();
+  tile!.click();
   if (['SPRINT8', 'VLUCHTEN'].includes(naam)) {
     await waitUntil(() => !!btn('ALLEEN SPELEN'));
     btn('ALLEEN SPELEN')!.click();

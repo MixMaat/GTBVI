@@ -311,6 +311,7 @@ export function createApp(opts: AppOptions): App {
       cards.sort((a, b) => (order.indexOf(a.id)+1 || 99) - (order.indexOf(b.id)+1 || 99));
       for (const card of cards) {
         const button = el('button', `gtb-game-card gtb-${card.id}`);
+        button.dataset.gameId = card.id;
         button.dataset.subtitle = card.sub;
         const icon = el('span', 'gtb-game-icon');
         const artwork = wantedArtwork(card.id);

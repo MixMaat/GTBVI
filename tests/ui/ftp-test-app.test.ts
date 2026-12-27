@@ -34,7 +34,7 @@ async function setup() {
 describe('FTP-test in de app', () => {
   it('spelregels zijn optioneel en terug behoudt de FTP-start', async () => {
     await setup();
-    const tile = btn('MOST WANTED – FTP SURVIVAL')!;
+    const tile = document.querySelector<HTMLButtonElement>('button[data-game-id="ftp-test"]')!;
     expect(tile.parentElement!.querySelector('.game-rules-button')).toBeNull();
     tile.click();
     await waitUntil(() => !!btn('Spelregels'));
@@ -49,7 +49,7 @@ describe('FTP-test in de app', () => {
 
   it('start met een ERG-doel van 100 W', async () => {
     const { clock, sim } = await setup();
-    btn('MOST WANTED – FTP SURVIVAL')!.click();
+    document.querySelector<HTMLButtonElement>('button[data-game-id="ftp-test"]')!.click();
     await waitUntil(() => !!btn('▶ Start') || app!.session.state === 'countdown');
     if (btn('▶ Start')) btn('▶ Start')!.click();
     await waitUntil(() => app!.session.state === 'countdown');
@@ -61,7 +61,7 @@ describe('FTP-test in de app', () => {
 
   it('geen pauzeknop tijdens de FTP-test', async () => {
     const { clock, sim } = await setup();
-    btn('MOST WANTED – FTP SURVIVAL')!.click();
+    document.querySelector<HTMLButtonElement>('button[data-game-id="ftp-test"]')!.click();
     await waitUntil(() => !!btn('▶ Start') || app!.session.state === 'countdown');
     if (btn('▶ Start')) btn('▶ Start')!.click();
     await waitUntil(() => app!.session.state === 'countdown');
@@ -73,7 +73,7 @@ describe('FTP-test in de app', () => {
 
   it('afbreken slaat geen FTP-resultaat op', async () => {
     const { clock, sim } = await setup();
-    btn('MOST WANTED – FTP SURVIVAL')!.click();
+    document.querySelector<HTMLButtonElement>('button[data-game-id="ftp-test"]')!.click();
     await waitUntil(() => !!btn('▶ Start') || app!.session.state === 'countdown');
     if (btn('▶ Start')) btn('▶ Start')!.click();
     await waitUntil(() => app!.session.state === 'countdown');

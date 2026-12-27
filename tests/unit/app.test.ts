@@ -37,11 +37,11 @@ describe('app-shell', () => {
 
   it('toont het startscherm met de geregistreerde spellen', () => {
     expect(app.router.currentId).toBe('home');
-    expect(document.querySelector('.game-list button')?.textContent).toBe('DEMO');
+    expect(document.querySelector('button[data-game-id="demo"]')?.textContent).toBe('DEMO');
   });
 
   it('spel starten: countdown, dan running, met trainerbesturing', async () => {
-    (document.querySelector('.game-list button') as HTMLButtonElement).click();
+    (document.querySelector('button[data-game-id="demo"]') as HTMLButtonElement).click();
     await Promise.resolve(); await Promise.resolve();
     expect(app.session.state).toBe('countdown');
     clock.advance(6000);
@@ -51,7 +51,7 @@ describe('app-shell', () => {
   });
 
   it('afbreekknop tijdens een lopend spel vraagt eerst om bevestiging', async () => {
-    (document.querySelector('.game-list button') as HTMLButtonElement).click();
+    (document.querySelector('button[data-game-id="demo"]') as HTMLButtonElement).click();
     await Promise.resolve(); await Promise.resolve();
     clock.advance(6000); app.loopTick();
     const back = document.querySelector('.screen.game .abort') as HTMLButtonElement;
@@ -62,7 +62,7 @@ describe('app-shell', () => {
   });
 
   it('bevestigen stopt het spel, geeft de trainer vrij en keert terug naar het startscherm', async () => {
-    (document.querySelector('.game-list button') as HTMLButtonElement).click();
+    (document.querySelector('button[data-game-id="demo"]') as HTMLButtonElement).click();
     await Promise.resolve(); await Promise.resolve();
     clock.advance(6000); app.loopTick();
     (document.querySelector('.screen.game .abort') as HTMLButtonElement).click();
@@ -77,7 +77,7 @@ describe('app-shell', () => {
   });
 
   it('nee in de bevestiging laat het spel gewoon doorlopen', async () => {
-    (document.querySelector('.game-list button') as HTMLButtonElement).click();
+    (document.querySelector('button[data-game-id="demo"]') as HTMLButtonElement).click();
     await Promise.resolve(); await Promise.resolve();
     clock.advance(6000); app.loopTick();
     (document.querySelector('.screen.game .abort') as HTMLButtonElement).click();
@@ -90,7 +90,7 @@ describe('app-shell', () => {
   });
 
   it('shutdown geeft alles vrij en laat geen modal of sessie achter', async () => {
-    (document.querySelector('.game-list button') as HTMLButtonElement).click();
+    (document.querySelector('button[data-game-id="demo"]') as HTMLButtonElement).click();
     await Promise.resolve(); await Promise.resolve();
     clock.advance(6000); app.loopTick();
     app.shutdown();

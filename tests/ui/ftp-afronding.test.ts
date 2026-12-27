@@ -36,7 +36,7 @@ async function setup(opts: { ftms?: boolean; geluid?: AudioEngine } = {}) {
 }
 
 async function naarRunning(clock: ManualClock, sim: SimulatorAdapter): Promise<void> {
-  btn('MOST WANTED – FTP SURVIVAL')!.click();
+  document.querySelector<HTMLButtonElement>('button[data-game-id="ftp-test"]')!.click();
   await waitUntil(() => !!btn('▶ Start') || app!.session.state === 'countdown');
   if (btn('▶ Start')) btn('▶ Start')!.click();
   await waitUntil(() => app!.session.state === 'countdown');
@@ -48,7 +48,7 @@ async function naarRunning(clock: ManualClock, sim: SimulatorAdapter): Promise<v
 describe('v1-startscherm van de FTP-test', () => {
   it('toont uitleg, warming-up 5:00 zonder Start-knop zonder extra poster', async () => {
     await setup();
-    btn('MOST WANTED – FTP SURVIVAL')!.click();
+    document.querySelector<HTMLButtonElement>('button[data-game-id="ftp-test"]')!.click();
     await waitUntil(() => !!btn('▶ Start'));
     btn('▶ Start')!.click();
     await waitUntil(() => app!.session.state === 'countdown' && !!document.querySelector('.ftp-view') && !btn('▶ Start'));
@@ -63,7 +63,7 @@ describe('v1-startscherm van de FTP-test', () => {
 describe('trainermelding bij starten zonder trainer', () => {
   it('geeft een duidelijke melding en start niet', async () => {
     await setup({ ftms: true });
-    btn('MOST WANTED – FTP SURVIVAL')!.click();
+    document.querySelector<HTMLButtonElement>('button[data-game-id="ftp-test"]')!.click();
     await waitUntil(() => !!btn('▶ Start'));
     btn('▶ Start')!.click();
     await waitUntil(() => document.body.textContent!.includes('Verbind eerst je trainer'));
