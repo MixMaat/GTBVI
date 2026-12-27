@@ -66,6 +66,7 @@ export interface GameResult {
   readonly metrics: readonly GameMetric[];
   /** Optioneel: tijdreeks van de rit (voor opslag en export). */
   readonly samples?: readonly RideSample[];
+  readonly coachFeedback?: string;
 }
 
 /** Tekenprimitieven. Basis (text/circle/rect) gebruiken alle spellen; de rest is optioneel uitgebreid. */

@@ -879,6 +879,7 @@ export function createApp(opts: AppOptions): App {
       s.append(el('p', undefined, sum.completed ? 'Rit beëindigd' : 'Rit afgebroken'));
       if(sum.completed && sum.result.gameId==='training-creator'){s.prepend(el('h2',undefined,'TRAINING VOLTOOID!'));audio.playEscape();celebrate('TRAINING VOLTOOID!');}
       s.append(el('p', 'saved', sum.saved));
+      if(sum.completed && sum.result.coachFeedback) s.append(el('p','gtb-coach-feedback',sum.result.coachFeedback));
       const table = el('table');
       for (const m of sum.result.metrics) {
         if (m.name === 'titel') continue;   // titel staat in de kop van het eindscherm
