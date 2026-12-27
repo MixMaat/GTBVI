@@ -1,3 +1,4 @@
+import { studioLinks } from './ui/studio-links';
 import { gameRules } from './ui/game-rules-data';
 import { trainingCreator } from './ui/training-creator';
 import { trainingModule } from './services/training/module';
@@ -247,6 +248,20 @@ export function createApp(opts: AppOptions): App {
     ] as const){const wrap=el('div','gtb-choice-option');const b=el('button','gtb-choice-card',label);b.onclick=action;wrap.append(b,el('small','gtb-choice-help',detail),rulesButton(label==='CO-OP'?'vault-coop':label==='1 VS 1'?'vault-versus':'vault-combination'));page.append(wrap);}
     const back=el('button','gtb-back','TERUG');back.onclick=()=>void router.pop();page.append(back);return page;
   }};
+  const studioScreen: Screen<void> = { id: 'studio', mount() {
+    const p = el('section', 'screen game-choice studio-info');
+    p.append(el('h2', undefined, 'GTBVI STUDIO'), el('p', undefined, 'Maak je eigen training of route.'));
+    for (const [title, body] of [
+      ['KaartRoute', 'Teken een route op OpenStreetMap en bereken het hoogteprofiel. Internet is nodig voor kaarten, routes en hoogtegegevens.'],
+      ['Eigen Route', 'Combineer segmenten met een lengte en helling tot je eigen parcours.'],
+      ['Training', 'Combineer ERG (% FTP) en SIM (helling %) met een duur per segment.'],
+      ['Opslaan en fietsen', 'Kies Opslaan in GTBVI in Studio. Open daarna Eigen Route of Training in de game. Bij dezelfde browseropslag wordt het bestand automatisch geïmporteerd. JSON exporteren en importeren blijft altijd mogelijk.'],
+      ['Offline en installeren', 'Open de online Studio en kies App installeren (op iOS: Deel, Zet op beginscherm). Na installatie werken de handmatige editors offline. Een los HTML-bestand werkt ook offline, maar deelt niet betrouwbaar opslag met de game. Gebruik dan JSON.']
+    ]) { p.append(el('h3', undefined, title), el('p', undefined, body)); }
+    studioLinks(p, 'map');
+    const back = el('button', undefined, 'TERUG'); back.onclick = () => void router.pop(); p.append(back); return p;
+  }};
+
   const homeScreen: Screen<void> = {
     id: 'home',
     mount() {
@@ -283,17 +298,17 @@ export function createApp(opts: AppOptions): App {
       const cards = [
         ...opts.games.map((g) => ({
           id: g.meta.id,
-          title: g.meta.title,
-          sub: g.meta.id === 'vluchten' ? 'ONTKOM AAN DE POLITIE' : g.meta.id === 'sprint8' ? 'KORTE, KRACHTIGE SPRINT' : g.meta.id === 'ftp-test' ? 'TEST JE VERMOGEN' : 'FIETS JE VRIJ',
+          title: g.meta.id === 'ftp-test' ? 'FTP RAMP TEST' : g.meta.title,
+          sub: g.meta.id === 'vluchten' ? 'ONTKOM AAN DE POLITIE' : g.meta.id === 'sprint8' ? '8 korte, krachtige sprints' : g.meta.id === 'ftp-test' ? 'Bepaal je FTP' : g.meta.id === 'achtervolging' ? 'Volg de ander' : g.meta.id === 'speed' ? 'Blijf boven een minimum snelheid' : 'FIETS JE VRIJ',
           // Free Ride is niet opgenomen in de productie-allowlist (main.ts), maar blijft
           // beschikbaar voor expliciete ontwikkel-/testinstanties. Het heeft geen multiplayerkeuze.
           action: () => void (['vluchten', 'sprint8','ftp-test'].includes(g.meta.id) ? router.push(gameChoiceScreen(g), undefined) : openGame(g)),
         })),
         { id: 'route', title: 'ROUTE RIJDEN', sub: 'EIGEN ROUTE · RIJD JE EIGEN GPX-ROUTE', action: () => void router.push(routeChoiceScreen, undefined) },
       ];
-      cards.push({id:'training-creator',title:'TRAININGEN',sub:'ERG · SIM',action:()=>void router.push(trainingCreator(()=>void router.pop(),t=>{const module=trainingModule(t);activeView?.dispose();activeView=null;activeGame=module;void beginRide(module,{});},()=>void router.push(rulesScreen('training-creator'),undefined)),undefined)});
+      cards.push({id:'training-creator',title:'TRAININGEN',sub:'Rijd je eigen programma',action:()=>void router.push(trainingCreator(()=>void router.pop(),t=>{const module=trainingModule(t);activeView?.dispose();activeView=null;activeGame=module;void beginRide(module,{});},()=>void router.push(rulesScreen('training-creator'),undefined)),undefined)});
       const order = ['vluchten', 'sprint8', 'route', 'ftp-test','training-creator','achtervolging','speed'];
-      cards.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+      cards.sort((a, b) => (order.indexOf(a.id)+1 || 99) - (order.indexOf(b.id)+1 || 99));
       for (const card of cards) {
         const button = el('button', `gtb-game-card gtb-${card.id}`);
         button.dataset.subtitle = card.sub;
@@ -313,8 +328,7 @@ export function createApp(opts: AppOptions): App {
       }
       page.append(grid);
 
-      page.append(el('h2', 'gtb-section-title', 'OPEN DE KLUIS'));
-      const kluisGrid = el('div', 'gtb-game-grid game-list');
+      const kluisGrid = grid;
       for (const variant of ['vermogen', 'cadans', 'combinatie']) {
         const tile = el('button', 'gtb-game-card');
         tile.onclick=()=>{if(variant==='combinatie'){router.push(vaultChoice,undefined);return;}if(device.connection!=='connected'){overlays.toast('Verbind eerst je trainer.',4000);return;}router.push({id:'vault-setup',mount(){const p=el('section','screen game-choice');p.append(rulesButton(variant==='cadans'?'vault-cadence':'vault-power'));const b=el('button',undefined,'START');b.onclick=()=>router.push(variant==='cadans'?vaultCadence:vaultPower,undefined);const back=el('button',undefined,'← TERUG');back.onclick=()=>void router.pop();p.append(b,back);return p;}},undefined);};
@@ -326,7 +340,14 @@ export function createApp(opts: AppOptions): App {
         copy.append(el('strong', undefined, variant.toUpperCase()));
         tile.append(icon, copy, el('span', 'gtb-arrow')); kluisGrid.append(tile);
       }
-      page.append(kluisGrid);
+      page.append(el('h2', 'gtb-section-title', 'GTBVI Studio'));
+      page.append(el('p', 'gtb-studio-subtitle', 'Maak je eigen training of route'));
+      const studioGrid = el('div', 'gtb-game-grid');
+      const studioTile = el('button', 'gtb-game-card');
+      const studioIcon = el('span', 'gtb-game-icon');
+      const studioArt = el('img', 'gtb-game-artwork'); studioArt.src = `${import.meta.env.BASE_URL}studio/icon-512.png`; studioArt.alt = '';
+      studioIcon.append(studioArt); const studioCopy = el('span', 'gtb-game-copy'); studioCopy.append(el('strong', undefined, 'GTBVI STUDIO')); studioTile.append(studioIcon, studioCopy);
+      studioTile.onclick = () => router.push(studioScreen, undefined); studioGrid.append(studioTile); page.append(studioGrid);
       // In simulator mode exposeerbare testbediening op het startscherm; bij een echte trainer verborgen.
       if (opts.adapter.kind === 'simulator') {
         const simDetails = el('details', 'gtb-simulator-tools');
@@ -335,14 +356,15 @@ export function createApp(opts: AppOptions): App {
         page.append(simDetails);
       }
 
-      const utility = el('nav', 'gtb-game-grid gtb-utility', undefined);
+      page.append(el('h2', 'gtb-section-title', 'Instellingen'));
+      const utility = el('nav', 'gtb-game-grid', undefined);
       const utilities: Array<{ id: string; label: string; action: () => void }> = [
         { id: 'profile', label: 'PROFIEL', action: () => void router.push(profileScreen, undefined) },
         { id: 'history', label: 'HISTORIE', action: () => void router.push(historyScreen, undefined) },
         { id: 'settings', label: 'INSTELLINGEN', action: () => void router.push(appSettingsScreen, undefined) },
       ];
       for (const item of utilities) {
-        const b = el('button', 'gtb-game-card gtb-utility-button');
+        const b = el('button', 'gtb-game-card');
         const icon = el('span', 'gtb-game-icon');
         const art = wantedArtwork(item.id);
         if (art) { const image = el('img', 'gtb-game-artwork'); image.src = art; image.alt = ''; icon.append(image); }

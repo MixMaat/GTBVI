@@ -1,3 +1,4 @@
+import { studioInbox } from './studio-inbox';
 // Routekiezer en routedetail (Fase B, ROUTE RIJDEN). Shell-laag: DOM en canvas. Geen spelgedrag.
 // Vormgeving: vertrouwde Eigen Route-opzet (kaartjes, profiel, kaart). Ontbrekende gegevens: "onbekend".
 // Nooit verzinnen: geen hoogte zonder hoogtegegevens, geen maximale helling zonder hoogteprofiel.
@@ -131,6 +132,10 @@ export function createRouteScreens(o: RouteScreensOpts) {
   let laatst = new Map<string, number>();
 
   async function laadEigen(): Promise<void> {
+    if (o.db) for (const item of studioInbox('route')) {
+      try { const route = importRoute(item.text); await bewaarRoute(o.db, {...route,id:'studio-'+item.id}); localStorage.removeItem(item.key); }
+      catch { o.overlays.toast('Studio-route niet geïmporteerd. Gebruik JSON-import.', 5000); }
+    }
     eigen = o.db ? await alleEigenRoutes(o.db) : [];
     laatst = new Map();
     const pid = o.profileId();
@@ -206,6 +211,7 @@ export function createRouteScreens(o: RouteScreensOpts) {
       });
       s.append(importeer, invoer);
       studioLinks(s,'route');
+      const sync = el('button', undefined, 'Ververs Studio-routes'); sync.onclick=()=>void laadEigen().then(render).catch(()=>o.overlays.toast('Verversen mislukt.')); s.append(sync);
 
       const lijst = el('div', 'route-lijst');
       s.append(lijst);

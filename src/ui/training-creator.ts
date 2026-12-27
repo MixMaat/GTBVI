@@ -1,3 +1,4 @@
+import { studioInbox } from './studio-inbox';
 import { studioLinks } from './studio-links';
 import type { Screen } from '../core/router';
 import { validateTraining, type Training, type Segment } from '../services/training/model';
@@ -17,11 +18,13 @@ export function trainingCreator(back:()=>void,start:(t:Training)=>void,rules?:()
  const list=()=>{library.replaceChildren(new Option('Kies een training',''));for(const e of entries)library.add(new Option(e.training.name,e.id));library.value=id;};
  const preview=()=>{profile.replaceChildren();let total=0;for(const s of segments){const b=add('div',`${s.mode.toUpperCase()} ${s.target}%`,profile);b.style.flex=String(Math.max(1,s.seconds||1));b.style.height=`${s.mode==='sim'?55:Math.max(8,Math.min(100,s.target/1.5))}%`;b.style.background=s.mode==='sim'?'#8754ba':s.target>105?'#b93c57':s.target>85?'#b87932':'#287c91';total+=s.seconds||0;}stats.textContent=`${Math.floor(total/60)} min ${total%60} s · ${segments.length} segmenten`;};
  const draw=()=>{preview();};
- library.onchange=()=>{id=library.value;const e=entries.find(x=>x.id===id);title=e?.training.name??'';segments=e?e.training.segments.map(s=>({...s})):[];name.value=title;draw();};list();draw();
+ const sync=()=>{try{entries=JSON.parse(localStorage.getItem(key)??'[]') as Entry[];}catch{/* retain current list */}for(const item of studioInbox('training')){try{const t=validateTraining(JSON.parse(item.text));const nextId='studio-'+item.id;persist([...entries.filter(e=>e.id!==nextId),{id:nextId,training:t}]);localStorage.removeItem(item.key);}catch(e){error.textContent='Studio-import mislukt: '+String(e);}}list();};
+ library.onchange=()=>{id=library.value;const e=entries.find(x=>x.id===id);title=e?.training.name??'';segments=e?e.training.segments.map(s=>({...s})):[];name.value=title;draw();};sync();draw();
  add('button','Opslaan').onclick=()=>safe(()=>{const t=current();const nextId=id||crypto.randomUUID();persist([...entries.filter(e=>e.id!==nextId),{id:nextId,training:t}]);id=nextId;list();});
  add('button','Verwijderen').onclick=()=>safe(()=>{if(id&&confirm('Training verwijderen?')){persist(entries.filter(e=>e.id!==id));id='';title='';segments=[];name.value='';list();draw();}});
  add('button','Export JSON').onclick=()=>safe(()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(current(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='training.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  const file=add('input','');file.type='file';file.accept='.json,application/json';file.onchange=async()=>{try{const f=file.files?.[0];if(!f)return;if(f.size>1000000)throw Error('Bestand te groot');const t=validateTraining(JSON.parse(await f.text()) as Training);id=crypto.randomUUID();persist([...entries,{id,training:t}]);title=t.name;name.value=title;segments=t.segments;list();draw();}catch(e){error.textContent=String(e);}};
  studioLinks(page,'training');
+ add('button','Ververs Studio-trainingen').onclick=sync;
  const env=add('select','');env.setAttribute('aria-label','Omgeving');for(const [v,l] of trainingLocations)env.add(new Option(l,v));env.value=trainingLocation();env.onchange=()=>setTrainingLocation(env.value);
  add('button','START TRAINING').onclick=()=>safe(()=>start(current()));add('button','TERUG').onclick=back;return page;}};}
