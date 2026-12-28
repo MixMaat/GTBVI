@@ -1,4 +1,4 @@
-import { DynamicDialogue, measured } from '../../core/dynamic-dialogue';
+import { DynamicDialogue, measured } from '../../shared/dynamic-dialogue';
 import { drawBusted } from '../../ui/busted-scene';
 import { snelheidKmh } from '../vluchten/model';
 import type {GameModule,ControlLeaseHandle,FrameInput,RideSample} from '../../types/game';
