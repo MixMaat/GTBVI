@@ -1,3 +1,4 @@
+import { DynamicDialogue, measured } from '../core/dynamic-dialogue';
 import { onlineSpeed, speedText } from './sprint8-speed';
 import { prijzen, dollars } from '../games/sprint8/geld';
 import { MATCH_SECONDS, phaseAt, type MatchExchange, type MatchSample, type MatchPlayer } from '../services/multiplayer/sprint-match';
@@ -31,12 +32,13 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
   const countdown = el('div','gtb-start-countdown');
   const payout = el('div','s8-uitbetaling'), payoutTitle=el('div','s8-uitbetaling-titel'), payoutMoney=el('div','s8-uitbetaling-geld'), payoutInfo=el('div','s8-uitbetaling-info'), bills=el('div','s8-biljetten');
   payout.hidden=true; payout.append(payoutTitle,payoutMoney,payoutInfo,bills); tiles.append(payout);
+  const dialogue = new DynamicDialogue();
   const results = new Map<number, ReturnType<typeof prijzen>>();
   race.append(countdown,canvas,links,tiles,message,opponent,timeline); view.append(race); root.replaceChildren(view);
   let simControls: HTMLElement | undefined;
   if(simulator && trainer?.() === 'simulator') { const controls = el('div','s8-radio'); const details = el('details','gtb-simulator-tools'); details.append(el('summary','','SIMULATORBEDIENING'),simulator()); controls.append(details); race.append(controls); simControls=controls; }
   const ownSheet = new Image(), rivalSheet = new Image(); ownSheet.src = riderSheet(appearance ?? me.rider); rivalSheet.src = riderSheet(riderId(rival.rider,'maya'));
-  const ownInfo=el('span',''), rivalInfo=el('span',''); opponent.append(riderBadge(appearance ?? me.rider),ownInfo,riderBadge(riderId(rival.rider,'maya')),rivalInfo);
+  const ownInfo=el('span',''), rivalInfo=el('span',''), liveLine=el('div','mp-sprint-dialogue'); opponent.append(riderBadge(appearance ?? me.rider),ownInfo,riderBadge(riderId(rival.rider,'maya')),rivalInfo,liveLine);
   const stop = () => { stopped = true; if(timer !== undefined) clearTimeout(timer); cancelAnimationFrame(raf); };
   const abort = (text: string) => { stop(); status.textContent = text; onAbort(); };
   const draw = (now: number) => {
@@ -63,6 +65,10 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
      ownInfo.textContent = `${me.name} · ${watts} W · `; rivalInfo.textContent = `${rival.name}: ${b?.power ?? 0} W · ${b?.cadence ?? 0} rpm`;
     marker.style.left = `${Math.min(100,elapsed/MATCH_SECONDS*100)}%`; message.textContent = phase.label==='Voorbereiden' ? phase.remaining<=3?String(Math.ceil(phase.remaining)):`STARTLIJN KOMT · ${clockText(phase.remaining)}` : phase.label==='Sprint' && (elapsed-150)%120<1?'START!':'';
     const sprint = phase.label === 'Sprint';
+    const say=(key:string,lines:string[],urgent=false)=>dialogue.update(elapsed,key,lines,urgent,8);
+    {const fresh=!!(a&&b&&local&&performance.now()-lastOk<2000&&syncedAt-b.at<2000&&syncedAt-a.at<2000);
+      const line=raw<0?'🎙️ Wachten op de start.':phase.label==='Voorbereiden'?'🎙️ Bereid je voor op de sprint.':phase.label==='Afgelopen'?say('done',['🎙️ Wedstrijd afgerond.'],true):phase.label==='Cooling-down'?say('cool',['🎙️ Fiets rustig uit.'],true):phase.label==='Warming-up'?say('warm',['🎙️ Zoek je ritme voor de eerste sprint.','🎙️ Bereid je rustig voor.'],true):!sprint?say('rest',['🎙️ Herstel voor de volgende ronde.','🎙️ Draai je benen los.'],true):!fresh?say('missing',['📢 Wachten op actuele meetgegevens.'],true):measured(local?.cadence)&&local.cadence<95?say('cad',['🎙️ Zoek je sprintcadans.','🎙️ Iets sneller rondtrappen.']):da<db-2?say('behind',['🎙️ Je ligt achter. Zoek gecontroleerd aansluiting.','🎙️ De tegenstander heeft een voorsprong.']):da>db+2?say('ahead',['🎙️ Je ligt voor! Houd je ritme vast.','🎙️ Je hebt een voorsprong.']):say('close',['🎙️ Wiel aan wiel!','🎙️ Het verschil is klein.']);if(liveLine.textContent!==line)liveLine.textContent=line;}
+
     offset += dt*scenerySpeed(rpm,sprint); ownPhase=pedalFrame(ownPhase,rpm,dt); rivalPhase=pedalFrame(rivalPhase,b?.cadence??0,dt);
     power.style.color = watts >= me.ftp*Number.parseInt(target.textContent ?? '0')/100 ? '#5dff7a' : '#ff4d4d';
     cadence.style.color = rpm >= (sprint?95:phase.label==='Herstel'?75:phase.label==='Cooling-down'?80:85) ? '#5dff7a' : '#ff4d4d';

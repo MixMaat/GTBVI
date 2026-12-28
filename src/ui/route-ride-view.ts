@@ -1,3 +1,4 @@
+import { DynamicDialogue, measured } from '../core/dynamic-dialogue';
 // ROUTE RIJDEN – het actieve ritscherm, compact voor één mobiel scherm (UI-laag, geen rekenlogica).
 // Volgorde: helling en 4 tegels · minimap (met zoom) en muziek/resterende afstand · segmenten · melding en routenaam
 // · hoogteprofiel · schakelbediening. De navigatieknoppen staan in de app, onderaan het scherm.
@@ -113,6 +114,7 @@ export function createRouteRideView(route: RouteDef, rider?: RiderId): RouteRide
   root.append(segRij);
 
   // Rij 4: melding en routenaam
+  const dialogue = new DynamicDialogue();
   const bericht = el('div', 'rv-msg', 'JE ROUTE IS GESTART. RIJ JE EIGEN TEMPO.');
   const sub = el('div', 'rv-sub', route.name.toUpperCase());
   root.append(bericht, sub);
@@ -287,11 +289,16 @@ export function createRouteRideView(route: RouteDef, rider?: RiderId): RouteRide
     const sp = Number(get('speed')) || 0;
     gSnelheid.textContent = `${sp.toFixed(1)} km/u`;
     gVersnelling.textContent = `G ${get('gear') ?? '—'}`;
-    bericht.textContent = Number(get('_done')) === 1
-      ? 'ROUTE UITGEREDEN!'
-      : Number(get('_geenHoogte')) === 1
-        ? 'GEEN HOOGTEGEGEVENS. RIJ JE EIGEN TEMPO.'
-        : 'JE ROUTE IS GESTART. RIJ JE EIGEN TEMPO.';
+    const say = (key:string, lines:string[], urgent=false) => dialogue.update(Number(get('_rideElapsed') ?? 0),key,lines,urgent,18);
+    const cadence = get('cadence');
+    bericht.textContent = Number(get('_done')) === 1 ? say('done',['🎙️ Route uitgereden!'],true)
+      : restM < 500 && total > 500 ? say('finish',['🎙️ De finish komt in zicht.','🎙️ Nog een klein stukje van je route.'],true)
+      : Number(get('_geenHoogte')) === 1 ? say('flatUnknown',['🎙️ Geen hoogtegegevens. Rijd je eigen tempo.','🎙️ Deze route wordt vlak gereden.'],true)
+      : hNu >= 4 ? say('climb',['🎙️ Klim voor je. Kies een passend verzet.','🎙️ Blijf soepel draaien op de helling.'])
+      : hNu <= -3 ? say('descent',['🎙️ Afdaling. Laat je benen even ontspannen.','🎙️ De route loopt omlaag.'])
+      : measured(cadence) && cadence > 0 && cadence < 60 ? say('cadence',['🎙️ Lage cadans. Schakel desgewenst lichter.','🎙️ Zoek een comfortabel trapritme.'])
+      : segs[iSeg+1] && rest < 150 && segs[iSeg+1]!.gradePct >= 4 ? say('nextClimb',['🎙️ Er komt een klim aan. Bereid je verzet voor.'])
+      : say('steady',['🎙️ Rijd je eigen tempo.','🎙️ Houd een ritme aan dat bij je past.','🎙️ Geniet van de route.']);
   }
 
   function teken(): void {

@@ -135,6 +135,7 @@ export function createRouteRideModule(route: RouteDef): GameModule {
             { key: 'kj', value: Math.round(st.kj), unit: 'kJ' },
             { key: 'wkg', value: (p / params.kg).toFixed(2), unit: 'W/kg' },
             { key: 'heartRate', value: lastFrame.heartRate ?? null, unit: 'bpm' },
+            { key: '_rideElapsed', value: elapsed },
             { key: '_x', value: Math.round(x) },
             { key: '_total', value: Math.round(totaal) },
             { key: '_done', value: x >= totaal ? 1 : 0 },

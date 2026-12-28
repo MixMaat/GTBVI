@@ -22,3 +22,5 @@
 .mp-vault-controls details[open] { position:absolute; bottom:40px; left:4px; z-index:30; background:#10051e; max-height:65dvh; overflow:auto; }
 .mp-vault-play { height:100dvh; }
 @media (orientation:landscape) { .mp-vault-play { gap:2px; padding:3px; } .mp-vault-play p { margin:0; line-height:1.15; } .mp-vault-controls button { padding:3px 6px; font-size:clamp(9px,2vmin,14px); } .mp-vault-play .vault-stats div { padding:2px; } }
+
+.mp-vault-play .mp-vault-dialog {display:block;box-sizing:border-box;height:2.8em;min-height:2.8em;flex:none;overflow:auto;font-family:system-ui,sans-serif;border:1px solid #a95089;background:#1a102c;padding:2px 6px;}

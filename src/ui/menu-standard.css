@@ -111,3 +111,7 @@
 @media (orientation:landscape) and (max-height:550px) {
   .screen:is(.settings,.game-choice,.profile-form,.routes,.route-detail):not(:has(.mp-sprint-view,.mp-vault-play)) { gap:12px; padding-block:12px 20px; }
 }
+
+/* Studio links remain adjacent, even when the games grid grows. */
+.screen.gtb-home .gtb-game-grid.gtb-studio-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+@media (max-width:360px) { .screen.gtb-home .gtb-studio-grid .gtb-game-card { padding:5px; } }

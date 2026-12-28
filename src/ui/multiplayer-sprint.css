@@ -8,3 +8,7 @@
 .mp-sprint-view .gtb-simulator-tools input { width: 100%; min-width: 0; min-height: 24px; }
 
 .mp-sprint-view .gtb-start-countdown[hidden], .mp-sprint-view .s8-radio[hidden] { display:none !important; }
+
+.mp-live-dialogue {box-sizing:border-box;width:100%;height:2.8em;min-height:2.8em;overflow:auto;padding:4px 8px;border:1px solid #a95089;background:#1a102c;color:#f5eaff;font:13px/1.3 system-ui,sans-serif;}
+
+.mp-sprint-dialogue {font:clamp(10px,2vmin,13px)/1.3 system-ui,sans-serif;min-height:2.6em;height:2.6em;overflow:auto;overflow-wrap:anywhere;}

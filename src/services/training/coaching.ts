@@ -15,23 +15,28 @@ export const coachTexts = {
     ],
     "lowPower": [
       "Kom op, versnel naar je doel!",
-      "Kom op, versnel naar je doel! Laat je benen spreken!"
+      "Kom op, versnel naar je doel! Laat je benen spreken!",
+      "Breng je vermogen stap voor stap terug naar het doel."
     ],
     "highPower": [
       "Doseer je sprint, niet alles tegelijk.",
-      "Doseer je sprint, niet alles tegelijk. Laat je benen spreken!"
+      "Doseer je sprint, niet alles tegelijk. Laat je benen spreken!",
+      "Rem je enthousiasme iets af; bewaar je explosiviteit."
     ],
     "lowCadence": [
       "Snellere voeten, soepel blijven.",
-      "Snellere voeten, soepel blijven. Laat je benen spreken!"
+      "Snellere voeten, soepel blijven. Laat je benen spreken!",
+      "Lichte voeten, laat de pedalen sneller rondgaan."
     ],
     "highCadence": [
       "Iets rustiger draaien.",
-      "Iets rustiger draaien. Laat je benen spreken!"
+      "Iets rustiger draaien. Laat je benen spreken!",
+      "Laat de benen iets rustiger draaien."
     ],
     "good": [
       "Dat is raketsnelheid!",
-      "Dat is raketsnelheid! Laat je benen spreken!"
+      "Dat is raketsnelheid! Laat je benen spreken!",
+      "Dat ritme klopt. Houd je kracht onder controle."
     ],
     "motivate": [
       "Elke versnelling telt.",
@@ -71,23 +76,28 @@ export const coachTexts = {
     ],
     "lowPower": [
       "Schakel een tandje bij.",
-      "Schakel een tandje bij. Blijf soepel!"
+      "Schakel een tandje bij. Blijf soepel!",
+      "Vind de versnelling die je nu nodig hebt."
     ],
     "highPower": [
       "Bewaar wat voor de volgende aanval.",
-      "Bewaar wat voor de volgende aanval. Blijf soepel!"
+      "Bewaar wat voor de volgende aanval. Blijf soepel!",
+      "Een tandje minder; we bewaren de verrassing voor later."
     ],
     "lowCadence": [
       "Laat die benen sneller draaien.",
-      "Laat die benen sneller draaien. Blijf soepel!"
+      "Laat die benen sneller draaien. Blijf soepel!",
+      "Versnel je trapritme, niet meteen je hele inspanning."
     ],
     "highCadence": [
       "Vind een rustiger ritme.",
-      "Vind een rustiger ritme. Blijf soepel!"
+      "Vind een rustiger ritme. Blijf soepel!",
+      "Even terug naar een soepelere cadans."
     ],
     "good": [
       "Mooi, je volgt mijn tempo!",
-      "Mooi, je volgt mijn tempo! Blijf soepel!"
+      "Mooi, je volgt mijn tempo! Blijf soepel!",
+      "Goed ingespeeld op dit tempo!"
     ],
     "motivate": [
       "Blijf klaar voor verandering.",
@@ -127,23 +137,28 @@ export const coachTexts = {
     ],
     "lowPower": [
       "Bouw rustig op naar je doel.",
-      "Bouw rustig op naar je doel. Houd het vast."
+      "Bouw rustig op naar je doel. Houd het vast.",
+      "Meer gelijkmatige druk op de pedalen."
     ],
     "highPower": [
       "Neem iets gas terug.",
-      "Neem iets gas terug. Houd het vast."
+      "Neem iets gas terug. Houd het vast.",
+      "Iets minder kracht. Constante druk is genoeg."
     ],
     "lowCadence": [
       "Draai iets soepeler en sneller.",
-      "Draai iets soepeler en sneller. Houd het vast."
+      "Draai iets soepeler en sneller. Houd het vast.",
+      "Draai iets sneller zonder te stampen."
     ],
     "highCadence": [
       "Verlaag je cadans een beetje.",
-      "Verlaag je cadans een beetje. Houd het vast."
+      "Verlaag je cadans een beetje. Houd het vast.",
+      "Rustiger rondmalen, houd de druk gelijk."
     ],
     "good": [
       "Mooi constant vermogen.",
-      "Mooi constant vermogen. Houd het vast."
+      "Mooi constant vermogen. Houd het vast.",
+      "Mooi gelijkmatig. Zo bouw je een motor."
     ],
     "motivate": [
       "Gewoon blijven malen.",
@@ -183,23 +198,28 @@ export const coachTexts = {
     ],
     "lowPower": [
       "Verhoog je vermogen geleidelijk.",
-      "Verhoog je vermogen geleidelijk. Denk vooruit."
+      "Verhoog je vermogen geleidelijk. Denk vooruit.",
+      "Werk beheerst terug naar je doelvermogen."
     ],
     "highPower": [
       "Bewaar iets voor het einde.",
-      "Bewaar iets voor het einde. Denk vooruit."
+      "Bewaar iets voor het einde. Denk vooruit.",
+      "Bewaar wat kracht voor het slot."
     ],
     "lowCadence": [
       "Iets sneller draaien helpt.",
-      "Iets sneller draaien helpt. Denk vooruit."
+      "Iets sneller draaien helpt. Denk vooruit.",
+      "Vind weer een lichte, vlotte cadans."
     ],
     "highCadence": [
       "Houd je ritme beheerst.",
-      "Houd je ritme beheerst. Denk vooruit."
+      "Houd je ritme beheerst. Denk vooruit.",
+      "Iets minder omwentelingen, houd reserve."
     ],
     "good": [
       "Precies goed gedoseerd.",
-      "Precies goed gedoseerd. Denk vooruit."
+      "Precies goed gedoseerd. Denk vooruit.",
+      "Netjes gedoseerd. Daar heb je straks profijt van."
     ],
     "motivate": [
       "Denk aan je finish.",
@@ -239,23 +259,28 @@ export const coachTexts = {
     ],
     "lowPower": [
       "Corrigeer gecontroleerd naar het doelvermogen.",
-      "Corrigeer gecontroleerd naar het doelvermogen. Blijf precies."
+      "Corrigeer gecontroleerd naar het doelvermogen. Blijf precies.",
+      "Corrigeer het vermogen richting je doel."
     ],
     "highPower": [
       "Verminder je vermogen gecontroleerd.",
-      "Verminder je vermogen gecontroleerd. Blijf precies."
+      "Verminder je vermogen gecontroleerd. Blijf precies.",
+      "Verklein de afwijking naar boven."
     ],
     "lowCadence": [
       "Verhoog je cadans richting doel.",
-      "Verhoog je cadans richting doel. Blijf precies."
+      "Verhoog je cadans richting doel. Blijf precies.",
+      "Verhoog de trapfrequentie geleidelijk."
     ],
     "highCadence": [
       "Verlaag je cadans richting doel.",
-      "Verlaag je cadans richting doel. Blijf precies."
+      "Verlaag je cadans richting doel. Blijf precies.",
+      "Breng je cadans terug naar een beheerst ritme."
     ],
     "good": [
       "Beide waarden netjes op koers.",
-      "Beide waarden netjes op koers. Blijf precies."
+      "Beide waarden netjes op koers. Blijf precies.",
+      "Mooie controle over je waarden."
     ],
     "motivate": [
       "Elke trap telt.",
@@ -295,23 +320,28 @@ export const coachTexts = {
     ],
     "lowPower": [
       "Meer kracht op die pedalen!",
-      "Meer kracht op die pedalen! Met controle!"
+      "Meer kracht op die pedalen! Met controle!",
+      "Zet gecontroleerd wat meer kracht bij."
     ],
     "highPower": [
       "Doseer je kracht.",
-      "Doseer je kracht. Met controle!"
+      "Doseer je kracht. Met controle!",
+      "Kracht is niets zonder dosering. Iets terug."
     ],
     "lowCadence": [
       "Draai iets sneller zonder te forceren.",
-      "Draai iets sneller zonder te forceren. Met controle!"
+      "Draai iets sneller zonder te forceren. Met controle!",
+      "Soepeler trappen, minder duwen per slag."
     ],
     "highCadence": [
       "Rustiger draaien, houd controle.",
-      "Rustiger draaien, houd controle. Met controle!"
+      "Rustiger draaien, houd controle. Met controle!",
+      "Laat je benen even minder snel draaien."
     ],
     "good": [
       "Sterk gecontroleerd vermogen!",
-      "Sterk gecontroleerd vermogen! Met controle!"
+      "Sterk gecontroleerd vermogen! Met controle!",
+      "Dat is kracht met controle. Vasthouden."
     ],
     "motivate": [
       "Kracht begint bij techniek.",
@@ -351,23 +381,28 @@ export const coachTexts = {
     ],
     "lowPower": [
       "Kom terug naar je doelvermogen.",
-      "Kom terug naar je doelvermogen. Blijf gefocust."
+      "Kom terug naar je doelvermogen. Blijf gefocust.",
+      "Breng de druk terug naar het afgesproken doel."
     ],
     "highPower": [
       "Een kampioen doseert zijn kracht.",
-      "Een kampioen doseert zijn kracht. Blijf gefocust."
+      "Een kampioen doseert zijn kracht. Blijf gefocust.",
+      "Een kampioen weet ook wanneer hij moet doseren."
     ],
     "lowCadence": [
       "Verhoog je ritme.",
-      "Verhoog je ritme. Blijf gefocust."
+      "Verhoog je ritme. Blijf gefocust.",
+      "Vind je ritme weer, niet alleen je kracht."
     ],
     "highCadence": [
       "Houd je cadans onder controle.",
-      "Houd je cadans onder controle. Blijf gefocust."
+      "Houd je cadans onder controle. Blijf gefocust.",
+      "Een fractie rustiger draaien. Hou de controle."
     ],
     "good": [
       "Dat is kampioenstempo.",
-      "Dat is kampioenstempo. Blijf gefocust."
+      "Dat is kampioenstempo. Blijf gefocust.",
+      "Zo ziet een beheerste training eruit."
     ],
     "motivate": [
       "Blijf gefocust tot de finish.",

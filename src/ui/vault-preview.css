@@ -101,3 +101,8 @@
  .vault-preview .vault-warm-dialogue p { margin:2px 0; }
  .vault-phase-overlay .vault-phase-title { font-size:clamp(14px,8cqw,70px); }
 }
+
+/* Fixed communication row, preserving the existing scene and selection overlay. */
+.vault-preview {grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto;}
+.vault-preview:has(>p:not([hidden])) {grid-template-rows:auto auto auto auto auto auto minmax(0,1fr) auto;}
+.vault-live-dialogue {box-sizing:border-box;min-width:0;height:2.7em;overflow:auto;padding:2px 6px;border:1px solid #a95089;background:#1a102c;color:#f5eaff;font:clamp(10px,2vmin,13px)/1.2 system-ui,sans-serif;}

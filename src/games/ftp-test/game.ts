@@ -45,6 +45,7 @@ const ftpTestModule: GameModule = {
     const target = () => phase === 'ramp' ? rampDoel(rampTime) : recoveryW();                     // cadansteller (s)
     let verzondenDoel = -1;
     let lastCad = 0;
+    let dialogueCadence: number|null=null, dialoguePower: number|null=null;
     let lastPower = 0;
     let lastHr: number | null = null;
     let lastSpeed = 0;                // alleen voor weergave
@@ -79,6 +80,7 @@ const ftpTestModule: GameModule = {
         if (fase !== 'lopend' || !lease || eindBereikt || dt <= 0) return;
         t += dt;
         const cad = frame.cadence ?? 0;
+        dialogueCadence=frame.cadence;dialoguePower=frame.power;
         lastCad = cad;
         lastPower = frame.power ?? 0;
         lastHr = frame.heartRate ?? null;
@@ -141,6 +143,7 @@ const ftpTestModule: GameModule = {
           { key: 'verstreken', value: Math.round(t) },
           { key: 'resterend', value: Math.ceil(phase === 'warm' ? Math.max(0, WARMUP_S-t) : phase === 'ramp' ? 60-rampTime%60 : phase === 'busted' ? Math.max(0, BUSTED_S-recovery) : Math.max(0, BUSTED_S+COOLDOWN_S-recovery)) },
           { key: 'phase', value: phase }, { key: '_stars', value: phase === 'ramp' ? Math.max(ftpStars(target(), params.ftp),stars) : 0 },
+          { key: '_dialogueCadence', value: dialogueCadence }, { key: '_dialoguePower', value: dialoguePower },
           { key: '_visualDistance', value: visualDistance }, { key: '_visualSpeed', value: visualSpeed }, { key: '_visualElapsed', value: visualElapsed },
           { key: 'distance', value: distance }, { key: 'estimate', value: ftpUitStap(completedStep) },
           { key: '_chaseElapsed', value: rampTime }, { key: '_polNear', value: phase === 'ramp' ? .7 : 0 },

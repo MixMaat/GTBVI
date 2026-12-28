@@ -1,3 +1,4 @@
+import { DynamicDialogue, measured } from '../core/dynamic-dialogue';
 import { renderFrame, CHASE_VIEW } from './render-context';
 import { nieuweStatus } from '../games/vluchten/model';
 import { tekenVluchten } from '../games/vluchten/render';
@@ -27,8 +28,10 @@ export function createFtpView(): FtpView {
     const tile = el('div','mw-tile'); const value = el('b',key === 'resterend' ? 'ftp-timer' : '',key === 'resterend' ? '5:00' : '—'); values[key!] = value; tile.append(el('span','',label),value); grid.append(tile);
   }
   const scene = el('div','mw-scene'); const canvas = el('canvas'); canvas.width=CHASE_VIEW.width; canvas.height=CHASE_VIEW.height; canvas.setAttribute('aria-label','Most Wanted politieachtervolging'); scene.append(canvas);
+  const dialogue = new DynamicDialogue();
+  const chat = el('div','mw-dialogue','🎙️ Zoek een rustig ritme. Stop bij je fysieke grens.');
   info.hidden = true;
-  root.append(title,nav,info,phaseLabel,grid,scene);
+  root.append(title,nav,info,phaseLabel,grid,chat,scene);
   const status = nieuweStatus();
   const traffic = newTraffic();
   function draw() { renderFrame(canvas.getContext?.('2d') ?? null,rc=>tekenVluchten(rc,status,false,traffic.cars,0,true),CHASE_VIEW); }
@@ -39,6 +42,9 @@ export function createFtpView(): FtpView {
       const phase = String(get('phase') ?? 'warm');
       phaseLabel.textContent = ({warm:'WARMING-UP',ramp:'ACHTERVOLGING',busted:'BUSTED! – TEST AFGEROND',cool:'COOLING-DOWN'} as Record<string,string>)[phase] ?? phase;
       for (const key of Object.keys(values)) { const v=get(key); values[key]!.textContent = v == null ? '—' : key==='resterend' ? mmss(Number(v)) : key==='_stars' ? `${v}/6` : `${typeof v==='number' ? new Intl.NumberFormat('nl-NL',{maximumFractionDigits:key==='speed'?1:0,useGrouping:false}).format(v) : v}${['power','doel','estimate'].includes(key)?' W':key==='cadence'?' rpm':key==='hr'?' bpm':key==='speed'?' km/u':''}`; }
+      const say=(key:string,lines:string[],urgent=false)=>dialogue.update(Number(get('verstreken')??0),key,lines,urgent);
+      const w=get('_dialoguePower'), target=get('doel'), rpm=get('_dialogueCadence');
+      chat.textContent=phase==='busted'?say('busted',['🎙️ Test afgerond. Je hoeft niet verder te forceren.'],true):phase==='cool'?say('cool',['🎙️ Fiets rustig uit.','🎙️ Laat je inspanning geleidelijk zakken.'],true):phase==='warm'?say('warm',['🎙️ Zoek een rustig ritme. Stop bij je fysieke grens.','🎙️ Bereid je rustig voor op de ramp.'],true):!measured(rpm)||!measured(w)?say('missing',['📢 Wachten op actuele meetgegevens.'],true):rpm<65?say('cadence',['🎙️ Je cadans daalt. Stop als je je grens bereikt.','🎙️ Forceer niet als je het ritme niet meer kunt houden.']):measured(w)&&measured(target)&&w<target*.9?say('low',['🎙️ Het doelvermogen wordt lastig. Stop bij je fysieke grens.']):Number(get('resterend'))<=5?say('step-'+String(target),['📢 Volgende vermogensstap komt eraan.'],true):say('ramp',['🎙️ Houd een comfortabel ritme zolang dat lukt.','🎙️ Blijf gecontroleerd rijden. Stop bij je fysieke grens.']);
       const elapsed = Number(get('_visualElapsed') ?? 0);
       const distance = Number(get('_visualDistance') ?? 0);
       stepTraffic(traffic, Math.max(0, elapsed-status.elapsed), Math.max(0, distance-status.distanceM)*5);

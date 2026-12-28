@@ -98,6 +98,8 @@ export class Sprint8Sim {
   prepped = false;
   dlgT = 0;
   r = 1;
+  private ambientAt = -Infinity;
+  private dialogueTurns = new Map<string, number>();
   private wachtrij: S8Regel[] = [];
   private sendT = false;     // ERG-doel moet naar de trainer
   done = false;              // cool-down voltooid
@@ -146,11 +148,20 @@ export class Sprint8Sim {
     this.dlgT = 6;
   }
 
-  private sprintRegel(r: number, gebeurtenissen: Gebeurtenis[], i: number, zl: number, cad: number): void {
+  private sprintRegel(r: number, gebeurtenissen: Gebeurtenis[], zl: number, cad: number): void {
     const rival = sprintOpponent(this.sprint);
-    if (cad < zl) gebeurtenissen.push({ kind: 'regel', regel: { k: 'jax', tekst: 'Cadans omhoog!' } });
-    else if (i % 2 && r > 1.05) gebeurtenissen.push({ kind: 'regel', regel: { k: 'jax', tekst: 'Sterk tempo, ga zo door!' } });
-    else gebeurtenissen.push({ kind: 'regel', regel: { k: rival, tekst: rivalDialogue(this.sprint)[1] } });
+    const key = cad < zl ? 'cadence' : r < .90 ? 'low' : this.afstand < this.tegenAfstand - 2 ? 'behind' : this.afstand > this.tegenAfstand + 2 ? 'ahead' : 'close';
+    const lines: Record<string, readonly string[]> = {
+      cadence: ['Cadans omhoog, zoek je snelle ritme!', 'Soepel rondtrappen. Vind je sprintcadans.'],
+      low: ['Je zit onder je sprintdoel. Verhoog gecontroleerd.', 'Probeer je doelvermogen weer te vinden.'],
+      behind: [rivalDialogue(this.sprint)[1], 'Ik lig voor, maar de streep is nog niet bereikt!'],
+      ahead: ['Je hebt een voorsprong! Houd je ritme vast.', 'Sterk gereden. Blijf gecontroleerd tot de finish.'],
+      close: ['Het ligt dicht bij elkaar!', 'Wiel aan wiel. Elke seconde telt.'],
+    };
+    const turn = this.dialogueTurns.get(key) ?? 0;
+    this.dialogueTurns.set(key, turn + 1);
+    const choices = lines[key]!;
+    gebeurtenissen.push({ kind: 'regel', regel: { k: key === 'behind' ? rival : 'jax', tekst: choices[turn % choices.length]! } });
   }
 
   private endSprint(gebeurtenissen: Gebeurtenis[]): void {
@@ -201,11 +212,18 @@ export class Sprint8Sim {
       this.tegenAfstand += 6 * tg * rivalIntervalFactor(this.sprint, (this.sprintT - dt) / S8_CFG.sprint, this.sprintT / S8_CFG.sprint) / this.ftp * dt;
       this.off = (this.afstand - this.tegenAfstand) * 4;
       this.dlgT -= dt;
-      if (this.dlgT <= 0) { this.sprintRegel(this.r, gebeurtenissen, Math.floor(this.el), zone('sprint')[0], cad); this.dlgT = 6; }
+      if (this.dlgT <= 0) { this.sprintRegel(this.r, gebeurtenissen, zone('sprint')[0], cad); this.dlgT = 6; }
       if (this.t <= 1e-8) this.endSprint(gebeurtenissen);
     } else if (this.fase === 'cool') {
       this.t -= dt;
       if (this.t <= 1e-8) { this.done = true; gebeurtenissen.push({ kind: 'einde' }); return gebeurtenissen; }
+    }
+    if (gebeurtenissen.some(g => g.kind==='regel')) this.ambientAt=this.el;
+    if ((this.fase==='rest'||this.fase==='cool')&&this.pt>7&&this.t>12&&this.el-this.ambientAt>=14&&(!this.wachtrij[0]||this.wachtrij[0].t-this.pt>6)) {
+      const key=this.fase==='cool'?'cool':power>this.doel()*1.25?'restHigh':'rest';
+      const choices=key==='cool'?['Draai rustig uit.','Laat je benen ontspannen na de laatste ronde.']:key==='restHigh'?['Dit is je herstel. Neem iets gas terug.','Bewaar je energie voor de volgende ronde.']:['Neem de tijd om te herstellen.','Zoek een ontspannen trapritme.'];
+      const turn=this.dialogueTurns.get(key)??0;this.dialogueTurns.set(key,turn+1);this.ambientAt=this.el;
+      gebeurtenissen.push({kind:'regel',regel:{k:'jax',tekst:choices[turn%choices.length]!}});
     }
     if (this.fase === 'sprint') this.dEnd = this.D + Math.max(0, S8_CFG.sprint - this.sprintT) * this.v;
     this.sx = this.fase === 'cool' ? this.sx + 700 * this.schaal * dt : this.sx + (fw - this.sx) * Math.min(1, dt * 4);

@@ -199,16 +199,21 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   status.chaseElapsed += dt;
   // Korte, contextgevoelige meldingen zoals in de oorspronkelijke Wanted Ride-versie.
   // Vast ritme en vaste keuzes: geen willekeurige spam en goed reproduceerbaar in tests.
-  if (status.chaseElapsed >= status.nextChatterAt) {
-    let tekst = 'Centrale: "Blijf de verdachte volgen. Eenheden houden de route vrij!"';
-    if (status.policeNear > 0.62) tekst = 'Eenheid 912: Ik zit vlak achter je! Je komt er niet weg!';
-    else if (status.stars >= 5) tekst = 'Centrale: "Helikopter is boven het gebied. Zoeklicht is ingeschakeld."';
-    else if (status.cadence < 70) tekst = 'Centrale: "Verdachte vertraagt. Eenheid 912, maak snelheid!"';
-    else if (status.cadence >= 85 && status.cadence <= 105) tekst = 'Goed ritme. Houd die cadans vast en blijf uit hun handen!';
-    else if (status.power > settings.ftp * 0.9) tekst = 'Centrale: "Verdachte houdt een hoog tempo aan."';
+  if (status.chaseElapsed >= status.nextChatterAt && status.messageRemaining <= 0) {
+    const turn = Math.floor(status.chaseElapsed / 10);
+    const pick = (lines: readonly string[]) => lines[turn % lines.length]!;
+    let tekst = pick(['Centrale: "Houd de verdachte in zicht."', 'Centrale: "Eenheden, meld de voortgang."']);
+    if (status.gapM < 25) tekst = pick(['Eenheid 912: Ik zit vlak achter je!', 'Eenheid 912: De afstand wordt klein!']);
+    else if (turn%3===0&&status.energy>=VLUCHTEN_CONFIG.powerUps.adrenaline.cost&&status.cooldown<=0&&!status.activeEffects.some(e=>eigen(e.id))) tekst=pick(['Spel: Power-up beschikbaar.','Spel: Je energiemeter is klaar voor een hulpmiddel.']);
+    else if (status.gapTrend < 0) tekst = pick(['Centrale: "De afstand neemt af."', 'Eenheid 912: Ik kom dichterbij!']);
+    else if (status.gapTrend > 0) tekst = pick(['Centrale: "Verdachte loopt uit."', 'Eenheid 912: Hij vergroot zijn voorsprong!']);
+    else if (status.stars>=5) tekst=pick(['Centrale: De inzet blijft hoog.','Centrale: Eenheden, houd contact.']);
+    else if (input.cadence !== null && status.cadence < 70) tekst = pick(['Centrale: "Verdachte rijdt met een lage cadans."', 'Centrale: "Het trapritme ligt laag."']);
+    else if (status.filteredPower > settings.ftp * .9) tekst = pick(['Centrale: "Verdachte houdt een hoog tempo aan."', 'Eenheid 912: Hij zet flink aan!']);
+    else if (status.cadence >= 85 && status.cadence <= 105) tekst = pick(['Goed ritme. Houd die cadans vast en blijf uit hun handen!', 'Spel: Soepel ritme. Houd je voorsprong in de gaten.']);
     status.message = tekst;
     status.messageRemaining = 6;
-    status.nextChatterAt += 24;
+    status.nextChatterAt = status.chaseElapsed + 10;
     events.push({ kind: 'bericht', tekst });
   }
   if (!status.activeEffects.some(e=>eigen(e.id))) status.energy = Math.min(100,status.energy+dt*energiePerSeconde(status.filteredPower,settings.ftp));

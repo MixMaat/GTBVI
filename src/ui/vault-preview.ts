@@ -1,3 +1,4 @@
+import { DynamicDialogue, measured } from '../core/dynamic-dialogue';
 import { vaultPhaseOverlay } from './vault-phase-overlay';
 import { vaultAudio } from './vault-audio';
 import type { AudioEngine } from '../services/audio/engine';
@@ -50,6 +51,8 @@ export function vaultPreviewScreen(back: () => void, live?: { audio?:AudioEngine
     const bands=['50–70','70–80','86–94','102–108'] as const; const openTimes=[15,20,25,30];
     const choices = vaultDifficulties.map((name,i)=>{ const b=make('button'); const thumbnail=make('div'); thumbnail.className='vault-choice-thumbnail'; const picture=make('img'); picture.src=root+`vault-selection-door-0${i===0?1:i===1?2:3}.webp`; picture.alt=''; picture.style.height=`${vaultScales[i as VaultDifficulty]*100}%`;picture.style.width='100%'; thumbnail.append(picture); b.append(thumbnail,make('strong',name),make('span',isCadence?`${cadenceSettings[i as VaultDifficulty].min}–${cadenceSettings[i as VaultDifficulty].max} rpm · ${vaultSeconds[i]} s`:`${game?game.band(i as VaultDifficulty)+' W · ':''}${bands[i]}% FTP · ${vaultSeconds[i]} s`),make('span',isCadence?`ERG ${cadenceSettings[i as VaultDifficulty].erg}% FTP · ±${cadenceSettings[i as VaultDifficulty].tolerance} rpm`:`Openen: ${openTimes[i]} s`),make('span',isCadence?`Code: ${i<2?3:5} × ${5+i} s`:isCombination?`Code: ${i<2?3:5} × ${5+i} s · ±${cadenceSettings[i as VaultDifficulty].tolerance} rpm`:`Cadans: ${i<2?3:5} × ${5+i} s (later)`)); b.onclick=()=>m.select(i as VaultDifficulty); choice.append(b); return b; });
     const same=make('button'); same.onclick=()=>m.select(m.difficulty); choice.append(same);
+    const fixer=new DynamicDialogue(); let lastAlarm=0, lastOpening=0, lastCode=0, lastRound=0, eventKey='', eventLines:string[]=[], eventUntil=0, dialogueTime=0;
+    const chat=make('div','FIXER: Bereid je voor.'); chat.className='vault-live-dialogue';
     const stage=make('div'); stage.className='vault-stage'; const dialogue=make('div');dialogue.className='vault-warm-dialogue';dialogue.append(make('strong','FIXER · WARMING-UP'),make('p',isCombination?'Dubbele beveiliging! Houd je vermogen binnen de zone en kraak de cadanscode. Te veel kracht veroorzaakt alarmen. Drie alarmen en deze kluis sluit!':isCadence?'Deze kluis heeft een geheime code. Houd de juiste cadans lang genoeg vast om elke stap te kraken. Blijf geconcentreerd en pak die buit!':'Die kluis heeft een gevoelige beveiliging. Houd je vermogen binnen de aangegeven zone. Te weinig kracht en de deur sluit. Te veel kracht en het alarm gaat af. Drie alarmen en deze kluis is voorbij!'),make('small','De kluis blijft gesloten tot de warming-up voorbij is.'));dialogue.hidden=true;const scene=make('div');scene.className='vault-scene';scene.append(canvas,dialogue);stage.append(scene,choice);const showPhase=vaultPhaseOverlay(scene);
     let lootStart=-Infinity; const lootTest=button('Test buit',()=>{lootStart=performance.now();m.money+=100;loot.value=String(Math.min(100,Number(loot.value)+20));});
     const skip = button('Fase overslaan',()=>m.advance(m.remaining));
@@ -60,7 +63,7 @@ export function vaultPreviewScreen(back: () => void, live?: { audio?:AudioEngine
     const hidden=()=>{if(document.hidden&&live)finish('user');};document.addEventListener('visibilitychange',hidden);
     const offDisconnect=live?.onDisconnect?.(()=>finish('disconnect'));
     const sound=live?.audio?vaultAudio(live.audio):null; if(sound)controls.append(sound.el);
-    page.append(title,info,hud,stats,lamps,stage,controls);
+    page.append(title,info,hud,stats,lamps,chat,stage,controls);
     const images = new Map<string,HTMLImageElement>();
     for (const f of [...files,'rider']) { const im = new Image(); im.src=f==='rider'?(live?riderSheet(live.rider?.()):riderUrl):root+f; images.set(f,im); }
     const g = canvas.getContext('2d');
@@ -109,6 +112,20 @@ export function vaultPreviewScreen(back: () => void, live?: { audio?:AudioEngine
       const [lo,hi]=powerBands[m.difficulty]; const ftp=game?.ftp??250;
       const target=game instanceof VaultCadenceModel||game instanceof VaultCombinationModel?game.target:null;
       const tolerance=cadenceSettings[m.difficulty].tolerance;
+      dialogueTime+=dt/1000;
+      const code=game instanceof VaultCadenceModel||game instanceof VaultCombinationModel?game.step:0;
+      const codePending=game instanceof VaultCadenceModel||game instanceof VaultCombinationModel?game.step<game.code.length:false;
+      if(lastRound!==m.round){lastAlarm=0;lastOpening=0;lastCode=0;lastRound=m.round;eventUntil=0;}
+      if(m.phase==='vault'){
+        if(m.alarms>lastAlarm){eventKey='alarm-'+m.round+'-'+m.alarms;eventLines=['🚨 FIXER: Alarm '+m.alarms+'! Vermogen terug naar de doelzone.'];eventUntil=dialogueTime+3;}
+        else if(m.opening>=100&&lastOpening<100){eventKey='open-'+m.round;eventLines=['🔓 FIXER: Kluis geopend! Houd de juiste zone vast.'];eventUntil=dialogueTime+4;}
+        else if(code>lastCode){eventKey='code-'+m.round+'-'+code;eventLines=[codePending?'🔓 FIXER: Codestap gekraakt! Volg het volgende doel.':'🔓 FIXER: De volledige cadanscode is gekraakt!'];eventUntil=dialogueTime+3;}
+      }
+      lastAlarm=m.alarms;lastOpening=m.opening;lastCode=code;
+      const pw=game instanceof VaultPowerModel?game.averagePower:sample?.power;
+      const rpm=game instanceof VaultCadenceModel||game instanceof VaultCombinationModel?game.averageCadence:sample?.cadence;
+      const say=(key:string,lines:string[],urgent=false)=>fixer.update(dialogueTime,key,lines,urgent,9);
+      chat.textContent=m.phase==='warmup'?say('warm',['🎙️ FIXER: Zoek je ritme. De kluis wacht nog.'],true):m.phase==='countdown'?say('count',['🎙️ FIXER: Klaar voor de start.'],true):m.phase==='recovery'?say('rest',['🎙️ FIXER: Herstel rustig en kies je volgende kluis.','🎙️ FIXER: Kies een niveau dat bij je past.'],true):m.phase==='closing'||m.phase==='exit'?say('closing-'+m.alarms,[m.alarms>=3?'🚨 FIXER: Derde alarm! De kluis sluit.':'🎙️ FIXER: Deze kluis sluit. Tijd om te herstellen.'],true):m.phase!=='vault'?say(m.phase,['🎙️ FIXER: Bereid je voor op de volgende fase.'],true):dialogueTime<eventUntil?say(eventKey,eventLines,true):!live?say('demo',['🎙️ FIXER: Test de deur en alarmen met de schuifregelaars.']):(!isCadence&&!measured(sample?.power))||((isCadence||isCombination)&&!measured(sample?.cadence))?say('missing',['📢 FIXER: Wachten op sensorgegevens.'],true):!isCadence&&measured(pw)&&pw>ftp*hi/100?say('high',['🚨 FIXER: Te veel vermogen. Doseer, voorkom alarm.','🚨 FIXER: Vermogen omlaag naar de zone.'],true):!isCadence&&measured(pw)&&pw<ftp*lo/100?say('low',['🎙️ FIXER: Te weinig vermogen. Zoek de doelzone.','🎙️ FIXER: De deur vraagt meer kracht.']):codePending&&target!==null&&measured(rpm)&&rpm<target-tolerance?say('cadLow',['🎙️ FIXER: Cadans iets omhoog voor de code.','🎙️ FIXER: Draai sneller richting het doel.']):codePending&&target!==null&&measured(rpm)&&rpm>target+tolerance?say('cadHigh',['🎙️ FIXER: Cadans iets omlaag.','🎙️ FIXER: Zoek de aangegeven omwentelingen.']):m.opening>=100?say('openSteady',['🎙️ FIXER: De kluis is open. Houd je ritme vast.','🎙️ FIXER: De buit loopt op zolang je de zone vasthoudt.']):say('good',['🎙️ FIXER: Goed in de zone. Houd dit vast.','🎙️ FIXER: Precies de juiste aanpak.']);
       if(cells[2]) (cells[2] as HTMLElement).dataset.tone=m.phase==='vault'&&!isCadence?tone(sample?.power,ftp*lo/100,ftp*hi/100,ftp*.1):'neutral';
       if(cells[3]) (cells[3] as HTMLElement).dataset.tone=m.phase==='vault'&&target!==null?tone(sample?.cadence,target-tolerance,target+tolerance,tolerance):'neutral';
       opening.disabled=alarm.disabled=loot.disabled=close.disabled=lootTest.disabled=m.phase!=='vault'; skip.disabled=stop.disabled=m.phase==='finished';

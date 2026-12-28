@@ -371,14 +371,21 @@ export function createApp(opts: AppOptions): App {
         copy.append(el('strong', undefined, variant.toUpperCase()));
         tile.append(icon, copy, el('span', 'gtb-arrow')); kluisGrid.append(tile);
       }
-      page.append(el('h2', 'gtb-section-title', 'GTBVI Studio'));
-      page.append(el('p', 'gtb-studio-subtitle', 'Maak je eigen training of route'));
-      const studioGrid = el('div', 'gtb-game-grid');
+      page.append(el('h2', 'gtb-section-title', 'Mixmaat Studio'));
+      const studioGrid = el('div', 'gtb-game-grid gtb-studio-grid');
       const studioTile = el('button', 'gtb-game-card');
       const studioIcon = el('span', 'gtb-game-icon');
       const studioArt = el('img', 'gtb-game-artwork'); studioArt.src = `${import.meta.env.BASE_URL}studio/icon-512.png`; studioArt.alt = '';
-      studioIcon.append(studioArt); const studioCopy = el('span', 'gtb-game-copy'); studioCopy.append(el('strong', undefined, 'GTBVI STUDIO')); studioTile.append(studioIcon, studioCopy);
-      studioTile.onclick = () => router.push(studioScreen, undefined); studioGrid.append(studioTile); page.append(studioGrid);
+      studioIcon.append(studioArt); const studioCopy = el('span', 'gtb-game-copy'); studioCopy.dataset.subtitle = 'Maak je eigen training of route'; studioCopy.append(el('strong', undefined, 'GTBVI STUDIO')); studioTile.append(studioIcon, studioCopy);
+      studioTile.onclick = () => router.push(studioScreen, undefined); studioGrid.append(studioTile);
+      const mixmaatTile = el('button', 'gtb-game-card');
+      const mixmaatIcon = el('span', 'gtb-game-icon');
+      const mixmaatArt = el('img', 'gtb-game-artwork'); mixmaatArt.src = new URL('./assets/mixmaat-studio.webp', import.meta.url).href; mixmaatArt.alt = '';
+      mixmaatIcon.append(mixmaatArt);
+      const mixmaatCopy = el('span', 'gtb-game-copy'); mixmaatCopy.append(el('strong', undefined, 'Ontdek meer spellen'));
+      mixmaatTile.append(mixmaatIcon, mixmaatCopy); mixmaatTile.setAttribute('aria-label', 'Ontdek meer spellen (opent een nieuw tabblad)');
+      mixmaatTile.onclick = () => { window.open('https://mixmaat.vercel.app/', '_blank', 'noopener,noreferrer'); };
+      studioGrid.append(mixmaatTile); page.append(studioGrid);
       page.append(el('h2', 'gtb-section-title', 'Instellingen'));
       const utility = el('nav', 'gtb-game-grid', undefined);
       const utilities: Array<{ id: string; label: string; action: () => void }> = [
@@ -1517,7 +1524,7 @@ export function createApp(opts: AppOptions): App {
     const rank = (key:string) => order.includes(key) ? order.indexOf(key) : order.length;
     const fields = priority.length ? [...hud.fields].sort((a,b)=>rank(a.key)-rank(b.key)) : hud.fields;
     const communication = hudEl.closest('.screen')?.querySelector('.gtb-communication');
-    if (communication) communication.textContent = String(fields.find(f => f.key === 'coach')?.value ?? '');
+    if (communication) { const message = String(fields.find(f => f.key === '_dialogue' || f.key === 'coach')?.value ?? ''); if (communication.textContent !== message) communication.textContent = message; }
     const profile = hudEl.closest('.screen')?.querySelector<HTMLElement>('.gtb-training-profile');
     const segments = hudEl.closest('.screen')?.querySelector<HTMLElement>('.gtb-training-segments');
     if(profile && segments){

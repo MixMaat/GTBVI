@@ -372,3 +372,5 @@
 .gtb-result-tile strong {font:16px Bungee,system-ui,sans-serif;overflow-wrap:anywhere;}
 .gtb-result-coach {color:#ffb0dd;}
 .gtb-result-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-block:8px;}
+
+.screen.game .route-ride-view .rv-msg {box-sizing:border-box;height:2.8em;min-height:2.8em;overflow:auto;line-height:1.2;}
