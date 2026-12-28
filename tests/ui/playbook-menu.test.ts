@@ -14,6 +14,8 @@ describe('Mixmaat Studio en Playbook', () => {
     const adapter = new SimulatorAdapter(() => clock.now());
     await adapter.connect();
     app = createApp({ root: document.getElementById('root')!, games: [], adapter, clock, loopMs: null });
+    // createApp laadt eerst asynchroon het profiel en plaatst daarna het hoofdmenu.
+    await vi.waitFor(() => expect(app?.router.currentId).toBe('home'));
     const cards = Array.from(document.querySelectorAll<HTMLButtonElement>('.gtb-studio-grid > button'));
     expect(cards.map(b => b.querySelector('strong')?.textContent)).toEqual(['GTBVI STUDIO', 'MixMaat', 'Playbook']);
     expect(cards.map(b => b.querySelector<HTMLElement>('.gtb-game-copy')?.dataset.subtitle)).toEqual([
