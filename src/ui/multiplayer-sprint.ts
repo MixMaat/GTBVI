@@ -5,6 +5,7 @@ import { MATCH_SECONDS, phaseAt, type MatchExchange, type MatchSample, type Matc
 import type { Room } from '../services/multiplayer/lobby';
 import { riderBadge, riderSheet, riderId } from './rider-choice';
 import { drawScenery } from './scenery';
+import { sceneryPreference } from './scenery-627';
 import { scenerySpeed, riderGap, pedalFrame, recoveryGap, clockText } from './multiplayer-sprint-motion';
 import './multiplayer-sprint.css';
 import './routes.css';
@@ -75,7 +76,7 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
     if(sprint){gap += (riderGap(da,db,true)-gap)*Math.min(1,dt*5);}
     else {if(wasSprint){exitGap=gap;recoveryAt=now;} gap=recoveryGap(exitGap,(now-recoveryAt)/1000);}
     wasSprint=sprint;
-    const g=canvas.getContext('2d'); if(g){ const w=1280,h=720,ty=h*.43,th=h*.34; g.clearRect(0,0,w,h); if(!drawScenery(g,w,h,ty,ty+th,offset,true)){g.fillStyle='#190b32';g.fillRect(0,0,w,h);g.fillStyle='#41434c';g.fillRect(0,ty,w,th);}
+    const g=canvas.getContext('2d'); if(g){ const w=1280,h=720,ty=h*.43,th=h*.34; g.clearRect(0,0,w,h); if(!drawScenery(g,w,h,ty,ty+th,offset,true,sceneryPreference('sprint8'))){g.fillStyle='#190b32';g.fillRect(0,0,w,h);g.fillStyle='#41434c';g.fillRect(0,ty,w,th);}
       const front=640-150*(379/384-.5);
       const within=(elapsed-150)%120;
       let rest: number | undefined;

@@ -42,6 +42,7 @@ describe('Sprint 8 in de app', () => {
     expect(btn('SPRINT 8')).toBeDefined();
     btn('SPRINT 8')!.click();
   await waitUntil(() => !!btn('ALLEEN SPELEN'));
+  expect(document.querySelector('[data-environment="eindhoven"] img')).not.toBeNull();
   btn('ALLEEN SPELEN')!.click();
     await waitUntil(() => !!document.querySelector('.sprint8-view'));
     expect(btn('▶ START')).toBeDefined();

@@ -38,6 +38,7 @@ describe('FTP-test in de app', () => {
     expect(tile.parentElement!.querySelector('.game-rules-button')).toBeNull();
     tile.click();
     await waitUntil(() => !!btn('Spelregels'));
+    expect(document.querySelector('[data-environment="eindhoven"] img')).not.toBeNull();
     btn('Spelregels')!.click();
     await waitUntil(() => !!document.querySelector('.game-rules-screen h2'));
     expect(document.querySelector('.game-rules-screen h2')?.textContent).toBe('Most Wanted FTP Survival');

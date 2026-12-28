@@ -1,17 +1,24 @@
 import { assets, environments } from './scenery-627-data';
-export const sceneryChoices = [['vice-city','Vice City'],['ocean-drive','Ocean Drive'],['suburbia','Suburbia']] as const;
+export const sceneryChoices = [['vice-city','Vice City'],['ocean-drive','Ocean Drive'],['suburbia','Suburbia'],['eindhoven','Eindhoven']] as const;
 export type SceneryChoice = typeof sceneryChoices[number][0];
 const key = 'gtb-scenery-627';
 export function validScenery(value: unknown): SceneryChoice {
-  return value === 'ocean-drive' || value === 'suburbia' ? value : 'vice-city';
+  return value === 'ocean-drive' || value === 'suburbia' || value === 'eindhoven' ? value : 'vice-city';
 }
-export type SceneryGame = 'vluchten' | 'route' | 'speed' | 'achtervolging' | 'training';
+export type SceneryGame = 'vluchten' | 'route' | 'speed' | 'achtervolging' | 'training' | 'sprint8' | 'ftp-test';
+export function sceneryOptions(game: SceneryGame) {
+  return sceneryChoices.filter(([id]) => id !== 'eindhoven' || ['vluchten','route','sprint8','ftp-test'].includes(game));
+}
+function gameScenery(game: SceneryGame, value: unknown): SceneryChoice {
+  const id = validScenery(value);
+  return sceneryOptions(game).some(([option])=>option===id) ? id : 'vice-city';
+}
 const preferences = new Map<SceneryGame, SceneryChoice>();
 export function sceneryPreference(game: SceneryGame): SceneryChoice {
-  try { return preferences.get(game) ?? validScenery(localStorage.getItem(`${key}-${game}`)); } catch { return preferences.get(game) ?? 'vice-city'; }
+  try { return preferences.get(game) ?? gameScenery(game,localStorage.getItem(`${key}-${game}`)); } catch { return preferences.get(game) ?? 'vice-city'; }
 }
 export function setSceneryPreference(game: SceneryGame, value: unknown): void {
-  const selected = validScenery(value); preferences.set(game, selected);
+  const selected = gameScenery(game,value); preferences.set(game, selected);
   try { localStorage.setItem(`${key}-${game}`, selected); } catch { /* storage optional */ }
 }
 const images = new Map<string, HTMLImageElement>();

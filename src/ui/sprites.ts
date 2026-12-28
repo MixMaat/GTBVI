@@ -37,6 +37,8 @@ const pedalUrls = {
   kai: new URL('../assets/sprites/cyclist-kai-pedals.webp', import.meta.url).href,
   sofia: new URL('../assets/sprites/cyclist-sofia-pedals.webp', import.meta.url).href,
   police: new URL('../assets/sprites/cyclist-police-pedals.webp', import.meta.url).href,
+  'psv-male': new URL('../assets/sprites/cyclist-psv-male-pedals.webp', import.meta.url).href,
+  'psv-female': new URL('../assets/sprites/cyclist-psv-female-pedals.webp', import.meta.url).href,
   fugitive: new URL('../assets/sprites/cyclist-fugitive-pedals.webp', import.meta.url).href,
  };
 export type CyclistId = keyof typeof pedalUrls;

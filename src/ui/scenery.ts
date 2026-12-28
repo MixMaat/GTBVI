@@ -1,3 +1,4 @@
+import { drawEindhoven } from './eindhoven-scene';
 import { drawModularScenery, type SceneryChoice } from './scenery-627';
 import { streetBuildings, streetProps, prepareStreetTiles, type StreetTile } from './scenery-variation';
 
@@ -31,11 +32,10 @@ export function preloadScenery(): void {
 }
 export function drawScenery(g: CanvasRenderingContext2D, w: number, h: number, roadTop: number, roadBottom: number, offset: number, crowd = false, environment: SceneryChoice = 'vice-city'): boolean {
   if (typeof Image === 'undefined') return false;
-  if (drawModularScenery(g,w,h,roadTop,roadBottom,offset,environment)) return true;
+  if (environment === 'eindhoven') return drawEindhoven(g,w,h,roadTop,roadBottom,offset,crowd);
   preloadScenery();
   const ims = images!;
   const ready = (id: number) => Boolean(ims[id]?.complete && ims[id]?.naturalWidth && ims[id]?.naturalHeight);
-  if (!ims.some((_, id) => ready(id))) return false;
   const d = Number.isFinite(offset) ? offset : 0;
   // Repeating strips use their native aspect ratio and a common bottom anchor.
   const strip = (ids: number[], bottom: number, height: number, speed: number) => {
@@ -48,6 +48,11 @@ export function drawScenery(g: CanvasRenderingContext2D, w: number, h: number, r
       ids.forEach((id,i) => { const width = widths[i]!; if (x + width + .5 > 0 && x < w) g.drawImage(ims[id]!, x, bottom-height, width+0.5, height); x += width; });
     }
   };
+  if (drawModularScenery(g,w,h,roadTop,roadBottom,offset,environment)) {
+    if (crowd) strip([11,12,13],roadTop-h*.012,roadTop*.37,.8);
+    return true;
+  }
+  if (!ims.some((_, id) => ready(id))) return false;
   // Only Vluchten uses the varied street; Sprint 8 retains its approved strips.
   // Wait for every asset of a varied layer before using its fixed geometry.
   const variedStrip = (plan: readonly StreetTile[], ids: number[], bottom: number, height: number, speed: number) => {

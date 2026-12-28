@@ -19,7 +19,7 @@ import './ui/v1-stijl.css';
 import './ui/premium.css';
 import { CHASE_VIEW, renderFrame } from './ui/render-context';
 import './ui/chase-layout.css';
-import { riderId, riderIds, riderBadge } from './ui/rider-choice';
+import { riderId, riderIds, riderBadge, riderLabel } from './ui/rider-choice';
 import { preloadSprites, setPlayerCadence, setVehicleSpeed, spriteLoop } from './ui/sprites';
 preloadSprites();
 import { lobbyScreen } from './ui/lobby-screen';
@@ -485,7 +485,7 @@ export function createApp(opts: AppOptions): App {
       multiWrap.append(multi, el('small', 'gtb-choice-help', 'Speel met twee trainers op verschillende locaties'), el('em', 'gtb-choice-soon', multi.disabled ? 'BINNENKORT BESCHIKBAAR' : module.meta.id === 'sprint8' ? 'ONLINE WEDSTRIJD' : 'ONLINE WEDSTRIJD'));
       page.append(soloWrap); if(module.meta.id!=='ftp-test')page.append(multiWrap);
       if(gameRules[module.meta.id])page.append(rulesButton(module.meta.id));
-      if (module.meta.id === 'vluchten') page.append(environmentPicker('vluchten')); // shared by solo and multiplayer
+      if (module.meta.id === 'vluchten' || module.meta.id === 'sprint8' || module.meta.id === 'ftp-test') page.append(environmentPicker(module.meta.id)); // shared by solo and multiplayer where available
       const back = el('button', 'gtb-back', '← TERUG NAAR MENU');
       back.addEventListener('click', () => void router.pop()); page.append(back);
       return page;
@@ -627,7 +627,7 @@ export function createApp(opts: AppOptions): App {
         }
       }).catch((e) => overlays.toast(String(e), 3500));
       const choice = el('select'); choice.setAttribute('aria-label','Jouw fietser');
-      for (const id of riderIds) { const option=el('option',undefined,id === 'player' ? 'Wielrenner' : id === 'fugitive' ? 'Vluchter' : id); option.value=id; choice.append(option); }
+      for (const id of riderIds) { const option=el('option',undefined,riderLabel(id)); option.value=id; choice.append(option); }
       const riderPreview=el('div'); const updateRider=()=>riderPreview.replaceChildren(riderBadge(choice.value)); choice.onchange=updateRider; updateRider();
       const heading = el('h2', 'gtb-profile-editor-heading', 'NIEUW PROFIEL'); s.append(heading);
       const name = el('input'); name.placeholder = 'Naam'; name.maxLength = 30;
@@ -1023,7 +1023,7 @@ export function createApp(opts: AppOptions): App {
         overlays.toast('Geen fietstrainer verbonden. Verbind eerst je trainer.', 5000);
         return;
       }
-      activeView = createFtpView();
+      activeView = createFtpView(riderId(activeProfile?.rider));
       await beginRide(module, {});
       return;
     }
@@ -1090,7 +1090,7 @@ export function createApp(opts: AppOptions): App {
     pauseReason = null;
     activeGame=module;
     replayRide=replay??(module.meta.id==='sprint8'?()=>void openGame(module):()=>{
-      if(module.meta.id==='ftp-test')activeView=createFtpView();
+      if(module.meta.id==='ftp-test')activeView=createFtpView(riderId(activeProfile?.rider));
       void beginRide(module,values);
     });
     const params = { ...values, kg: activeProfile?.kg ?? 75, ftp: currentFtp() };
@@ -1310,7 +1310,7 @@ export function createApp(opts: AppOptions): App {
           trainingScene(ctx, hudNumber('cadence'), moving, clock.now(), String(session.hud()?.fields.find(f=>f.key==='_coach')?.value ?? 'maya'), hudNumber('_coachCadence'));
           // Training profile is drawn separately below the scene.
         } else session.render(context);
-      }, activeGame?.meta.id === 'vluchten' ? CHASE_VIEW : {width:360,height:activeGame?.meta.id === 'training-creator' ? 202.5 : 240}, activeGame?.meta.id);
+      }, activeGame?.meta.id === 'vluchten' ? CHASE_VIEW : {width:360,height:activeGame?.meta.id === 'training-creator' ? 202.5 : 240}, activeGame?.meta.id, riderId(activeProfile?.rider));
     }
     // Scherm aanhouden tijdens een rit (fallback: zonder Wake Lock gaat de rit gewoon door)
     if (session.state === 'running' && !wake.held && clock.now() - lastWakeTryT >= 5000) {
@@ -1538,7 +1538,7 @@ export function createApp(opts: AppOptions): App {
     if (shuttingDown || activeGame?.meta.id !== 'vluchten' || session.state !== 'running' || !gameCanvas) return;
     const ctx = gameCanvas.getContext('2d');
     if (!ctx) return;
-    renderFrame(ctx, context => session.render(context), CHASE_VIEW, 'vluchten');
+    renderFrame(ctx, context => session.render(context), CHASE_VIEW, 'vluchten', riderId(activeProfile?.rider));
   }) : () => {};
 
   // Start: profiel en concept-rit laden, dan het startscherm

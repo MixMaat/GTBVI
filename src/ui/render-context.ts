@@ -1,9 +1,10 @@
 import type { RenderContext } from '../types/game';
 import { sceneryPreference } from './scenery-627';
 import { drawScenery } from './scenery';
+import type { RiderId } from './rider-choice';
 import { drawSprite } from './sprites';
 
-export function createRenderContext(ctx: CanvasRenderingContext2D | null, game = 'vluchten'): RenderContext {
+export function createRenderContext(ctx: CanvasRenderingContext2D | null, game = 'vluchten', rider?: RiderId): RenderContext {
     return {
       text: (v, x, y, size = 10, align = 'left') => { if (!ctx) return; ctx.save(); ctx.font = `${size}px Orbitron, sans-serif`; ctx.fillStyle = '#ffffff'; ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 2; ctx.fillText(v, x, y); ctx.restore(); },
       circle: (x, y, r, color) => { if (!ctx) return; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); },
@@ -27,7 +28,9 @@ export function createRenderContext(ctx: CanvasRenderingContext2D | null, game =
       scenery: (w,h,top,bottom,offset,crowd) => {
         if (!ctx) return false;
         const chase = game === 'achtervolging' || game === 'speed';
-        if (drawScenery(ctx,w,h,top,bottom,game === 'vluchten' ? -offset : offset,crowd,chase ? sceneryPreference(game) : game === 'training-creator' ? sceneryPreference('training') : crowd ? 'vice-city' : sceneryPreference('vluchten'))) return true;
+        const pursuit = game === 'vluchten' || game === 'ftp-test';
+        const environment = chase || pursuit || game === 'sprint8' ? sceneryPreference(game) : game === 'training-creator' ? sceneryPreference('training') : crowd ? 'vice-city' : sceneryPreference('vluchten');
+        if (drawScenery(ctx,w,h,top,bottom,pursuit ? -offset : offset,crowd,environment)) return true;
         if (!chase) return false;
         // Temporary moving fallback while scenery images load; same positive-distance convention.
         const d = Number.isFinite(offset) ? offset : 0;
@@ -40,7 +43,7 @@ export function createRenderContext(ctx: CanvasRenderingContext2D | null, game =
         for(let x=-wrap(d,48);x<w;x+=48) ctx.fillRect(x,(top+bottom)/2,24,2);
         return true;
       },
-      sprite: (id, x, y, height, left, wheelAngle) => ctx ? drawSprite(ctx, id, x, y, height, left, wheelAngle, undefined) : false,
+      sprite: (id, x, y, height, left, wheelAngle) => ctx ? drawSprite(ctx, id, x, y, height, left, wheelAngle, id === 'player' || (id === 'fugitive' && game === 'vluchten' && rider !== 'player') ? rider : undefined) : false,
       emoji: (v, x, y, size) => { if (!ctx) return; ctx.font = `${Math.round(size)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(v, x, y); },
     };
   }
@@ -48,8 +51,8 @@ export function createRenderContext(ctx: CanvasRenderingContext2D | null, game =
 
 export { CHASE_VIEW } from './chase-viewport';
 
-export function renderFrame(ctx: CanvasRenderingContext2D | null, draw: (rc: RenderContext) => void, viewport?: { width: number; height: number }, game?: string): void {
-  if (!ctx) { draw(createRenderContext(null, game)); return; }
+export function renderFrame(ctx: CanvasRenderingContext2D | null, draw: (rc: RenderContext) => void, viewport?: { width: number; height: number }, game?: string, rider?: RiderId): void {
+  if (!ctx) { draw(createRenderContext(null, game, rider)); return; }
   ctx.setTransform(viewport ? ctx.canvas.width / viewport.width : 1, 0, 0, viewport ? ctx.canvas.height / viewport.height : 1, 0, 0);
-  try { draw(createRenderContext(ctx, game)); } finally { ctx.setTransform(1, 0, 0, 1, 0, 0); }
+  try { draw(createRenderContext(ctx, game, rider)); } finally { ctx.setTransform(1, 0, 0, 1, 0, 0); }
 }
