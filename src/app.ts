@@ -382,10 +382,23 @@ export function createApp(opts: AppOptions): App {
       const mixmaatIcon = el('span', 'gtb-game-icon');
       const mixmaatArt = el('img', 'gtb-game-artwork'); mixmaatArt.src = new URL('./assets/mixmaat-studio.webp', import.meta.url).href; mixmaatArt.alt = '';
       mixmaatIcon.append(mixmaatArt);
-      const mixmaatCopy = el('span', 'gtb-game-copy'); mixmaatCopy.append(el('strong', undefined, 'Ontdek meer spellen'));
-      mixmaatTile.append(mixmaatIcon, mixmaatCopy); mixmaatTile.setAttribute('aria-label', 'Ontdek meer spellen (opent een nieuw tabblad)');
+      const mixmaatCopy = el('span', 'gtb-game-copy'); mixmaatCopy.dataset.subtitle = 'Ontdek meer spellen'; mixmaatCopy.append(el('strong', undefined, 'MixMaat'));
+      mixmaatTile.append(mixmaatIcon, mixmaatCopy); mixmaatTile.setAttribute('aria-label', 'MixMaat — Ontdek meer spellen (opent een nieuw tabblad)');
       mixmaatTile.onclick = () => { window.open('https://mixmaat.vercel.app/', '_blank', 'noopener,noreferrer'); };
-      studioGrid.append(mixmaatTile); page.append(studioGrid);
+      studioGrid.append(mixmaatTile);
+      const playbookTile = el('button', 'gtb-game-card');
+      const playbookIcon = el('span', 'gtb-game-icon');
+      const playbookArt = el('img', 'gtb-game-artwork'); playbookArt.src = new URL('./assets/playbook.webp', import.meta.url).href; playbookArt.alt = '';
+      playbookIcon.append(playbookArt);
+      const playbookCopy = el('span', 'gtb-game-copy'); playbookCopy.dataset.subtitle = 'Ontdek alles van het spel'; playbookCopy.append(el('strong', undefined, 'Playbook'));
+      playbookTile.append(playbookIcon, playbookCopy);
+      playbookTile.setAttribute('aria-label', 'Playbook — Ontdek alles van het spel');
+      playbookTile.onclick = () => {
+        const url = new URL(`${import.meta.env.BASE_URL}playbook/index.html`, window.location.href);
+        url.searchParams.set('adapter', opts.adapter.kind);
+        window.location.assign(url.href);
+      };
+      studioGrid.append(playbookTile); page.append(studioGrid);
       page.append(el('h2', 'gtb-section-title', 'Instellingen'));
       const utility = el('nav', 'gtb-game-grid', undefined);
       const utilities: Array<{ id: string; label: string; action: () => void }> = [
