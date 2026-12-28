@@ -31,7 +31,7 @@ describe('Trainingsbibliotheek 6A',()=>{
   const tiles=[...detail.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')];
   expect(tiles.map(tile=>tile.dataset.environment)).toEqual(['ocean-drive','skyline','underground','sunset-villa','philips-stadion']);
   const stadium=tiles[4]!;
-  expect(stadium.textContent).toContain('Philips Stadion');
+  expect(stadium.textContent).toContain('Uitzicht op Philips Stadion');
   expect(stadium.querySelector('img')?.getAttribute('src')).toContain('assets/training/training-philips-stadion.webp');
   stadium.click();
   expect(stadium.getAttribute('aria-pressed')).toBe('true');

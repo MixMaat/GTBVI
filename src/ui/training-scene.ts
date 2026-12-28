@@ -1,6 +1,6 @@
 import { advanceCycle } from './animation-clock';
 import { riderSheet } from './rider-choice';
-export const trainingLocations = [ ['ocean-drive','Ocean Drive Fitness – baai'], ['skyline','Skyline Penthouse'], ['underground','Underground Gym'], ['sunset-villa','Sunset Villa'], ['philips-stadion','Philips Stadion'] ] as const;
+export const trainingLocations = [ ['ocean-drive','Ocean Drive Fitness – baai'], ['skyline','Skyline Penthouse'], ['underground','Underground Gym'], ['sunset-villa','Sunset Villa'], ['philips-stadion','Uitzicht op Philips Stadion'] ] as const;
 type Location = typeof trainingLocations[number][0];
 let selected: Location = 'ocean-drive';
 const key = 'gtb-training-location-v1';
