@@ -27,7 +27,17 @@ describe('Trainingsbibliotheek 6A',()=>{
   expect(page.querySelectorAll('.training-card')).toHaveLength(3);
   const mode=page.querySelector<HTMLSelectElement>('[aria-label="Trainingsvorm"]')!;mode.value='erg';mode.dispatchEvent(new Event('change'));expect(page.querySelectorAll('.training-card')).toHaveLength(1);
   page.querySelector<HTMLButtonElement>('.training-card')!.click();expect(router.currentId).toBe('training:a');
-  const detail=host.querySelector('.training-detail')!;expect(detail.querySelectorAll('.gtb-environment-tile')).toHaveLength(4);
+  const detail=host.querySelector('.training-detail')!;
+  const tiles=[...detail.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')];
+  expect(tiles.map(tile=>tile.dataset.environment)).toEqual(['ocean-drive','skyline','underground','sunset-villa','philips-stadion']);
+  const stadium=tiles[4]!;
+  expect(stadium.textContent).toContain('Philips Stadion');
+  expect(stadium.querySelector('img')?.getAttribute('src')).toContain('assets/training/training-philips-stadion.webp');
+  stadium.click();
+  expect(stadium.getAttribute('aria-pressed')).toBe('true');
+  expect(localStorage.getItem('gtb-training-location-v1')).toBe('philips-stadion');
+  expect(tiles.slice(0,4).every(tile=>tile.getAttribute('aria-pressed')==='false')).toBe(true);
+  tiles[0]!.click();
   [...detail.querySelectorAll('button')].find(b=>b.textContent==='START TRAINING')!.click();expect(start).toHaveBeenCalledWith(erg);
   await router.pop();localStorage.setItem(inbox,JSON.stringify({...erg,name:'Studio nieuw'}));window.dispatchEvent(new Event('focus'));
   expect(page.querySelectorAll('.training-card')).toHaveLength(2);expect(localStorage.getItem(inbox)).toBeNull();
