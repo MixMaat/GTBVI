@@ -144,3 +144,32 @@
   .screen.gtb-home .gtb-game-icon { width:min(100%,96px); }
   .screen.gtb-home .gtb-game-card { padding:7px; }
 }
+
+/* 6A/6B: menu-only layout and existing scenery thumbnails. */
+.screen.gtb-home > .gtb-game-grid + .gtb-section-title { margin-top:24px !important; }
+.screen.gtb-home .gtb-game-grid { gap:16px; }
+.screen:is(.settings,.game-choice,.profile-form,.routes,.route-detail,.history,.ride-detail):not(:has(.mp-sprint-view,.mp-vault-play)) > h3:not(:first-child) { margin-top:8px; }
+.screen:is(.settings,.game-choice,.profile-form,.routes,.route-detail) button.p { min-height:56px; }
+.gtb-environment-picker { box-sizing:border-box; width:min(100%,540px); display:grid; gap:12px; text-align:left; }
+.gtb-environment-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.gtb-environment-grid .gtb-environment-tile { display:grid; align-content:start; gap:8px; width:100%; min-width:0; text-align:center; }
+.gtb-environment-tile img { width:100%; aspect-ratio:16/9; object-fit:contain; background:#21162e; border-radius:4px; }
+.gtb-environment-tile span { overflow-wrap:anywhere; }
+.gtb-menu-advanced { width:min(100%,540px); border:1px solid #00e5ff55; border-radius:9px; padding:12px; box-sizing:border-box; }
+.gtb-menu-advanced summary { cursor:pointer; padding:8px 0; }
+.gtb-menu-advanced[open] > :not(summary) { margin-top:12px; }
+.screen .gtb-vault-menu-art { width:min(100%,220px); max-height:220px; object-fit:contain; }
+.screen.routes .route-bar { gap:12px; margin:4px 0 12px; }
+.screen.routes .route-lijst { gap:16px; }
+.screen.routes > .training-studio-feature { width:min(100%,540px); }
+.screen.routes > .training-studio-feature button { width:100%; }
+.screen.game[data-spel="sprint8"] .s8-start { gap:16px; }
+.screen.game[data-spel="sprint8"] .s8-start .s8-keuze { gap:12px; }
+@media (max-width:360px) { .gtb-environment-grid { grid-template-columns:1fr; } }
+.screen.profile-form .gtb-profile-list { gap:12px; }
+.screen.profile-form .gtb-profile-row { gap:12px; flex-wrap:wrap; }
+.screen.profile-form .gtb-profile-row > button:first-of-type { min-width:120px; }
+.screen.profile-form > .gtb-profile-editor-heading { margin-top:24px; padding-top:20px; border-top:1px solid #00e5ff55; }
+.screen.history :is(.gtb-tabs,.gtb-filters,.gtb-totals,.gtb-charts,.rides) { gap:14px; }
+.screen.history .gtb-filters { margin-bottom:24px; }
+.screen.routes .gtb-environment-tile,.screen.route-detail .gtb-environment-tile { margin:0; }

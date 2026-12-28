@@ -46,8 +46,6 @@ async function ritOp(pid: string, routeId: string, startedAt: number): Promise<v
 }
 async function openPicker(): Promise<void> {
   btn('ROUTE RIJDEN')!.click();
-  await waitUntil(() => !!btn('ALLEEN RIJDEN'));
-  btn('ALLEEN RIJDEN')!.click();
   await waitUntil(() => kaarten().length > 0);
 }
 

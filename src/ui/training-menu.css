@@ -13,3 +13,22 @@
 .training-studio-feature strong {color:#58e7f2;}
 .training-studio-feature p {margin:0; line-height:1.4;}
 .training-studio-feature button {white-space:normal;}
+.training-editor .training-filters,.training-editor .training-library,.training-editor .training-actions,.training-editor .training-segment-list { width:min(100%,540px); }
+.training-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.training-filters input {grid-column:1/-1;}
+.training-filters :is(input,select) {width:100%;min-width:0;min-height:48px;box-sizing:border-box;}
+.training-library {display:grid;gap:14px;}
+.training-editor .training-card {display:grid;gap:8px;text-align:left;width:100%;}
+.training-editor .training-card strong {color:#58e7f2;overflow-wrap:anywhere;}
+.training-editor .training-card .training-profile {height:48px;width:100%;}
+.training-editor .training-profile > div {flex-basis:0;}
+.training-editor .training-actions {display:flex;flex-wrap:wrap;gap:12px;}
+.training-editor .training-actions > button {flex:1 1 160px;}
+.training-editor .training-rival-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:16px;width:min(100%,900px);}
+.training-editor .training-rival-card {display:flex;flex-direction:column;align-items:center;gap:8px;white-space:normal;padding:14px;}
+.training-editor .training-segment-list {padding:12px;border:1px solid #48dbe866;border-radius:9px;}
+.training-editor .training-segment-list summary {cursor:pointer;}
+.training-editor .training-segment-list li {margin:8px 0;}
+.screen.training-editor .training-remove {color:#ff829d;}
+.training-editor [role=alert]:empty {display:none;}
+@media(max-width:360px){.training-filters {grid-template-columns:1fr;}}

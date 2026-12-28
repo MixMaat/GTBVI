@@ -1,4 +1,5 @@
 import { studioInbox } from './studio-inbox';
+import { environmentPicker } from './environment-picker';
 // Routekiezer en routedetail (Fase B, ROUTE RIJDEN). Shell-laag: DOM en canvas. Geen spelgedrag.
 // Vormgeving: vertrouwde Eigen Route-opzet (kaartjes, profiel, kaart). Ontbrekende gegevens: "onbekend".
 // Nooit verzinnen: geen hoogte zonder hoogtegegevens, geen maximale helling zonder hoogteprofiel.
@@ -25,6 +26,8 @@ export interface RouteScreensOpts {
   readonly onRide: (route: RouteDef) => void;
   /** Actief profiel: bepaalt welke ritten meetellen voor "laatst gereden". */
   readonly profileId: () => string | undefined;
+  readonly rules?: () => HTMLElement;
+  readonly signal?: AbortSignal;
 }
 
 const nl = (n: number, digits = 1) => n.toLocaleString('nl-NL', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
@@ -150,13 +153,12 @@ export function createRouteScreens(o: RouteScreensOpts) {
   /** Routekiezer: standaardroutes en eigen GPX-routes, met zoeken, filter en sortering. */
   // Herlaadt de lijst zodra de kiezer weer zichtbaar wordt (na het verwijderen van een route, of een import)
   let verversen: () => void = () => {};
+  let detach: () => void = () => {};
+  let refresh: () => void = () => {};
   const picker: Screen<void> = {
     id: 'routekiezer',
-    onResume() {
-      // Een scherm kan tijdens een lopende IndexedDB-aanvraag worden verlaten (bijv. app shutdown).
-      // Vang de afgebroken aanvraag af zodat geen onbehandelde promise achterblijft.
-      void laadEigen().then(verversen).catch(() => { /* scherm/app kan inmiddels zijn afgesloten */ });
-    },
+    onResume() { refresh(); },
+    onLeave() { detach(); verversen=()=>{};refresh=()=>{}; },
     mount() {
       const s = el('section', 'screen routes');
       const terugKnop = el('button', undefined, '← Terug');
@@ -210,11 +212,11 @@ export function createRouteScreens(o: RouteScreensOpts) {
         render();
       });
       s.append(importeer, invoer);
-      studioLinks(s,'route');
-      const sync = el('button', undefined, 'Ververs Studio-routes'); sync.onclick=()=>void laadEigen().then(render).catch(()=>o.overlays.toast('Verversen mislukt.')); s.append(sync);
+
 
       const lijst = el('div', 'route-lijst');
       s.append(lijst);
+      const studio=el('div','training-studio-feature');studio.append(el('strong',undefined,'GTBVI STUDIO'),el('p',undefined,'Maak of wijzig routes in Studio. Opgeslagen routes worden automatisch geladen.'));studioLinks(studio,'route',false);s.append(studio);if(o.rules)s.append(o.rules());
 
       function render(): void {
         const alle: RouteDef[] = [...STANDAARD_ROUTE_DEFS, ...eigen];
@@ -253,10 +255,11 @@ export function createRouteScreens(o: RouteScreensOpts) {
         c.addEventListener(c === zoekveld ? 'input' : 'change', render);
       }
       verversen = render;
-      void laadEigen().then(render).catch(() => {
-        // De database kan tijdens het sluiten van de app al zijn vrijgegeven.
-        // De routekiezer blijft bruikbaar; bij een volgende opening wordt opnieuw geladen.
-      });
+      let running=false, again=false, closed=false;
+      refresh=()=>{if(closed||o.signal?.aborted)return;if(running){again=true;return;}running=true;void laadEigen().then(()=>{if(!closed&&!o.signal?.aborted)verversen();}).catch(()=>{/* app may have closed */}).finally(()=>{running=false;if(again&&!closed){again=false;refresh();}});};
+      const focus=()=>{if(!s.hidden)refresh();};const storage=(e:StorageEvent)=>{if(e.key===null||e.key.startsWith('gtb-studio-inbox-v1:route:'))focus();};const visibility=()=>{if(document.visibilityState==='visible')focus();};
+      const opts=o.signal?{signal:o.signal}:undefined;window.addEventListener('focus',focus,opts);window.addEventListener('storage',storage,opts);document.addEventListener('visibilitychange',visibility,opts);
+      detach=()=>{closed=true;window.removeEventListener('focus',focus);window.removeEventListener('storage',storage);document.removeEventListener('visibilitychange',visibility);};refresh();
       render();
       return s;
     },
@@ -294,6 +297,7 @@ export function createRouteScreens(o: RouteScreensOpts) {
         if (r.geo) { s.append(el('h3', undefined, 'Kaart')); s.append(kaartEl); }
         else s.append(el('p', 'geen', 'Geen kaart: deze route heeft geen coördinaten.'));
 
+        s.append(environmentPicker('route'));
         const start = el('button', 'p', 'RIJD DEZE ROUTE');
         start.addEventListener('click', () => o.onRide(r));
         s.append(start);

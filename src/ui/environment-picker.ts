@@ -1,0 +1,31 @@
+import { sceneryChoices, sceneryPreference, setSceneryPreference, type SceneryGame } from './scenery-627';
+import { trainingLocations, trainingLocation, setTrainingLocation } from './training-scene';
+
+type Choice = readonly [string, string, string];
+function picker(choices: readonly Choice[], selected: () => string, change: (v:string) => void): HTMLElement {
+  const box = document.createElement('div'); box.className = 'gtb-environment-picker';
+  box.setAttribute('role','group'); box.setAttribute('aria-label','Omgeving');
+  const title = document.createElement('strong'); title.textContent = 'OMGEVING'; box.append(title);
+  const grid = document.createElement('div'); grid.className = 'gtb-environment-grid'; box.append(grid);
+  const buttons: HTMLButtonElement[] = [];
+  const update = () => buttons.forEach(b => b.setAttribute('aria-pressed',String(b.dataset.environment === selected())));
+  for (const [id,label,src] of choices) {
+    const b = document.createElement('button'); b.type='button'; b.dataset.environment=id; b.className='gtb-environment-tile';
+    const im = document.createElement('img'); im.src=src; im.alt=''; im.loading='lazy';
+    im.onerror=()=>{im.hidden=true;};
+    const text = document.createElement('span'); text.textContent=label; b.append(im,text);
+    b.onclick=()=>{change(id);update();}; buttons.push(b); grid.append(b);
+  }
+  update(); return box;
+}
+const sceneryPreviews: Record<typeof sceneryChoices[number][0], string> = {
+  'vice-city': new URL('../assets/scenery/vice-city-buildings-01.webp',import.meta.url).href,
+  'ocean-drive': `${import.meta.env.BASE_URL}scenery-627/ocean-drive/ocean-drive-hotel-01.webp`,
+  'suburbia': `${import.meta.env.BASE_URL}scenery-627/suburbia/suburbia-distant-skyline-loop.webp`,
+};
+export function environmentPicker(game: SceneryGame): HTMLElement {
+  return picker(sceneryChoices.map(([id,label]):Choice=>[id,label,sceneryPreviews[id]]),()=>sceneryPreference(game),v=>setSceneryPreference(game,v));
+}
+export function trainingEnvironmentPicker(): HTMLElement {
+  return picker(trainingLocations.map(([id,label]):Choice=>[id,label,`${import.meta.env.BASE_URL}assets/training/training-${id}.webp`]),trainingLocation,setTrainingLocation);
+}
