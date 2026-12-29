@@ -10,7 +10,7 @@ import { exportRoute, importRoute, makeProfile } from '../../src/services/routes
 afterEach(()=>{vi.unstubAllGlobals();localStorage.removeItem(photoKey);setTrainingLocation('ocean-drive');});
 it('biedt Holland in ieder rijdend spel met eigen preview en acht trainingsomgevingen',()=>{
   const games:SceneryGame[]=['sprint8','route','ftp-test','vluchten','speed','achtervolging'];
-  for(const game of games){const p=environmentPicker(game);expect(p.querySelector('[data-environment=holland] img')?.getAttribute('src')).toContain('holland-preview.webp');}
+  for(const game of games){const p=environmentPicker(game);expect(p.querySelector('[data-environment=holland] img')?.getAttribute('src')).toContain(game==='sprint8'?'holland-crowd-preview.webp':'holland-preview.webp');}
   const p=trainingEnvironmentPicker();expect(p.querySelectorAll('.gtb-environment-tile')).toHaveLength(8);
   expect(p.querySelector('[data-environment=stal] img')?.getAttribute('src')).toContain('training-stal-preview.webp');
   expect(p.querySelector('[data-environment=custom] img')?.getAttribute('src')).toContain('training-custom-preview.webp');
@@ -27,6 +27,9 @@ it('tekent Holland met de juiste bewegingsrichting, grasberm en dieren, zonder s
     expect(calls.some(c=>/holland-(cow|horse|sheep)/.test(c.src))).toBe(true);
     expect(calls.every(c=>c.src.includes('holland-'))).toBe(true);
   }
+  calls.length=0;expect(drawScenery(g,1280,720,310,560,-20,true,'holland')).toBe(true);
+  expect(calls.some(c=>/\/crowd-0[123]\.webp/.test(c.src))).toBe(true);
+  expect(calls.every(c=>!c.src.includes('psv-crowd')&&!c.src.includes('az-crowd'))).toBe(true);
   for(const [w,h] of [[390,844],[844,390]]){calls.length=0;expect(drawScenery(g,w!,h!,h!*.43,h!*.8,-10000,false,'holland')).toBe(true);expect(calls.some(c=>c.src.includes('holland-road'))).toBe(true);}
 });
 it('houdt de foto lokaal en tekent hem achter het transparante kader; reset is mogelijk',async()=>{

@@ -1,0 +1,80 @@
+/* beta.58: final menu-only layout. No active ride, HUD, vault stage or result layout changes. */
+.screen:is(.game-choice,.settings,.profile-form,.routes,.route-detail,.history):not(:has(.mp-sprint-view,.mp-vault-play)):not([hidden]) {
+  display:flex; flex-flow:column nowrap; position:fixed; inset:0;
+  align-items:center; justify-content:flex-start; text-align:center;
+  gap:clamp(12px,2vw,20px); box-sizing:border-box;
+  min-height:0; max-height:100dvh; overflow-y:auto; overflow-x:hidden;
+  padding: max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+}
+.screen:is(.game-choice,.settings,.profile-form,.routes,.route-detail,.history):not(:has(.mp-sprint-view,.mp-vault-play)) > * { min-width:0; flex:0 0 auto; }
+.screen:is(.game-choice,.settings,.profile-form,.routes,.route-detail,.history):not(:has(.mp-sprint-view,.mp-vault-play)) :is(h1,h2) {
+  width:min(100%,900px); text-align:center; font:400 clamp(22px,4vw,36px)/1.2 var(--menu-title) !important; color:var(--menu-pink) !important; margin:0;
+}
+.screen:is(.game-choice,.settings,.profile-form,.routes,.route-detail,.history):not(:has(.mp-sprint-view,.mp-vault-play)) :is(h3,.gtb-environment-picker>strong,.training-studio-feature>strong) {
+  font:800 clamp(14px,2.4vw,18px)/1.4 var(--menu-font); color:var(--menu-cyan); letter-spacing:.5px;
+}
+.screen:is(.game-choice,.settings,.profile-form,.routes,.route-detail,.history):not(:has(.mp-sprint-view,.mp-vault-play)) :is(p,small,.gtb-choice-help) {
+  font:400 15px/1.5 system-ui,sans-serif; margin:0; letter-spacing:0;
+}
+.screen.game-choice:not(:has(.mp-sprint-view,.mp-vault-play)) .gtb-kicker { font:700 12px/1.4 var(--menu-font); letter-spacing:2px!important; }
+.screen.game-choice:not(:has(.mp-sprint-view,.mp-vault-play)) .gtb-choice-description { text-align:center; }
+.screen:is(.game-choice,.settings,.profile-form,.routes,.route-detail,.history):not(:has(.mp-sprint-view,.mp-vault-play)) button {
+  margin:0; min-width:0; max-width:100%; min-height:48px;
+  font:800 clamp(12px,2vw,15px)/1.35 var(--menu-font) !important;
+  letter-spacing:.35px; white-space:normal; overflow-wrap:anywhere; transform:none;
+}
+.screen:is(.game-choice,.settings,.profile-form,.routes,.route-detail,.history):not(:has(.mp-sprint-view,.mp-vault-play)) > :is(button,input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,label,.gtb-menu-nav) { width:min(100%,540px); margin:0; }
+.screen:is(.game-choice,.settings,.profile-form,.routes,.route-detail,.history):not(:has(.mp-sprint-view,.mp-vault-play)) [hidden] { display:none !important; }
+.screen.game-choice .gtb-choice-grid { display:grid; width:min(100%,900px); grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:16px; align-items:stretch; }
+.screen.game-choice .gtb-choice-grid:has(> :only-child) { width:min(100%,540px); }
+.screen.game-choice .gtb-choice-grid > .gtb-choice-option { width:100%; min-width:0; padding:14px; gap:12px; align-content:start; }
+.screen.game-choice .gtb-choice-option .gtb-choice-card { display:grid; grid-template-columns:56px minmax(0,1fr); align-items:center; text-align:left; gap:12px; width:100%; padding:10px; }
+.screen.game-choice .gtb-choice-card .gtb-choice-icon,.screen.game-choice .gtb-choice-card .gtb-choice-placeholder { width:56px; height:56px; min-width:0; display:grid; place-items:center; }
+.screen.game-choice .gtb-choice-artwork { display:block; width:100%; height:100%; object-fit:contain; }
+.screen.game-choice .gtb-choice-option .gtb-choice-help,.screen.game-choice .gtb-choice-option .gtb-choice-soon { margin:0; text-align:center; }
+.screen.game-choice .gtb-choice-option.gtb-vault-setup { width:min(100%,540px); justify-items:center; gap:14px; }
+.gtb-vault-setup > :is(p,button) { width:100%; }
+.gtb-vault-setup .gtb-vault-menu-art { display:block; width:min(100%,190px); max-height:none; height:auto; aspect-ratio:1; object-fit:contain; }
+.screen:is(.game-choice,.settings,.route-detail) .gtb-environment-picker { width:min(100%,900px); padding:14px; gap:14px; }
+.screen .gtb-environment-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.screen .gtb-environment-grid .gtb-environment-tile { padding:8px; min-height:0; margin:0; align-content:start; gap:8px; }
+.screen .gtb-environment-tile img { display:block; width:100%; height:auto; aspect-ratio:16/9; object-fit:contain; }
+.screen .gtb-environment-tile[aria-pressed=true] { border-color:var(--menu-yellow); color:var(--menu-yellow); background:#30243c; box-shadow:0 0 0 1px var(--menu-yellow); }
+.screen.training-editor .gtb-menu-nav { display:grid; gap:12px; }
+.screen.training-editor .gtb-menu-nav button { width:100%; }
+.screen.training-editor .training-filters,.screen.training-editor .training-library,.screen.training-editor .training-studio-feature,.screen.training-editor .training-actions { width:min(100%,900px); }
+.screen.training-editor .training-filters :is(input,select) { width:100%; margin:0; padding:10px; }
+.screen.training-editor .training-library { grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:14px; }
+.screen.training-editor .training-library > p { grid-column:1/-1; text-align:center; max-width:none; }
+.screen.training-editor .training-studio-feature { text-align:center; gap:12px; }
+.screen.training-editor .training-card small,.screen.training-editor .training-rivals-feature span,.screen.training-editor .training-rival-card span { font:400 14px/1.45 system-ui,sans-serif; }
+.screen.training-editor .training-rivals-feature { width:min(100%,900px); }
+.screen.training-editor .training-rival-grid { width:min(100%,900px); }
+.screen.training-editor .training-menu-hint { color:#e6d8f5; }
+.screen.routes .route-bar,.screen.routes .route-lijst { width:min(100%,900px); }
+.screen.routes .route-bar { display:flex; gap:12px; }
+.screen.routes .route-bar > * { min-width:0; max-width:100%; }
+.screen.routes .route-lijst { grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:14px; }
+.screen.gtb-home .gtb-game-grid { gap:16px; }
+@media (min-width:650px) {
+  .screen .gtb-environment-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .screen.training-editor .training-filters { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (min-width:860px) {
+  .screen .gtb-environment-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@media (max-width:380px) {
+  .screen .gtb-environment-grid,.screen.training-editor .training-filters { grid-template-columns:1fr; }
+}
+@media (orientation:landscape) and (max-height:550px) {
+  .screen:is(.game-choice,.settings,.profile-form,.routes,.route-detail,.history):not(:has(.mp-sprint-view,.mp-vault-play)):not([hidden]) { gap:12px; padding-block:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-bottom)); }
+  .gtb-vault-setup .gtb-vault-menu-art { width:min(100%,128px); }
+}
+.screen.game-choice .gtb-choice-placeholder[data-icon]::before { content:attr(data-icon); font:400 16px/1 var(--menu-title); }
+.gtb-environment-picker:has([data-environment=custom][aria-pressed=false]) .gtb-custom-photo { display:none; }
+/* Match the stronger legacy direct-child selectors, so previews really use the available width. */
+.screen:is(.game-choice,.settings,.route-detail):not(:has(.mp-sprint-view,.mp-vault-play)) > .gtb-environment-picker,
+.screen.game-choice:not(:has(.mp-sprint-view,.mp-vault-play)) > :is(.training-filters,.training-library,.training-studio-feature,.training-actions,.training-rivals-feature) { width:min(100%,900px); }
+.screen:is(.game-choice,.settings):not(:has(.mp-sprint-view,.mp-vault-play)) > h2 { width:min(100%,900px); }
+.screen.training-editor .training-rivals-feature span:not(.training-rivals-cta) { color:#e6d8f5; }
+@media (max-width:520px) { .screen.training-editor .training-filters { grid-template-columns:1fr; } }

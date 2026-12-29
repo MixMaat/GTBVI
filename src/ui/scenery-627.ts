@@ -9,8 +9,8 @@ export type SceneryGame = 'vluchten' | 'route' | 'speed' | 'achtervolging' | 'tr
 export function sceneryOptions(game: SceneryGame) {
   return sceneryChoices.filter(([id]) => {
     if (id === 'holland' || id === 'alkmaar') return game !== 'training';
-    if (id === 'philips-stadion' || id === 'az-stadion') return ['sprint8','route','ftp-test'].includes(game);
-    if (id === 'eindhoven') return ['sprint8','vluchten','route','ftp-test'].includes(game);
+    if (id === 'philips-stadion' || id === 'az-stadion') return ['sprint8','route','ftp-test','speed','achtervolging'].includes(game);
+    if (id === 'eindhoven') return game !== 'training';
     return true;
   });
 }

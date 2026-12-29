@@ -6,10 +6,10 @@ import { preloadAzStadion, preloadPhilipsStadion } from './philips-stadion-scene
 import { trainingLocations, trainingLocation, setTrainingLocation } from './training-scene';
 
 type Choice = readonly [string, string, string];
-function picker(choices: readonly Choice[], selected: () => string, change: (v:string) => void): HTMLElement {
+function picker(choices: readonly Choice[], selected: () => string, change: (v:string) => void, heading = 'OMGEVING'): HTMLElement {
   const box = document.createElement('div'); box.className = 'gtb-environment-picker';
-  box.setAttribute('role','group'); box.setAttribute('aria-label','Omgeving');
-  const title = document.createElement('strong'); title.textContent = 'OMGEVING'; box.append(title);
+  box.setAttribute('role','group'); box.setAttribute('aria-label',heading);
+  const title = document.createElement('strong'); title.textContent = heading; box.append(title);
   const grid = document.createElement('div'); grid.className = 'gtb-environment-grid'; box.append(grid);
   const buttons: HTMLButtonElement[] = [];
   const update = () => buttons.forEach(b => b.setAttribute('aria-pressed',String(b.dataset.environment === selected())));
@@ -32,13 +32,21 @@ const sceneryPreviews: Record<typeof sceneryChoices[number][0], string> = {
   'eindhoven': new URL('../assets/scenery/eindhoven-preview.webp',import.meta.url).href,
   'suburbia': `${import.meta.env.BASE_URL}scenery-627/suburbia/suburbia-distant-skyline-loop.webp`,
 };
-const eindhovenSprintPreview = new URL('../assets/scenery/eindhoven-psv-preview.webp',import.meta.url).href;
+const sprintPreviews: Partial<Record<typeof sceneryChoices[number][0], string>> = {
+  eindhoven: new URL('../assets/scenery/eindhoven-psv-preview.webp',import.meta.url).href,
+  holland: new URL('../assets/scenery/holland-crowd-preview.webp',import.meta.url).href,
+};
+const quietPreviews: Partial<Record<typeof sceneryChoices[number][0], string>> = {
+  alkmaar: new URL('../assets/scenery/alkmaar-quiet-preview.webp',import.meta.url).href,
+  'az-stadion': new URL('../assets/scenery/az-stadion-quiet-preview.webp',import.meta.url).href,
+  'philips-stadion': new URL('../assets/scenery/philips-stadion-quiet-preview.webp',import.meta.url).href,
+};
 export function environmentPicker(game: SceneryGame): HTMLElement {
   if (sceneryPreference(game) === 'philips-stadion') preloadPhilipsStadion();
   if (sceneryPreference(game) === 'az-stadion') preloadAzStadion();
   if (sceneryPreference(game) === 'holland') preloadHolland();
   if (sceneryPreference(game) === 'alkmaar') preloadAlkmaar();
-  return picker(sceneryOptions(game).map(([id,label]):Choice=>[id,label,game === 'sprint8' && id === 'eindhoven' ? eindhovenSprintPreview : sceneryPreviews[id]]),()=>sceneryPreference(game),v=>{
+  return picker(sceneryOptions(game).map(([id,label]):Choice=>[id,label,(game === 'sprint8' ? sprintPreviews[id] : quietPreviews[id]) ?? sceneryPreviews[id]]),()=>sceneryPreference(game),v=>{
     setSceneryPreference(game,v);
     if (sceneryPreference(game) === 'philips-stadion') preloadPhilipsStadion();
     if (sceneryPreference(game) === 'az-stadion') preloadAzStadion();
@@ -47,7 +55,7 @@ export function environmentPicker(game: SceneryGame): HTMLElement {
   });
 }
 export function trainingEnvironmentPicker(): HTMLElement {
-  const box=picker(trainingLocations.map(([id,label]):Choice=>[id,label,`${import.meta.env.BASE_URL}assets/training/training-${id==='custom'?'custom-preview':id==='stal'?'stal-preview':id==='az-stadion'?'az-stadion-preview':id}.webp`]),trainingLocation,setTrainingLocation);
+  const box=picker(trainingLocations.map(([id,label]):Choice=>[id,label,`${import.meta.env.BASE_URL}assets/training/training-${id==='custom'?'custom-preview':id==='stal'?'stal-preview':id==='az-stadion'?'az-stadion-preview':id}.webp`]),trainingLocation,setTrainingLocation,'TRAININGSOMGEVING');
   const tile=box.querySelector<HTMLImageElement>('[data-environment=custom] img')!;
   const refresh=()=>refreshCustomTile(tile);
   box.append(customPhotoControls(refresh));refresh();return box;

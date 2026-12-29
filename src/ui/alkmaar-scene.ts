@@ -12,7 +12,7 @@ export const alkmaarSequence = [
 const sky = 'alkmaar-sky.webp', skyline = 'alkmaar-skyline.webp';
 const sidewalk = 'alkmaar-sidewalk.webp', road = 'alkmaar-road.webp';
 const supporters = ['alkmaar-az-crowd-01.webp','alkmaar-az-crowd-02.webp','alkmaar-az-crowd-03.webp'] as const;
-const required = [...new Set([sky, skyline, sidewalk, road, ...alkmaarSequence, ...supporters])];
+const required = [...new Set([sky, skyline, sidewalk, road, ...alkmaarSequence])];
 const urls = import.meta.glob('../assets/scenery/alkmaar-*.webp', { eager:true, query:'?url', import:'default' }) as Record<string,string>;
 const images = new Map<string, HTMLImageElement>();
 function load(file:string):HTMLImageElement {
@@ -32,13 +32,13 @@ const placements: Record<string, readonly (readonly [string,number])[]> = {
 };
 const objects = new Map(layout.objects.map(o=>[o.file,o]));
 export function preloadAlkmaar():void {
-  if(typeof Image!=='undefined') [...required,...new Set(Object.values(placements).flatMap(p=>p.map(([file])=>file)))].forEach(load);
+  if(typeof Image!=='undefined') [...required,...supporters,...new Set(Object.values(placements).flatMap(p=>p.map(([file])=>file)))].forEach(load);
 }
-export function drawAlkmaar(g:CanvasRenderingContext2D,w:number,h:number,top:number,bottom:number,offset:number):boolean {
+export function drawAlkmaar(g:CanvasRenderingContext2D,w:number,h:number,top:number,bottom:number,offset:number,crowd=false):boolean {
   if(typeof Image==='undefined'||![w,h,top,bottom].every(Number.isFinite)||!(w>0&&top>0&&bottom>top&&h>=bottom))return false;
   preloadAlkmaar(); const d=Number.isFinite(offset)?offset:0;
   g.save();g.beginPath();g.rect(0,0,w,h);g.clip();g.fillStyle='#160f28';g.fillRect(0,0,w,h);
-  if(!required.every(f=>ready(load(f)))){
+  if(!(crowd?[...required,...supporters]:required).every(f=>ready(load(f)))){
     g.fillStyle='#302b37';g.fillRect(0,top,w,bottom-top);g.restore();return true;
   }
   g.drawImage(load(sky),0,0,w,top);
@@ -63,11 +63,11 @@ export function drawAlkmaar(g:CanvasRenderingContext2D,w:number,h:number,top:num
     const height=o.displayHeightAtReference*top/layout.referenceViewport.roadTop,width=height*o.width/o.height;
     g.drawImage(im,x+midWidth*fraction-width*o.groundAnchorX/o.width,top*.98-height*o.groundAnchorY/o.height,width,height);
   }
-  // Always show AZ supporters, including games that normally omit crowds.
+  // AZ supporters are a Sprint 8-only foreground layer.
   // Shared canvas keeps feet aligned on the far edge of the road.
   // Keep the market architecture visible above the foreground crowd.
   const crowdHeight=top*.30;
-  strip(supporters,top*.98-crowdHeight,crowdHeight,.80);
+  if(crowd) strip(supporters,top*.98-crowdHeight,crowdHeight,.80);
   strip([road],top,bottom-top,1,roadWidth);
   g.restore();return true;
 }

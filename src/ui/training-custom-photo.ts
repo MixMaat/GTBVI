@@ -37,7 +37,7 @@ export function customPhotoControls(refresh:()=>void):HTMLElement {
   const reset=document.createElement('button');reset.type='button';reset.textContent='Standaarduitzicht herstellen';
   const status=document.createElement('p');status.setAttribute('role','status');
   const update=()=>{reset.disabled=!readCustomPhoto();refresh();};reset.disabled=!readCustomPhoto();
-  file.onchange=async()=>{const f=file.files?.[0];file.value='';if(!f)return;choose.disabled=reset.disabled=true;try{await saveCustomPhoto(f);status.textContent='Foto bewaard. Kies de tegel Eigen uitzicht om ermee te trainen.';}catch(e){status.textContent=`Foto niet bewaard: ${String(e)}`;}finally{choose.disabled=false;update();}};
+  file.onchange=async()=>{const f=file.files?.[0];file.value='';if(!f)return;choose.disabled=reset.disabled=true;try{await saveCustomPhoto(f);status.textContent='Foto bewaard. Je kunt nu trainen met je eigen uitzicht.';}catch(e){status.textContent=`Foto niet bewaard: ${String(e)}`;}finally{choose.disabled=false;update();}};
   reset.onclick=()=>{try{localStorage.removeItem(photoKey);status.textContent='Standaarduitzicht hersteld.';update();}catch(e){status.textContent=String(e);}};
   box.append(label,file,choose,reset,status);return box;
 }

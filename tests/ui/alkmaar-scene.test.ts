@@ -16,11 +16,12 @@ it('houdt de weg en parallax tegengesteld aan de fietsrichting en houdt de overg
   const g={save(){},restore(){},beginPath(){},rect(){},clip(){},fillRect(){},drawImage(im:ReadyImage,x:number,y:number,_w:number,h:number){calls.push({src:im.src,x,y,h});}} as unknown as CanvasRenderingContext2D;
   for(const game of games){
     calls.length=0;const offset=sceneryTravelOffset(game,20);
-    expect(drawScenery(g,1280,720,310,560,offset,false,'alkmaar')).toBe(true);
+    expect(drawScenery(g,1280,720,310,560,offset,game==='sprint8','alkmaar')).toBe(true);
     expect(offset).toBe(['sprint8','ftp-test','vluchten'].includes(game)?-20:20);
     expect(calls.some(c=>c.src.includes('alkmaar-road')&&Math.abs(c.x+offset)<1e-8&&c.y===310&&c.h===250)).toBe(true);
     expect(calls.some(c=>c.src.includes('alkmaar-sky')&&c.x===0)).toBe(true);
-    expect(calls.some(c=>c.src.includes('alkmaar-az-crowd')&&Math.abs(c.x+offset*.80)<1e-8)).toBe(true);
+    expect(calls.some(c=>c.src.includes('alkmaar-az-crowd')&&Math.abs(c.x+offset*.80)<1e-8)).toBe(game==='sprint8');
+    expect(calls.some(c=>c.src.includes('alkmaar-az-crowd'))).toBe(game==='sprint8');
     expect(calls.some(c=>c.src.includes('psv-crowd'))).toBe(false);
   }
   const width=310*.92*1600/533;
@@ -36,7 +37,7 @@ it('houdt de weg en parallax tegengesteld aan de fietsrichting en houdt de overg
 it('toont Alkmaar in elk buitenspel, bewaart voorkeuren per spel en biedt een aparte AZ-trainingsruimte',()=>{
   for(const game of games){
     const p=environmentPicker(game);const tile=p.querySelector<HTMLButtonElement>('[data-environment=alkmaar]')!;
-    expect(tile.querySelector('img')?.src).toContain('alkmaar-preview.webp');tile.click();expect(sceneryPreference(game)).toBe('alkmaar');
+    expect(tile.querySelector('img')?.src).toContain(game==='sprint8'?'alkmaar-preview.webp':'alkmaar-quiet-preview.webp');tile.click();expect(sceneryPreference(game)).toBe('alkmaar');
     expect(localStorage.getItem(`gtb-scenery-627-${game}`)).toBe('alkmaar');
   }
   setSceneryPreference('speed','vice-city');expect(sceneryPreference('sprint8')).toBe('alkmaar');

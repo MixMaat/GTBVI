@@ -4,6 +4,15 @@ import { wrapOffset } from './scenery-627';
 // Artwork is visual only. Signed offsets follow the common scenery contract.
 const urls = import.meta.glob('../assets/scenery/holland-*.webp', { eager:true, query:'?url', import:'default' }) as Record<string,string>;
 const images = new Map<string,HTMLImageElement>();
+const spectators = [
+  new URL('../assets/scenery/crowd-01.webp',import.meta.url).href,
+  new URL('../assets/scenery/crowd-02.webp',import.meta.url).href,
+  new URL('../assets/scenery/crowd-03.webp',import.meta.url).href,
+];
+const crowdImages = new Map<string,HTMLImageElement>();
+function crowdImage(url:string):HTMLImageElement {
+  let im=crowdImages.get(url);if(!im){im=new Image();im.src=url;crowdImages.set(url,im);}return im;
+}
 const sky='holland-sky.webp', verge='holland-sidewalk.webp', road='holland-road.webp';
 const horizons=layout.layers[1]!.files!, landscapes=layout.layers[2]!.files!;
 const required=[sky,verge,road,...horizons,...landscapes];
@@ -14,7 +23,7 @@ function load(file:string):HTMLImageElement {
 }
 function ready(im:HTMLImageElement):boolean {return im.complete&&im.naturalWidth>0&&im.naturalHeight>0;}
 export function preloadHolland():void {if(typeof Image!=='undefined') [...required,...layout.objects.map(o=>o.file)].forEach(load);}
-export function drawHolland(g:CanvasRenderingContext2D,w:number,h:number,top:number,bottom:number,offset:number):boolean {
+export function drawHolland(g:CanvasRenderingContext2D,w:number,h:number,top:number,bottom:number,offset:number,crowd=false):boolean {
   if(typeof Image==='undefined'||![w,h,top,bottom].every(Number.isFinite)||!(w>0&&top>0&&bottom>top&&h>=bottom))return false;
   preloadHolland(); const d=Number.isFinite(offset)?offset:0;
   g.save();g.beginPath();g.rect(0,0,w,h);g.clip();g.fillStyle='#160f28';g.fillRect(0,0,w,h);
@@ -51,6 +60,16 @@ export function drawHolland(g:CanvasRenderingContext2D,w:number,h:number,top:num
   props(objects.filter(o=>/-(fence|gate)-/.test(o.file)),1100,top*.965,.65);
   const roadWidth=(bottom-top)*1600/533;
   strip([verge],top*.94,top*.06,.80,roadWidth);
+  if(crowd){
+    const group=spectators.map(crowdImage);
+    if(group.every(ready)){
+      const height=top*.30,widths=group.map(im=>height*im.naturalWidth/im.naturalHeight);
+      const period=widths.reduce((sum,width)=>sum+width,0);
+      for(let x=-wrapOffset(d*.80,period);x<w;)group.forEach((im,i)=>{
+        const width=widths[i]!;if(x+width>0&&x<w)g.drawImage(im,x,top*.98-height,width+.5,height);x+=width;
+      });
+    }
+  }
   strip([road],top,bottom-top,1,roadWidth);
   g.restore();return true;
 }

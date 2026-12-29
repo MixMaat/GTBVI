@@ -61,6 +61,7 @@ import './ui/game-rules.css';
 import './ui/menu-standard.css';
 import './ui/game-standard.css';
 import './ui/responsive-a.css';
+import './ui/menu-adaptive.css';
 import { createTrainingScene } from './ui/training-scene';
 
 export interface AppOptions {
@@ -267,12 +268,12 @@ export function createApp(opts: AppOptions): App {
     }).finally(()=>{closingGame=false;});
   }
   const vaultChoice: Screen<void> = { id:'vault-choice', mount(){
-    const page=el('section','screen game-choice'); page.append(el('h2','gtb-choice-title','OPEN DE KLUIS · COMBINATIE'));
+    const page=el('section','screen game-choice'); page.append(el('p','gtb-kicker','KIES JE SPEELWIJZE'),el('h2','gtb-choice-title','OPEN DE KLUIS · COMBINATIE'));const choices=el('div','gtb-choice-grid');page.append(choices);
     for(const [label,detail,action] of [
       ['ALLEEN SPELEN','Vermogen en cadans',()=>{if(device.connection!=='connected'){overlays.toast('Verbind eerst je trainer.',4000);return;}openVault(vaultCombination);}],
       ['CO-OP','Samen de kluis kraken',()=>openLobby('vault-coop')],
       ['1 VS 1','Kraker tegen bewaker',()=>openLobby('vault-versus')]
-    ] as const){const wrap=el('div','gtb-choice-option');const b=el('button','gtb-choice-card',label);b.onclick=action;wrap.append(b,el('small','gtb-choice-help',detail),rulesButton(label==='CO-OP'?'vault-coop':label==='1 VS 1'?'vault-versus':'vault-combination'));page.append(wrap);}
+    ] as const){const wrap=el('div','gtb-choice-option');const b=el('button',`gtb-choice-card ${label==='ALLEEN SPELEN'?'gtb-choice-solo':'gtb-choice-multi'}`);const icon=el('span','gtb-choice-icon');if(label==='ALLEEN SPELEN'){const image=el('img','gtb-choice-artwork');image.src=wantedArtwork('kluis-combinatie')??'';image.alt='';icon.append(image);}else{icon.classList.add('gtb-choice-placeholder');icon.dataset.icon=label==='CO-OP'?'2P':'1V1';icon.setAttribute('aria-hidden','true');}b.append(icon,el('span',undefined,label));b.onclick=action;wrap.append(b,el('small','gtb-choice-help',detail),rulesButton(label==='CO-OP'?'vault-coop':label==='1 VS 1'?'vault-versus':'vault-combination'));choices.append(wrap);}
     const back=el('button','gtb-back','TERUG');back.onclick=()=>void router.pop();page.append(back);return page;
   }};
   const studioScreen: Screen<void> = { id: 'studio', mount() {
@@ -363,7 +364,7 @@ export function createApp(opts: AppOptions): App {
       const kluisGrid = grid;
       for (const variant of ['vermogen', 'cadans', 'combinatie']) {
         const tile = el('button', 'gtb-game-card');
-        tile.onclick=()=>{if(variant==='combinatie'){router.push(vaultChoice,undefined);return;}if(device.connection!=='connected'){overlays.toast('Verbind eerst je trainer.',4000);return;}router.push({id:'vault-setup',mount(){const p=el('section','screen game-choice');p.append(el('h2',undefined,`OPEN DE KLUIS · ${variant.toUpperCase()}`));const art=el('img','gtb-vault-menu-art');art.src=wantedArtwork(`kluis-${variant}`)??'';art.alt='';p.append(art,el('p',undefined,variant==='cadans'?'Kraak de cadanscode in ERG.':'Blijf in de vermogenszone in SIM.'),rulesButton(variant==='cadans'?'vault-cadence':'vault-power'));const b=el('button','p','START');b.onclick=()=>openVault(variant==='cadans'?vaultCadence:vaultPower);const back=el('button',undefined,'← TERUG');back.onclick=()=>void router.pop();p.append(b,back);return p;}},undefined);};
+        tile.onclick=()=>{if(variant==='combinatie'){router.push(vaultChoice,undefined);return;}if(device.connection!=='connected'){overlays.toast('Verbind eerst je trainer.',4000);return;}router.push({id:'vault-setup',mount(){const p=el('section','screen game-choice');p.append(el('p','gtb-kicker','ALLEEN SPELEN'),el('h2','gtb-choice-title',`OPEN DE KLUIS · ${variant.toUpperCase()}`));const wrap=el('div','gtb-choice-option gtb-vault-setup');const art=el('img','gtb-vault-menu-art');art.src=wantedArtwork(`kluis-${variant}`)??'';art.alt='';const b=el('button','p','START');b.onclick=()=>openVault(variant==='cadans'?vaultCadence:vaultPower);wrap.append(art,el('p','gtb-choice-description',variant==='cadans'?'Kraak de cadanscode in ERG.':'Blijf in de vermogenszone in SIM.'),b,rulesButton(variant==='cadans'?'vault-cadence':'vault-power'));const back=el('button','gtb-back','← TERUG');back.onclick=()=>void router.pop();p.append(wrap,back);return p;}},undefined);};
         const icon = el('span', 'gtb-game-icon');
         const image = el('img', 'gtb-game-artwork'); image.src = wantedArtwork(`kluis-${variant}`) ?? ''; image.alt = '';
         icon.append(image);
@@ -483,7 +484,7 @@ export function createApp(opts: AppOptions): App {
       multi.disabled = !['sprint8', 'vluchten'].includes(module.meta.id);
       multi.addEventListener('click', () => openLobby(module.meta.id));
       multiWrap.append(multi, el('small', 'gtb-choice-help', 'Speel met twee trainers op verschillende locaties'), el('em', 'gtb-choice-soon', multi.disabled ? 'BINNENKORT BESCHIKBAAR' : module.meta.id === 'sprint8' ? 'ONLINE WEDSTRIJD' : 'ONLINE WEDSTRIJD'));
-      page.append(soloWrap); if(module.meta.id!=='ftp-test')page.append(multiWrap);
+      const choices=el('div','gtb-choice-grid');choices.append(soloWrap);if(module.meta.id!=='ftp-test')choices.append(multiWrap);page.append(choices);
       if(gameRules[module.meta.id])page.append(rulesButton(module.meta.id));
       if (module.meta.id === 'vluchten' || module.meta.id === 'sprint8' || module.meta.id === 'ftp-test') page.append(environmentPicker(module.meta.id)); // shared by solo and multiplayer where available
       const back = el('button', 'gtb-back', '← TERUG NAAR MENU');

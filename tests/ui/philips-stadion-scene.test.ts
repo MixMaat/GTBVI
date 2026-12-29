@@ -48,18 +48,17 @@ it('tekent gras, tribunes en bestaand PSV-publiek op vaste ankers; alle bewegend
     expect(layer('psv-crowd').length).toBeGreaterThan(0);
     expect(layer('psv-crowd').every(c=>Math.abs(c.h-h*.43*.42)<1e-8 && Math.abs(c.y+c.h-(h*.43+(h*.77-h*.43)*.28))<1e-8)).toBe(true);
   }
-  // The actual shared entry point must draw the supporters even when a game
-  // normally passes crowd=false (Eigen Route and FTP).
-  for (const game of ['sprint8','ftp-test','route'] as const) {
+  // All games share the same parallax; only Sprint 8 requests the fans.
+  for (const game of ['sprint8','ftp-test','route','speed','achtervolging'] as const) {
     calls.length=0;
     expect(drawScenery(g,1280,720,top,bottom,sceneryTravelOffset(game,20),game==='sprint8','philips-stadion')).toBe(true);
-    const sign = game==='route' ? -1 : 1;
+    const sign = ['route','speed','achtervolging'].includes(game) ? -1 : 1;
     at('stadion-skyline',sign*20*.72);
     at('stadion-buildings-01',sign*20*.75);
     at('stadion-sidewalk',sign*20*.86);
-    at('psv-crowd-01',sign*20*.86);
+    if(game==='sprint8')at('psv-crowd-01',sign*20*.86);
     at('stadion-road',sign*20);
-    expect(layer('psv-crowd').length).toBeGreaterThan(0);
+    expect(layer('psv-crowd').length>0).toBe(game==='sprint8');
   }
   calls.length=0;expect(drawPhilipsStadion(g,1280,720,top,bottom,20,false)).toBe(true);
   expect(layer('psv-crowd').length).toBe(0);

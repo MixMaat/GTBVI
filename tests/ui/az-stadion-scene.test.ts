@@ -5,7 +5,7 @@ import { sceneryOptions, sceneryPreference, sceneryTravelOffset, setSceneryPrefe
 import { environmentPicker, trainingEnvironmentPicker } from '../../src/ui/environment-picker';
 import { exportRoute, importRoute, makeProfile } from '../../src/services/routes/creator';
 
-const games = ['sprint8','route','ftp-test'] as const;
+const games = ['sprint8','route','ftp-test','speed','achtervolging'] as const;
 afterEach(()=>{vi.unstubAllGlobals();for(const game of games)setSceneryPreference(game,'vice-city');});
 it('gebruikt dezelfde stadionparallax en publiekshoogte als Philips, in beide rijrichtingen',()=>{
   let loaded=true;
@@ -21,8 +21,8 @@ it('gebruikt dezelfde stadionparallax en publiekshoogte als Philips, in beide ri
   const top=310,bottom=560;
   for(const game of games){
     calls.length=0; const d=sceneryTravelOffset(game,20);
-    expect(drawScenery(g,1280,720,top,bottom,d,false,'az-stadion')).toBe(true);
-    for(const [name,speed] of [['az-stadion-sky',0],['az-stadion-skyline.webp',.72],['az-stadion-buildings-01',.75],['az-stadion-sidewalk',.86],['alkmaar-az-crowd-01',.86],['az-stadion-road',1]] as const){
+    expect(drawScenery(g,1280,720,top,bottom,d,game==='sprint8','az-stadion')).toBe(true);
+    for(const [name,speed] of [['az-stadion-sky',0],['az-stadion-skyline.webp',.72],['az-stadion-buildings-01',.75],['az-stadion-sidewalk',.86],['az-stadion-road',1]] as const){
       // Match the exact sky filename rather than the skyline prefix.
       const token=name==='az-stadion-sky'?'az-stadion-sky.webp':name;
       expect(calls.some(c=>c.src.includes(token)&&Math.abs(c.x+d*speed)<1e-8)).toBe(true);
@@ -31,7 +31,8 @@ it('gebruikt dezelfde stadionparallax en publiekshoogte als Philips, in beide ri
     expect(calls.some(c=>c.src.includes('az-stadion-buildings-02'))).toBe(true);
     expect(calls.some(c=>c.src.includes('psv-crowd'))).toBe(false);
     const crowd=calls.filter(c=>c.src.includes('alkmaar-az-crowd'));
-    expect(crowd.length).toBeGreaterThan(0);
+    expect(crowd.length>0).toBe(game==='sprint8');
+    if(game==='sprint8')expect(crowd.some(c=>c.src.includes('alkmaar-az-crowd-01')&&Math.abs(c.x+d*.86)<1e-8)).toBe(true);
     for(const c of crowd){
       expect(c.h).toBeCloseTo(top*.42,8);
       expect(c.y+c.h).toBeCloseTo(top+(bottom-top)*.28,8);
@@ -40,8 +41,10 @@ it('gebruikt dezelfde stadionparallax en publiekshoogte als Philips, in beide ri
     expect(calls.filter(c=>c.src.includes('az-stadion-road')).every(c=>c.y===top&&c.h===bottom-top)).toBe(true);
   }
   for(const [w,h] of [[390,844],[844,390]] as const){
-    calls.length=0;expect(drawScenery(g,w,h,h*.43,h*.77,-10000,false,'az-stadion')).toBe(true);
+    calls.length=0;expect(drawScenery(g,w,h,h*.43,h*.77,-10000,true,'az-stadion')).toBe(true);
     expect(calls.some(c=>c.src.includes('alkmaar-az-crowd'))).toBe(true);
+    calls.length=0;expect(drawScenery(g,w,h,h*.43,h*.77,-10000,false,'az-stadion')).toBe(true);
+    expect(calls.some(c=>c.src.includes('alkmaar-az-crowd'))).toBe(false);
   }
   loaded=false;calls.length=0;expect(drawScenery(g,1280,720,top,bottom,0,false,'az-stadion')).toBe(true);
   expect(calls).toHaveLength(0);
@@ -50,11 +53,11 @@ it('biedt een afzonderlijke stadionkeuze en behoudt de AZ-trainingslocatie en St
   for(const game of games){
     const picker=environmentPicker(game);
     const tile=picker.querySelector<HTMLButtonElement>('[data-environment="az-stadion"]')!;
-    expect(tile.querySelector('img')?.src).toContain('az-stadion-preview.webp');
+    expect(tile.querySelector('img')?.src).toContain(game==='sprint8'?'az-stadion-preview.webp':'az-stadion-quiet-preview.webp');
     tile.click();expect(sceneryPreference(game)).toBe('az-stadion');
   }
   setSceneryPreference('route','alkmaar');expect(sceneryPreference('sprint8')).toBe('az-stadion');
-  for(const game of ['vluchten','speed','achtervolging','training'] as const)expect(sceneryOptions(game).some(([id])=>id==='az-stadion')).toBe(false);
+  for(const game of ['vluchten','training'] as const)expect(sceneryOptions(game).some(([id])=>id==='az-stadion')).toBe(false);
   expect(trainingEnvironmentPicker().querySelector('[data-environment="az-stadion"] img')?.getAttribute('src')).toContain('training-az-stadion-preview.webp');
   const r={...makeProfile('AZ',[{km:1,grade:0}]),preferredEnvironment:'az-stadion'};
   expect(importRoute(exportRoute(r)).preferredEnvironment).toBe('az-stadion');

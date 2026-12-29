@@ -23,7 +23,7 @@ describe('Trainingsbibliotheek 6A',()=>{
  it('toont rival eerst, filtert, start vanuit detail en ververst na Studio-opslag',async()=>{
   localStorage.setItem(key,JSON.stringify(entries));const host=document.createElement('div');document.body.append(host);router=new Router(host);
   await router.setRoot({id:'home',mount:()=>document.createElement('div')},undefined);const start=vi.fn();router.push(trainingCreator(router,start),undefined);
-  const page=host.querySelector('.training-editor')!;expect(page.querySelector('button')?.textContent).toContain('TRAIN WITH THE RIVALS');expect(page.textContent).not.toContain('Opslaan');
+  const page=host.querySelector('.training-editor')!;expect(page.querySelector('button')?.textContent).toContain('TRAIN WITH THE RIVALS');expect(page.textContent).not.toContain('Opslaan');expect(page.querySelector('.gtb-environment-picker')).toBeNull();
   expect(page.querySelectorAll('.training-card')).toHaveLength(3);
   const mode=page.querySelector<HTMLSelectElement>('[aria-label="Trainingsvorm"]')!;mode.value='erg';mode.dispatchEvent(new Event('change'));expect(page.querySelectorAll('.training-card')).toHaveLength(1);
   page.querySelector<HTMLButtonElement>('.training-card')!.click();expect(router.currentId).toBe('training:a');
@@ -44,4 +44,24 @@ describe('Trainingsbibliotheek 6A',()=>{
   expect(page.querySelectorAll('.training-card')).toHaveLength(2);expect(localStorage.getItem(inbox)).toBeNull();
   expect(page.textContent).toContain('GTBVI STUDIO');
  });
+});
+
+it('kiest de trainingsomgeving alleen in het startscherm, ook bij Rivals; terug onder spelregels',async()=>{
+  const host=document.createElement('div');document.body.append(host);router=new Router(host);
+  await router.setRoot({id:'home',mount:()=>document.createElement('div')},undefined);
+  const start=vi.fn(),rules=vi.fn();router.push(trainingCreator(router,start,rules),undefined);
+  const menu=host.querySelector('.training-editor')!;
+  expect(menu.querySelector('.gtb-environment-picker')).toBeNull();
+  expect([...menu.querySelectorAll('.gtb-menu-nav button')].map(b=>b.textContent)).toEqual(['SPELREGELS','← TERUG']);
+  menu.querySelector<HTMLButtonElement>('.training-rivals-feature')!.click();
+  const rivals=host.querySelector('[data-screen=training-rivals]')!;
+  expect(rivals.querySelector('.gtb-environment-picker')).toBeNull();
+  rivals.querySelector<HTMLButtonElement>('.training-rival-card')!.click();
+  expect(rivals.querySelectorAll('.gtb-environment-picker')).toHaveLength(1);
+  expect(rivals.querySelectorAll('.gtb-environment-tile')).toHaveLength(8);
+  expect(rivals.querySelector('.gtb-environment-picker select')).toBeNull();
+  rivals.querySelector<HTMLButtonElement>('[data-environment=az-stadion]')!.click();
+  expect(localStorage.getItem('gtb-training-location-v1')).toBe('az-stadion');
+  [...rivals.querySelectorAll('button')].find(b=>b.textContent==='START TRAINING')!.click();
+  expect(start).toHaveBeenCalledTimes(1);
 });

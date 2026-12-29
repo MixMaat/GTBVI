@@ -19,7 +19,7 @@ describe('modulaire scenery', () => {
     const base = ['vice-city','ocean-drive','suburbia'];
     const expected: Record<SceneryGame, string[]> = {
       sprint8: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion'], route: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion'], 'ftp-test': [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion'],
-      vluchten: [...base,'eindhoven','holland','alkmaar'], training: base, speed: [...base,'holland','alkmaar'], achtervolging: [...base,'holland','alkmaar'],
+      vluchten: [...base,'eindhoven','holland','alkmaar'], training: base, speed: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion'], achtervolging: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion'],
     };
     for (const game of Object.keys(expected) as SceneryGame[]) {
       expect(sceneryOptions(game).map(([id])=>id)).toEqual(expected[game]);
@@ -36,6 +36,8 @@ describe('modulaire scenery', () => {
     expect(sceneryTravelOffset('ftp-test',20)).toBe(-20);
     expect(sceneryTravelOffset('route',20)).toBe(20);
     expect(sceneryTravelOffset('vluchten',20)).toBe(-20);
+    expect(sceneryTravelOffset('speed',20)).toBe(20);
+    expect(sceneryTravelOffset('achtervolging',20)).toBe(20);
   });
   it('herhaalt stroken ook bij negatieve afstand', () => { expect(wrapOffset(105,100)).toBe(5); expect(wrapOffset(-5,100)).toBe(95); expect(wrapOffset(NaN,100)).toBe(0); });
 });

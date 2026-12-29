@@ -10,7 +10,7 @@ it('biedt acht previewtegels in Sprint 8, Eigen Route en FTP; bewaart onafhankel
   const sprint = environmentPicker('sprint8'), ftp = environmentPicker('ftp-test'), route = environmentPicker('route');
   for (const picker of [sprint,ftp,route]) {
     expect([...picker.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')].map(b=>b.dataset.environment)).toEqual(['vice-city','ocean-drive','suburbia','eindhoven','philips-stadion','holland','alkmaar','az-stadion']);
-    expect(selected(picker,'philips-stadion').querySelector('img')?.src).toContain('philips-stadion-preview.webp');
+    expect(selected(picker,'philips-stadion').querySelector('img')?.src).toContain(picker===sprint?'philips-stadion-preview.webp':'philips-stadion-quiet-preview.webp');
   }
   expect(selected(sprint,'eindhoven').querySelector('img')?.src).toContain('eindhoven-psv-preview.webp');
   expect(selected(ftp,'eindhoven').querySelector('img')?.src).toContain('eindhoven-preview.webp');

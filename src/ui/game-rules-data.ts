@@ -49,7 +49,7 @@ export const gameRules: Record<string, {title:string; text:string}> = {
   },
   "training-creator": {
     "title": "Trainingen",
-    "text": "Kies Train with the Rivals of een opgeslagen training. Maak en wijzig eigen trainingen in GTBVI Studio. ERG stelt het doelvermogen in als percentage van je FTP (20–150%, maximaal 600 W). SIM stelt de helling in (−10 tot 15%).\n\nIn Studio kun je segmenten toevoegen, aanpassen en zelf warming-up en cooling-down kiezen. Elk segment duurt 10–3600 seconden, totaal maximaal vier uur.\n\nGeen punten of power-ups: de training eindigt wanneer alle segmenten zijn voltooid. Studio-trainingen worden automatisch geladen bij terugkeer naar de game; JSON-import en -export blijven mogelijk. Kies een omgeving voor de rit. Het huidige doel en de volgende twee segmenten zijn zichtbaar. Na voltooiing kun je het resultaat delen als TCX."
+    "text": "Kies Train with the Rivals of een opgeslagen training. Maak en wijzig eigen trainingen in GTBVI Studio. ERG stelt het doelvermogen in als percentage van je FTP (20–150%, maximaal 600 W). SIM stelt de helling in (−10 tot 15%).\n\nIn Studio kun je segmenten toevoegen, aanpassen en zelf warming-up en cooling-down kiezen. Elk segment duurt 10–3600 seconden, totaal maximaal vier uur.\n\nGeen punten of power-ups: de training eindigt wanneer alle segmenten zijn voltooid. Studio-trainingen worden automatisch geladen bij terugkeer naar de game; JSON-import en -export blijven mogelijk. Kies vlak voor de start een trainingsomgeving via de previewtegels. Kies Eigen uitzicht als je een eigen foto wilt gebruiken. Het huidige doel en de volgende twee segmenten zijn zichtbaar. Na voltooiing kun je het resultaat delen als TCX."
   },
   "achtervolging": {
     "title": "Achtervolging",
