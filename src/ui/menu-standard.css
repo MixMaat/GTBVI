@@ -173,3 +173,7 @@
 .screen.history :is(.gtb-tabs,.gtb-filters,.gtb-totals,.gtb-charts,.rides) { gap:14px; }
 .screen.history .gtb-filters { margin-bottom:24px; }
 .screen.routes .gtb-environment-tile,.screen.route-detail .gtb-environment-tile { margin:0; }
+
+.gtb-custom-photo { display:grid; gap:8px; width:100%; min-width:0; }
+.gtb-custom-photo button { width:100%; white-space:normal; }
+.gtb-custom-photo p { margin:0; overflow-wrap:anywhere; }

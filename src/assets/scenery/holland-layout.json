@@ -1,0 +1,230 @@
+{
+  "id": "holland",
+  "referenceViewport": {
+    "roadTop": 558,
+    "height": 990,
+    "roadBottom": 828,
+    "width": 1620
+  },
+  "layers": [
+    {
+      "role": "sky",
+      "speed": 0.0,
+      "files": [
+        "holland-sky.webp"
+      ],
+      "displayWidth": "viewport",
+      "yTopFraction": 0,
+      "yBottomFraction": 1
+    },
+    {
+      "role": "far-horizon",
+      "speed": 0.14,
+      "files": [
+        "holland-skyline-01.webp",
+        "holland-skyline-02.webp",
+        "holland-skyline-03.webp"
+      ],
+      "repeat": true,
+      "yTopFraction": 0.02,
+      "yBottomFraction": 0.82
+    },
+    {
+      "role": "mid-landscape",
+      "speed": 0.32,
+      "files": [
+        "holland-landscape-01.webp",
+        "holland-landscape-02.webp",
+        "holland-landscape-03.webp",
+        "holland-landscape-04.webp",
+        "holland-landscape-05.webp"
+      ],
+      "repeat": true,
+      "yTopFraction": 0.27,
+      "yBottomFraction": 1
+    },
+    {
+      "groundAnchor": "positioned on meadow, no baked shadow",
+      "role": "props",
+      "speed": 0.52
+    },
+    {
+      "role": "grass-verge",
+      "speed": 0.8,
+      "files": [
+        "holland-sidewalk.webp"
+      ],
+      "displayWidth": "same as road",
+      "yTopFraction": 0.94,
+      "yBottomFraction": 1
+    },
+    {
+      "repeat": true,
+      "role": "road",
+      "yBottom": "roadBottom",
+      "speed": 1.0,
+      "files": [
+        "holland-road.webp"
+      ],
+      "yTop": "roadTop"
+    }
+  ],
+  "objects": [
+    {
+      "file": "holland-windmill-01.webp",
+      "width": 374,
+      "height": 497,
+      "groundAnchorX": 185.0,
+      "groundAnchorY": 485,
+      "displayHeightAtReference": 260
+    },
+    {
+      "file": "holland-windmill-02.webp",
+      "width": 385,
+      "height": 497,
+      "groundAnchorX": 102.0,
+      "groundAnchorY": 485,
+      "displayHeightAtReference": 275
+    },
+    {
+      "file": "holland-wind-turbine-01.webp",
+      "width": 340,
+      "height": 507,
+      "groundAnchorX": 176.0,
+      "groundAnchorY": 495,
+      "displayHeightAtReference": 330
+    },
+    {
+      "file": "holland-farm-01.webp",
+      "width": 714,
+      "height": 382,
+      "groundAnchorX": 243.0,
+      "groundAnchorY": 370,
+      "displayHeightAtReference": 145
+    },
+    {
+      "file": "holland-farm-02.webp",
+      "width": 735,
+      "height": 383,
+      "groundAnchorX": 357.0,
+      "groundAnchorY": 371,
+      "displayHeightAtReference": 150
+    },
+    {
+      "file": "holland-barn-01.webp",
+      "width": 677,
+      "height": 400,
+      "groundAnchorX": 311.0,
+      "groundAnchorY": 388,
+      "displayHeightAtReference": 105
+    },
+    {
+      "file": "holland-willow-01.webp",
+      "width": 527,
+      "height": 490,
+      "groundAnchorX": 232.5,
+      "groundAnchorY": 478,
+      "displayHeightAtReference": 105
+    },
+    {
+      "file": "holland-tree-01.webp",
+      "width": 618,
+      "height": 501,
+      "groundAnchorX": 292.5,
+      "groundAnchorY": 489,
+      "displayHeightAtReference": 140
+    },
+    {
+      "file": "holland-fence-01.webp",
+      "width": 624,
+      "height": 333,
+      "groundAnchorX": 312.0,
+      "groundAnchorY": 321,
+      "displayHeightAtReference": 35
+    },
+    {
+      "file": "holland-gate-01.webp",
+      "width": 678,
+      "height": 364,
+      "groundAnchorX": 337.0,
+      "groundAnchorY": 352,
+      "displayHeightAtReference": 42
+    },
+    {
+      "file": "holland-bridge-01.webp",
+      "width": 679,
+      "height": 308,
+      "groundAnchorX": 335.0,
+      "groundAnchorY": 296,
+      "displayHeightAtReference": 48
+    },
+    {
+      "file": "holland-cow-01.webp",
+      "width": 661,
+      "height": 440,
+      "groundAnchorX": 238.5,
+      "groundAnchorY": 427,
+      "displayHeightAtReference": 48
+    },
+    {
+      "file": "holland-cow-02.webp",
+      "width": 597,
+      "height": 394,
+      "groundAnchorX": 63.0,
+      "groundAnchorY": 382,
+      "displayHeightAtReference": 43
+    },
+    {
+      "file": "holland-cow-03.webp",
+      "width": 648,
+      "height": 328,
+      "groundAnchorX": 116.5,
+      "groundAnchorY": 316,
+      "displayHeightAtReference": 30
+    },
+    {
+      "file": "holland-horse-01.webp",
+      "width": 627,
+      "height": 513,
+      "groundAnchorX": 109.5,
+      "groundAnchorY": 501,
+      "displayHeightAtReference": 58
+    },
+    {
+      "file": "holland-horse-02.webp",
+      "width": 612,
+      "height": 417,
+      "groundAnchorX": 47.0,
+      "groundAnchorY": 404,
+      "displayHeightAtReference": 46
+    },
+    {
+      "file": "holland-sheep-01.webp",
+      "width": 498,
+      "height": 421,
+      "groundAnchorX": 288.5,
+      "groundAnchorY": 409,
+      "displayHeightAtReference": 31
+    },
+    {
+      "file": "holland-sheep-02.webp",
+      "width": 518,
+      "height": 381,
+      "groundAnchorX": 235.0,
+      "groundAnchorY": 369,
+      "displayHeightAtReference": 26
+    },
+    {
+      "file": "holland-sheep-group-01.webp",
+      "width": 657,
+      "height": 413,
+      "groundAnchorX": 176.0,
+      "groundAnchorY": 401,
+      "displayHeightAtReference": 31
+    }
+  ],
+  "notes": [
+    "Top fractions are measured against roadTop. Preserve existing wheel positions and roadway geometry.",
+    "Tile all variants in any sequence; signed parallax offsets for both riding directions. Suggested display heights are reference pixel heights and can be adapted by engine to depth."
+  ]
+}

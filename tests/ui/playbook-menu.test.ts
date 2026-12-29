@@ -35,5 +35,8 @@ describe('Mixmaat Studio en Playbook', () => {
     expect(book).toContain('id="search"');
     expect(book).toContain('id="ftp-input"');
     expect(book).toContain("gameHome.searchParams.set('adapter', adapter)");
+    expect(book).toContain('De Stal en Eigen uitzicht');
+    expect(book).toContain('Voorkeursomgeving'.toLowerCase());
+    expect(book).not.toMatch(/broncode|verhalend uitgediept|aangeleverde spelregels|creatieve uitwerkingen/i);
   });
 });

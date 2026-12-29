@@ -5,7 +5,7 @@ import { trainingSummary, trainingCatalog } from '../../src/services/training/ca
 import type { Training } from '../../src/services/training/model';
 const key='gtb-training-library-v1';
 const inbox='gtb-studio-inbox-v1:training:new';
-const erg:Training={name:'Interval',segments:[{mode:'erg',seconds:1200,target:60},{mode:'erg',seconds:600,target:120}]};
+const erg:Training={name:'Interval',preferredEnvironment:'stal',segments:[{mode:'erg',seconds:1200,target:60},{mode:'erg',seconds:600,target:120}]};
 const sim:Training={name:'Heuvel',segments:[{mode:'sim',seconds:900,target:5}]};
 const mix:Training={name:'Combi',segments:[...erg.segments,...sim.segments]};
 const entries=[{id:'a',training:erg},{id:'b',training:sim},{id:'c',training:mix}];
@@ -29,7 +29,8 @@ describe('Trainingsbibliotheek 6A',()=>{
   page.querySelector<HTMLButtonElement>('.training-card')!.click();expect(router.currentId).toBe('training:a');
   const detail=host.querySelector('.training-detail')!;
   const tiles=[...detail.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')];
-  expect(tiles.map(tile=>tile.dataset.environment)).toEqual(['ocean-drive','skyline','underground','sunset-villa','philips-stadion']);
+  expect(tiles.map(tile=>tile.dataset.environment)).toEqual(['ocean-drive','skyline','underground','sunset-villa','philips-stadion','stal','custom']);
+  expect(tiles[5]?.getAttribute('aria-pressed')).toBe('true');
   const stadium=tiles[4]!;
   expect(stadium.textContent).toContain('Uitzicht op Philips Stadion');
   expect(stadium.querySelector('img')?.getAttribute('src')).toContain('assets/training/training-philips-stadion.webp');

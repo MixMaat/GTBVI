@@ -1,13 +1,14 @@
 import { assets, environments } from './scenery-627-data';
-export const sceneryChoices = [['vice-city','Vice City'],['ocean-drive','Ocean Drive'],['suburbia','Suburbia'],['eindhoven','Eindhoven'],['philips-stadion','Philips Stadion']] as const;
+export const sceneryChoices = [['vice-city','Vice City'],['ocean-drive','Ocean Drive'],['suburbia','Suburbia'],['eindhoven','Eindhoven'],['philips-stadion','Philips Stadion'],['holland','Holland']] as const;
 export type SceneryChoice = typeof sceneryChoices[number][0];
 const key = 'gtb-scenery-627';
 export function validScenery(value: unknown): SceneryChoice {
-  return value === 'ocean-drive' || value === 'suburbia' || value === 'eindhoven' || value === 'philips-stadion' ? value : 'vice-city';
+  return value === 'ocean-drive' || value === 'suburbia' || value === 'eindhoven' || value === 'philips-stadion' || value === 'holland' ? value : 'vice-city';
 }
 export type SceneryGame = 'vluchten' | 'route' | 'speed' | 'achtervolging' | 'training' | 'sprint8' | 'ftp-test';
 export function sceneryOptions(game: SceneryGame) {
   return sceneryChoices.filter(([id]) => {
+    if (id === 'holland') return game !== 'training';
     if (id === 'philips-stadion') return ['sprint8','route','ftp-test'].includes(game);
     if (id === 'eindhoven') return ['sprint8','vluchten','route','ftp-test'].includes(game);
     return true;

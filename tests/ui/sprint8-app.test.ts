@@ -42,7 +42,7 @@ describe('Sprint 8 in de app', () => {
     expect(btn('SPRINT 8')).toBeDefined();
     btn('SPRINT 8')!.click();
   await waitUntil(() => !!btn('ALLEEN SPELEN'));
-  expect([...document.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')].map(b=>b.dataset.environment)).toEqual(['vice-city','ocean-drive','suburbia','eindhoven','philips-stadion']);
+  expect([...document.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')].map(b=>b.dataset.environment)).toEqual(['vice-city','ocean-drive','suburbia','eindhoven','philips-stadion','holland']);
   expect(document.querySelector<HTMLImageElement>('[data-environment="eindhoven"] img')?.src).toContain('eindhoven-psv-preview.webp');
   expect(document.querySelector<HTMLImageElement>('[data-environment="philips-stadion"] img')?.src).toContain('philips-stadion-preview.webp');
   btn('ALLEEN SPELEN')!.click();

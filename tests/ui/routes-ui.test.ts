@@ -6,12 +6,14 @@ import { ManualClock } from '../../src/core/clock';
 import { openDb } from '../../src/services/storage/db';
 import { createProfile, setActiveProfile } from '../../src/services/storage/rides';
 import { freeRideModule } from '../../src/games/free-ride/game';
+import { makeProfile, exportRoute } from '../../src/services/routes/creator';
+import { setSceneryPreference } from '../../src/ui/scenery-627';
 import { STANDAARD_ROUTE_DEFS } from '../../src/services/routes/standaard-routes';
 
 let dbN = 0;
 let app: App | null = null;
 let db: IDBDatabase | null = null;
-afterEach(() => { app?.shutdown(); db?.close(); app = null; db = null; });
+afterEach(() => { app?.shutdown(); db?.close(); app = null; db = null; setSceneryPreference('route','vice-city'); localStorage.removeItem('gtb-studio-inbox-v1:route:holland-test'); });
 
 async function waitUntil(cond: () => boolean, ms = 2500): Promise<void> {
   const t0 = Date.now();
@@ -95,6 +97,16 @@ describe('ROUTE RIJDEN – startscherm en lijst', () => {
 });
 
 describe('detail en onbekende gegevens', () => {
+  it('opent een Studio-route met de opgeslagen voorkeursomgeving en laat die wijzigen', async () => {
+    await start();
+    localStorage.setItem('gtb-studio-inbox-v1:route:holland-test',exportRoute({...makeProfile('Polderrit',[{km:1,grade:0}]),preferredEnvironment:'holland'}));
+    await openPicker();await waitUntil(()=>kaarten().some(k=>k.textContent!.includes('Polderrit')));
+    kaarten().find(k=>k.textContent!.includes('Polderrit'))!.click();
+    await waitUntil(()=>!!document.querySelector('[data-environment=holland]'));
+    expect(document.querySelector('[data-environment=holland]')?.getAttribute('aria-pressed')).toBe('true');
+    document.querySelector<HTMLButtonElement>('[data-environment=vice-city]')!.click();
+    expect(document.querySelector('[data-environment=vice-city]')?.getAttribute('aria-pressed')).toBe('true');
+  });
   it('standaardroute: stijging is "geschat uit routeprofiel", en er is geen kaart (geen coördinaten)', async () => {
     await start(); await openPicker();
     kaarten().find((k) => k.textContent!.includes('Vice Mountain'))!.click();
@@ -109,7 +121,7 @@ describe('detail en onbekende gegevens', () => {
     kaarten()[0]!.click();
     await waitUntil(() => !!btn('RIJD DEZE ROUTE'));
     expect(btn('RIJD DEZE ROUTE')!.disabled).toBe(false);
-    expect([...document.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')].map(b=>b.dataset.environment)).toEqual(['vice-city','ocean-drive','suburbia','eindhoven','philips-stadion']);
+    expect([...document.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')].map(b=>b.dataset.environment)).toEqual(['vice-city','ocean-drive','suburbia','eindhoven','philips-stadion','holland']);
     expect(document.querySelector<HTMLImageElement>('[data-environment="philips-stadion"] img')?.src).toContain('philips-stadion-preview.webp');
     expect(document.querySelector<HTMLImageElement>('[data-environment="eindhoven"] img')?.src).toContain('eindhoven-preview.webp');
   });

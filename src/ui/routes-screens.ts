@@ -1,3 +1,4 @@
+import { setSceneryPreference } from './scenery-627';
 import { studioInbox } from './studio-inbox';
 import { environmentPicker } from './environment-picker';
 // Routekiezer en routedetail (Fase B, ROUTE RIJDEN). Shell-laag: DOM en canvas. Geen spelgedrag.
@@ -297,6 +298,7 @@ export function createRouteScreens(o: RouteScreensOpts) {
         if (r.geo) { s.append(el('h3', undefined, 'Kaart')); s.append(kaartEl); }
         else s.append(el('p', 'geen', 'Geen kaart: deze route heeft geen coördinaten.'));
 
+        if(r.preferredEnvironment)setSceneryPreference('route',r.preferredEnvironment);
         s.append(environmentPicker('route'));
         const start = el('button', 'p', 'RIJD DEZE ROUTE');
         start.addEventListener('click', () => o.onRide(r));

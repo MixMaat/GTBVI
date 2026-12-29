@@ -1,3 +1,5 @@
+import { customPhotoControls } from './training-custom-photo';
+import { setTrainingLocation } from './training-scene';
 import './training-menu.css';
 import { rivalTrainingScreen } from './rival-training';
 import type { RivalCoach } from '../services/training/rivals';
@@ -29,7 +31,7 @@ export function trainingCreator(router:Router,start:(t:Training,coach?:RivalCoac
    const t=validateTraining(entries.find(e=>e.id===id)!.training);const s=trainingSummary(t);
    page.append(el('h2',t.name),el('p',metadata(t)),profile(t),el('p',`Geplande intensiteit: ${intensityNames[s.intensity]}${s.average===null?'':` (${Math.round(s.average)}% FTP gemiddeld)`}.`));
    const segments=el('details','','training-segment-list');segments.append(el('summary','Bekijk alle segmenten'));
-   const list=el('ol');for(const seg of t.segments)list.append(el('li',`${duration(seg.seconds)} · ${seg.mode==='erg'?`ERG ${seg.target}% FTP`:`SIM ${seg.target}% helling`}`));segments.append(list);page.append(segments,trainingEnvironmentPicker());
+   const list=el('ol');for(const seg of t.segments)list.append(el('li',`${duration(seg.seconds)} · ${seg.mode==='erg'?`ERG ${seg.target}% FTP`:`SIM ${seg.target}% helling`}`));segments.append(list);if(t.preferredEnvironment)setTrainingLocation(t.preferredEnvironment);page.append(segments,trainingEnvironmentPicker());
    const go=el('button','START TRAINING','p');go.onclick=()=>start(t);page.append(go);
    const actions=el('div','','training-actions');const exp=el('button','EXPORT JSON');exp.onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(t,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='training.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
    const b=el('button','← TERUG');b.onclick=back;actions.append(exp,b);page.append(actions);
@@ -38,7 +40,7 @@ export function trainingCreator(router:Router,start:(t:Training,coach?:RivalCoac
  return {id:'training-creator',onResume(){refresh();},onLeave(){detach();},mount(){
  const page=el('section','','screen game-choice training-editor');page.append(el('h2','TRAININGEN'));
  const rival=el('button','','training-rivals-feature');rival.type='button';rival.append(el('strong','TRAIN WITH THE RIVALS'),el('span','Train samen met een van de zeven Sprint 8-rivalen. Kies je coach, trainingsduur en moeilijkheid.'),el('span','KIES JE RIVAL →','training-rivals-cta'));
- rival.onclick=()=>router.push({id:'training-rivals',mount(){const p=el('section','','screen game-choice training-editor');rivalTrainingScreen(p,back,start);return p;}},undefined);page.append(rival,el('h3','EIGEN TRAININGEN','training-own-heading'));
+ rival.onclick=()=>router.push({id:'training-rivals',mount(){const p=el('section','','screen game-choice training-editor');rivalTrainingScreen(p,back,start);return p;}},undefined);page.append(rival);const settings=el('details');const summary=el('summary','Trainingsomgeving / eigen foto');settings.append(summary,customPhotoControls(()=>{}));settings.addEventListener('toggle',()=>{if(settings.open)settings.replaceChildren(summary,customPhotoControls(()=>{}));});page.append(settings,el('h3','EIGEN TRAININGEN','training-own-heading'));
  const filters=el('div','','training-filters');const search=el('input');search.type='search';search.placeholder='Zoek op naam';search.setAttribute('aria-label','Zoek training op naam');filters.append(search);
  const select=(label:string,options:readonly (readonly [string,string])[])=>{const sel=el('select');sel.setAttribute('aria-label',label);for(const [v,t] of options)sel.add(new Option(t,v));filters.append(sel);return sel;};
  const mode=select('Trainingsvorm',[['all','Alle trainingsvormen'],['erg','ERG'],['sim','SIM'],['mixed','ERG + SIM']]);
@@ -51,7 +53,7 @@ export function trainingCreator(router:Router,start:(t:Training,coach?:RivalCoac
  for(const e of list){const card=el('button','','training-card');card.type='button';card.append(el('strong',e.training.name),profile(e.training),el('small',metadata(e.training)),el('small',`Intensiteit: ${intensityNames[trainingSummary(e.training).intensity]}`));card.onclick=()=>router.push(detail(e.id),undefined);library.append(card);}};
  const sync=()=>{try{error.textContent='';reload();for(const item of studioInbox('training')){try{const t=validateTraining(JSON.parse(item.text));const id='studio-'+item.id;persist([...entries.filter(e=>e.id!==id),{id,training:t}]);localStorage.removeItem(item.key);}catch(e){error.textContent='Studio-import mislukt: '+String(e);}}}catch(e){error.textContent=String(e);}render();};
  search.oninput=render;for(const sel of [mode,time,intensity,sort,direction])sel.onchange=render;
- const actions=el('div','','training-actions');const file=el('input');file.type='file';file.accept='.json,application/json';file.hidden=true;const imp=el('button','JSON IMPORTEREN');imp.onclick=()=>file.click();
+ const actions=el('div','','training-actions');const file=el('input');file.type='file';file.setAttribute('aria-label','Training JSON importeren');file.accept='.json,application/json';file.hidden=true;const imp=el('button','JSON IMPORTEREN');imp.onclick=()=>file.click();
  file.onchange=async()=>{const f=file.files?.[0];file.value='';if(!f)return;try{if(f.size>1000000)throw Error('Bestand te groot');const t=validateTraining(JSON.parse(await f.text()) as Training);reload();persist([...entries,{id:crypto.randomUUID(),training:t}]);search.value='';mode.value=time.value=intensity.value='all';sync();}catch(e){error.textContent=String(e);}};actions.append(imp,file);page.append(actions);
  const studio=el('div','','training-studio-feature');studio.append(el('strong','GTBVI STUDIO'),el('p','Maak of wijzig trainingen in Studio. Opgeslagen trainingen worden automatisch geladen.'));studioLinks(studio,'training',false);page.append(studio);
  if(rules){const b=el('button','SPELREGELS');b.onclick=rules;page.append(b);}const b=el('button','← TERUG');b.onclick=back;page.append(b);

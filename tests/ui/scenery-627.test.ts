@@ -18,13 +18,13 @@ describe('modulaire scenery', () => {
   it('biedt precies de juiste omgevingen in ieder buitenspel aan', () => {
     const base = ['vice-city','ocean-drive','suburbia'];
     const expected: Record<SceneryGame, string[]> = {
-      sprint8: [...base,'eindhoven','philips-stadion'], route: [...base,'eindhoven','philips-stadion'], 'ftp-test': [...base,'eindhoven','philips-stadion'],
-      vluchten: [...base,'eindhoven'], training: base, speed: base, achtervolging: base,
+      sprint8: [...base,'eindhoven','philips-stadion','holland'], route: [...base,'eindhoven','philips-stadion','holland'], 'ftp-test': [...base,'eindhoven','philips-stadion','holland'],
+      vluchten: [...base,'eindhoven','holland'], training: base, speed: [...base,'holland'], achtervolging: [...base,'holland'],
     };
     for (const game of Object.keys(expected) as SceneryGame[]) {
       expect(sceneryOptions(game).map(([id])=>id)).toEqual(expected[game]);
       try {
-        for (const id of ['eindhoven','philips-stadion']) {
+        for (const id of ['eindhoven','philips-stadion','holland']) {
           setSceneryPreference(game,id);
           expect(sceneryPreference(game)).toBe(expected[game].includes(id)?id:'vice-city');
         }
