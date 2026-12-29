@@ -6,10 +6,10 @@ import { trainingLocation, setTrainingLocation } from '../../src/ui/training-sce
 
 const selected = (parent: HTMLElement, id: string) => parent.querySelector<HTMLButtonElement>(`[data-environment="${id}"]`)!;
 afterEach(() => { vi.unstubAllGlobals(); setSceneryPreference('sprint8','vice-city'); setSceneryPreference('ftp-test','vice-city'); setSceneryPreference('route','vice-city'); setTrainingLocation('ocean-drive'); });
-it('biedt zeven previewtegels in Sprint 8, Eigen Route en FTP; bewaart onafhankelijke keuzes', () => {
+it('biedt acht previewtegels in Sprint 8, Eigen Route en FTP; bewaart onafhankelijke keuzes', () => {
   const sprint = environmentPicker('sprint8'), ftp = environmentPicker('ftp-test'), route = environmentPicker('route');
   for (const picker of [sprint,ftp,route]) {
-    expect([...picker.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')].map(b=>b.dataset.environment)).toEqual(['vice-city','ocean-drive','suburbia','eindhoven','philips-stadion','holland','alkmaar']);
+    expect([...picker.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')].map(b=>b.dataset.environment)).toEqual(['vice-city','ocean-drive','suburbia','eindhoven','philips-stadion','holland','alkmaar','az-stadion']);
     expect(selected(picker,'philips-stadion').querySelector('img')?.src).toContain('philips-stadion-preview.webp');
   }
   expect(selected(sprint,'eindhoven').querySelector('img')?.src).toContain('eindhoven-psv-preview.webp');

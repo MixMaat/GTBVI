@@ -11,7 +11,8 @@ export const alkmaarSequence = [
 ] as const;
 const sky = 'alkmaar-sky.webp', skyline = 'alkmaar-skyline.webp';
 const sidewalk = 'alkmaar-sidewalk.webp', road = 'alkmaar-road.webp';
-const required = [...new Set([sky, skyline, sidewalk, road, ...alkmaarSequence])];
+const supporters = ['alkmaar-az-crowd-01.webp','alkmaar-az-crowd-02.webp','alkmaar-az-crowd-03.webp'] as const;
+const required = [...new Set([sky, skyline, sidewalk, road, ...alkmaarSequence, ...supporters])];
 const urls = import.meta.glob('../assets/scenery/alkmaar-*.webp', { eager:true, query:'?url', import:'default' }) as Record<string,string>;
 const images = new Map<string, HTMLImageElement>();
 function load(file:string):HTMLImageElement {
@@ -62,6 +63,11 @@ export function drawAlkmaar(g:CanvasRenderingContext2D,w:number,h:number,top:num
     const height=o.displayHeightAtReference*top/layout.referenceViewport.roadTop,width=height*o.width/o.height;
     g.drawImage(im,x+midWidth*fraction-width*o.groundAnchorX/o.width,top*.98-height*o.groundAnchorY/o.height,width,height);
   }
+  // Always show AZ supporters, including games that normally omit crowds.
+  // Shared canvas keeps feet aligned on the far edge of the road.
+  // Keep the market architecture visible above the foreground crowd.
+  const crowdHeight=top*.30;
+  strip(supporters,top*.98-crowdHeight,crowdHeight,.80);
   strip([road],top,bottom-top,1,roadWidth);
   g.restore();return true;
 }

@@ -121,7 +121,7 @@ describe('detail en onbekende gegevens', () => {
     kaarten()[0]!.click();
     await waitUntil(() => !!btn('RIJD DEZE ROUTE'));
     expect(btn('RIJD DEZE ROUTE')!.disabled).toBe(false);
-    expect([...document.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')].map(b=>b.dataset.environment)).toEqual(['vice-city','ocean-drive','suburbia','eindhoven','philips-stadion','holland','alkmaar']);
+    expect([...document.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')].map(b=>b.dataset.environment)).toEqual(['vice-city','ocean-drive','suburbia','eindhoven','philips-stadion','holland','alkmaar','az-stadion']);
     expect(document.querySelector<HTMLImageElement>('[data-environment="philips-stadion"] img')?.src).toContain('philips-stadion-preview.webp');
     expect(document.querySelector<HTMLImageElement>('[data-environment="eindhoven"] img')?.src).toContain('eindhoven-preview.webp');
   });

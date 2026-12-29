@@ -1,6 +1,6 @@
 import { drawAlkmaar } from './alkmaar-scene';
 import { drawHolland } from './holland-scene';
-import { drawPhilipsStadion } from './philips-stadion-scene';
+import { drawAzStadion, drawPhilipsStadion } from './philips-stadion-scene';
 import { drawEindhoven } from './eindhoven-scene';
 import { drawModularScenery, type SceneryChoice } from './scenery-627';
 import { streetBuildings, streetProps, prepareStreetTiles, type StreetTile } from './scenery-variation';
@@ -35,9 +35,10 @@ export function preloadScenery(): void {
 }
 export function drawScenery(g: CanvasRenderingContext2D, w: number, h: number, roadTop: number, roadBottom: number, offset: number, crowd = false, environment: SceneryChoice = 'vice-city'): boolean {
   if (typeof Image === 'undefined') return false;
-  // The stadium has PSV supporters in every game; street crowds remain optional.
+  // Both stadiums and Alkmaar have their own supporters in every game; other street crowds remain optional.
   if (environment === 'alkmaar') return drawAlkmaar(g,w,h,roadTop,roadBottom,offset);
   if (environment === 'holland') return drawHolland(g,w,h,roadTop,roadBottom,offset);
+  if (environment === 'az-stadion') return drawAzStadion(g,w,h,roadTop,roadBottom,offset,true);
   if (environment === 'philips-stadion') return drawPhilipsStadion(g,w,h,roadTop,roadBottom,offset,true);
   if (environment === 'eindhoven') return drawEindhoven(g,w,h,roadTop,roadBottom,offset,crowd);
   preloadScenery();

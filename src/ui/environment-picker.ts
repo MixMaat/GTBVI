@@ -2,7 +2,7 @@ import { preloadAlkmaar } from './alkmaar-scene';
 import { preloadHolland } from './holland-scene';
 import { customPhotoControls, refreshCustomTile } from './training-custom-photo';
 import { sceneryChoices, sceneryOptions, sceneryPreference, setSceneryPreference, type SceneryGame } from './scenery-627';
-import { preloadPhilipsStadion } from './philips-stadion-scene';
+import { preloadAzStadion, preloadPhilipsStadion } from './philips-stadion-scene';
 import { trainingLocations, trainingLocation, setTrainingLocation } from './training-scene';
 
 type Choice = readonly [string, string, string];
@@ -23,6 +23,7 @@ function picker(choices: readonly Choice[], selected: () => string, change: (v:s
   update(); return box;
 }
 const sceneryPreviews: Record<typeof sceneryChoices[number][0], string> = {
+  'az-stadion': new URL('../assets/scenery/az-stadion-preview.webp',import.meta.url).href,
   'alkmaar': new URL('../assets/scenery/alkmaar-preview.webp',import.meta.url).href,
   'holland': new URL('../assets/scenery/holland-preview.webp',import.meta.url).href,
   'vice-city': new URL('../assets/scenery/vice-city-buildings-01.webp',import.meta.url).href,
@@ -34,11 +35,13 @@ const sceneryPreviews: Record<typeof sceneryChoices[number][0], string> = {
 const eindhovenSprintPreview = new URL('../assets/scenery/eindhoven-psv-preview.webp',import.meta.url).href;
 export function environmentPicker(game: SceneryGame): HTMLElement {
   if (sceneryPreference(game) === 'philips-stadion') preloadPhilipsStadion();
+  if (sceneryPreference(game) === 'az-stadion') preloadAzStadion();
   if (sceneryPreference(game) === 'holland') preloadHolland();
   if (sceneryPreference(game) === 'alkmaar') preloadAlkmaar();
   return picker(sceneryOptions(game).map(([id,label]):Choice=>[id,label,game === 'sprint8' && id === 'eindhoven' ? eindhovenSprintPreview : sceneryPreviews[id]]),()=>sceneryPreference(game),v=>{
     setSceneryPreference(game,v);
     if (sceneryPreference(game) === 'philips-stadion') preloadPhilipsStadion();
+    if (sceneryPreference(game) === 'az-stadion') preloadAzStadion();
     if (sceneryPreference(game) === 'holland') preloadHolland();
     if (sceneryPreference(game) === 'alkmaar') preloadAlkmaar();
   });

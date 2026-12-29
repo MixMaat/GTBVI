@@ -20,6 +20,8 @@ it('houdt de weg en parallax tegengesteld aan de fietsrichting en houdt de overg
     expect(offset).toBe(['sprint8','ftp-test','vluchten'].includes(game)?-20:20);
     expect(calls.some(c=>c.src.includes('alkmaar-road')&&Math.abs(c.x+offset)<1e-8&&c.y===310&&c.h===250)).toBe(true);
     expect(calls.some(c=>c.src.includes('alkmaar-sky')&&c.x===0)).toBe(true);
+    expect(calls.some(c=>c.src.includes('alkmaar-az-crowd')&&Math.abs(c.x+offset*.80)<1e-8)).toBe(true);
+    expect(calls.some(c=>c.src.includes('psv-crowd'))).toBe(false);
   }
   const width=310*.92*1600/533;
   for(const sign of [-1,1])for(let i=0;i<alkmaarSequence.length;i++){
@@ -52,6 +54,6 @@ it('laadt de AZ-trainingsachtergrond en bewaart de nieuwe Studio-voorkeuren in J
   expect(validateTraining(t).preferredEnvironment).toBe('az-stadion');
   const r={...makeProfile('R',[{km:1,grade:0}]),preferredEnvironment:'alkmaar'};expect(importRoute(exportRoute(r)).preferredEnvironment).toBe('alkmaar');
   for(const path of ['public/studio/index.html','public/studio.html']){const html=readFileSync(path,'utf8');expect(html).toContain('value="alkmaar"');expect(html).toContain("['az-stadion','Uitzicht op AZ Stadion']");}
-  for(const file of [...alkmaarSequence,'alkmaar-road.webp','alkmaar-sidewalk.webp','alkmaar-sky.webp','alkmaar-skyline.webp','alkmaar-preview.webp'])expect(existsSync(`src/assets/scenery/${file}`)).toBe(true);
+  for(const file of [...alkmaarSequence,'alkmaar-road.webp','alkmaar-sidewalk.webp','alkmaar-sky.webp','alkmaar-skyline.webp','alkmaar-preview.webp','alkmaar-az-crowd-01.webp','alkmaar-az-crowd-02.webp','alkmaar-az-crowd-03.webp'])expect(existsSync(`src/assets/scenery/${file}`)).toBe(true);
   for(const file of ['public/assets/scenery/alkmaar-preview.webp','public/assets/training/training-az-stadion.webp','public/assets/training/training-az-stadion-preview.webp'])expect(existsSync(file)).toBe(true);
 });
