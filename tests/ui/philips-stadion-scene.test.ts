@@ -25,18 +25,28 @@ it('tekent gras, tribunes en bestaand PSV-publiek op vaste ankers; alle bewegend
   const layer = (name:string) => calls.filter(c=>c.src.includes(name));
   const at = (name:string,x:number) => expect(layer(name).some(c=>Math.abs(c.x-x)<1e-8)).toBe(true);
   at('eindhoven-sky',0);
-  at('stadion-skyline',20*.14);
-  at('stadion-buildings-01',20*.32);
-  at('stadion-sidewalk',20*.78);
-  at('psv-crowd-01',20*.78);
+  at('stadion-skyline',20*.72);
+  at('stadion-buildings-01',20*.75);
+  at('stadion-sidewalk',20*.86);
+  at('psv-crowd-01',20*.86);
   at('stadion-road',20);
   expect(layer('stadion-buildings-02').length).toBeGreaterThan(0);
   expect(layer('stadion-road').every(c=>c.y===top && c.h===bottom-top)).toBe(true);
-  expect(layer('psv-crowd').every(c=>c.y+c.h<top)).toBe(true);
+  expect(layer('psv-crowd').length).toBeGreaterThan(0);
+  expect(layer('psv-crowd').every(c=>Math.abs(c.h-top*.42)<1e-8 && Math.abs(c.y+c.h-(top+(bottom-top)*.28))<1e-8)).toBe(true);
+  expect(layer('psv-crowd').every(c=>c.y+c.h<top+(bottom-top)*.38)).toBe(true);
+  // The image grows uniformly upwards from the existing ground anchor.
+  const cropSizes:Record<string,readonly [number,number]> = { '01':[1596,533], '02':[1598,528], '03':[1597,528] };
+  for(const c of layer('psv-crowd')) {
+    const [sw,sh] = cropSizes[c.src.match(/psv-crowd-(\d+)/)![1]!]!;
+    expect((c.w-.5)/c.h).toBeCloseTo(sw/sh,8);
+  }
   expect(layer('vice-city').length).toBe(0);
   for(const [w,h] of [[390,844],[844,390],[1280,720]] as const) {
     calls.length=0; expect(drawPhilipsStadion(g,w,h,h*.43,h*.77,-10000,true)).toBe(true);
     expect(layer('stadion-road').length).toBeGreaterThan(0);
+    expect(layer('psv-crowd').length).toBeGreaterThan(0);
+    expect(layer('psv-crowd').every(c=>Math.abs(c.h-h*.43*.42)<1e-8 && Math.abs(c.y+c.h-(h*.43+(h*.77-h*.43)*.28))<1e-8)).toBe(true);
   }
   // The actual shared entry point must draw the supporters even when a game
   // normally passes crowd=false (Eigen Route and FTP).
@@ -44,10 +54,10 @@ it('tekent gras, tribunes en bestaand PSV-publiek op vaste ankers; alle bewegend
     calls.length=0;
     expect(drawScenery(g,1280,720,top,bottom,sceneryTravelOffset(game,20),game==='sprint8','philips-stadion')).toBe(true);
     const sign = game==='route' ? -1 : 1;
-    at('stadion-skyline',sign*20*.14);
-    at('stadion-buildings-01',sign*20*.32);
-    at('stadion-sidewalk',sign*20*.78);
-    at('psv-crowd-01',sign*20*.78);
+    at('stadion-skyline',sign*20*.72);
+    at('stadion-buildings-01',sign*20*.75);
+    at('stadion-sidewalk',sign*20*.86);
+    at('psv-crowd-01',sign*20*.86);
     at('stadion-road',sign*20);
     expect(layer('psv-crowd').length).toBeGreaterThan(0);
   }

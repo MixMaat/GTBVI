@@ -1,6 +1,6 @@
 import { wrapOffset } from './scenery-627';
 
-// Shared outdoor stadium: visual layers from philips-stadion-layout.json. The supplied
+// Shared enclosed stadium scene, adapted from philips-stadion-layout.json. The supplied
 // sky is byte-identical to Eindhoven's; the existing three PSV crowds are reused.
 const urls = {
   sky: new URL('../assets/scenery/eindhoven-sky.webp', import.meta.url).href,
@@ -58,12 +58,19 @@ export function drawPhilipsStadion(g: CanvasRenderingContext2D,w:number,h:number
   };
   const fieldWidth=(bottom-top)*1600/533;
   paint('sky',0,0,w,top*.27);
-  strip(['roof'],top*.02,top*.65,.14);
-  strip(['stands1','stands2'],top*.63,top*.28,.32);
-  strip(['verge'],top*.91,top*.09,.78,fieldWidth);
+  // Roof and stands belong to the same stadium structure: keep their
+  // parallax nearly identical, unlike a distant outdoor skyline.
+  strip(['roof'],top*.02,top*.65,.72);
+  strip(['stands1','stands2'],top*.63,top*.28,.75);
+  strip(['verge'],top*.91,top*.09,.86,fieldWidth);
   strip(['field'],top,bottom-top,1,fieldWidth);
-  // Spectators stand at the edge of the grass, not on the racing surface.
-  // Match the verge's speed so the barrier stays aligned with the field edge.
-  if (crowd) strip(supporters,top*.825,top*.15,.78);
+  // Place the existing fenced supporters on the far edge of the grass.
+  // Their feet are 28% into the field depth, behind even the far Sprint 8
+  // multiplayer rider (38%). Preserve aspect ratio; no sprite stretching.
+  // The crowd moves slightly faster than the stands, but slower than the grass.
+  // Enlarge by 50% from beta.52 without moving the feet or fence base.
+  const crowdHeight=top*.42;
+  const crowdBottom=top+(bottom-top)*.28;
+  if (crowd) strip(supporters,crowdBottom-crowdHeight,crowdHeight,.86);
   g.restore();return true;
 }
