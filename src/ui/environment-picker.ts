@@ -1,4 +1,5 @@
 import { sceneryChoices, sceneryOptions, sceneryPreference, setSceneryPreference, type SceneryGame } from './scenery-627';
+import { preloadPhilipsStadion } from './philips-stadion-scene';
 import { trainingLocations, trainingLocation, setTrainingLocation } from './training-scene';
 
 type Choice = readonly [string, string, string];
@@ -21,11 +22,17 @@ function picker(choices: readonly Choice[], selected: () => string, change: (v:s
 const sceneryPreviews: Record<typeof sceneryChoices[number][0], string> = {
   'vice-city': new URL('../assets/scenery/vice-city-buildings-01.webp',import.meta.url).href,
   'ocean-drive': `${import.meta.env.BASE_URL}scenery-627/ocean-drive/ocean-drive-hotel-01.webp`,
+  'philips-stadion': new URL('../assets/scenery/philips-stadion-preview.webp',import.meta.url).href,
   'eindhoven': new URL('../assets/scenery/eindhoven-preview.webp',import.meta.url).href,
   'suburbia': `${import.meta.env.BASE_URL}scenery-627/suburbia/suburbia-distant-skyline-loop.webp`,
 };
+const eindhovenSprintPreview = new URL('../assets/scenery/eindhoven-psv-preview.webp',import.meta.url).href;
 export function environmentPicker(game: SceneryGame): HTMLElement {
-  return picker(sceneryOptions(game).map(([id,label]):Choice=>[id,label,sceneryPreviews[id]]),()=>sceneryPreference(game),v=>setSceneryPreference(game,v));
+  if (sceneryPreference(game) === 'philips-stadion') preloadPhilipsStadion();
+  return picker(sceneryOptions(game).map(([id,label]):Choice=>[id,label,game === 'sprint8' && id === 'eindhoven' ? eindhovenSprintPreview : sceneryPreviews[id]]),()=>sceneryPreference(game),v=>{
+    setSceneryPreference(game,v);
+    if (sceneryPreference(game) === 'philips-stadion') preloadPhilipsStadion();
+  });
 }
 export function trainingEnvironmentPicker(): HTMLElement {
   return picker(trainingLocations.map(([id,label]):Choice=>[id,label,`${import.meta.env.BASE_URL}assets/training/training-${id}.webp`]),trainingLocation,setTrainingLocation);

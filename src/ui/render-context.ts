@@ -1,5 +1,5 @@
 import type { RenderContext } from '../types/game';
-import { sceneryPreference } from './scenery-627';
+import { sceneryPreference, sceneryTravelOffset } from './scenery-627';
 import { drawScenery } from './scenery';
 import type { RiderId } from './rider-choice';
 import { drawSprite } from './sprites';
@@ -30,7 +30,7 @@ export function createRenderContext(ctx: CanvasRenderingContext2D | null, game =
         const chase = game === 'achtervolging' || game === 'speed';
         const pursuit = game === 'vluchten' || game === 'ftp-test';
         const environment = chase || pursuit || game === 'sprint8' ? sceneryPreference(game) : game === 'training-creator' ? sceneryPreference('training') : crowd ? 'vice-city' : sceneryPreference('vluchten');
-        if (drawScenery(ctx,w,h,top,bottom,pursuit ? -offset : offset,crowd,environment)) return true;
+        if (drawScenery(ctx,w,h,top,bottom,pursuit ? sceneryTravelOffset(game,offset) : offset,crowd,environment)) return true;
         if (!chase) return false;
         // Temporary moving fallback while scenery images load; same positive-distance convention.
         const d = Number.isFinite(offset) ? offset : 0;

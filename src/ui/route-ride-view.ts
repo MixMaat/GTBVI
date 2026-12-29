@@ -8,7 +8,7 @@ import { segmentenVan, type Segment } from '../services/routes/segmenten';
 import { formatTijd, resttijdSec } from '../services/routes/eind';
 import type { RiderId } from './rider-choice';
 import { drawScenery } from './scenery';
-import { sceneryPreference } from './scenery-627';
+import { sceneryPreference, sceneryTravelOffset } from './scenery-627';
 import { drawSprite } from './sprites';
 import './routes.css';
 import './ritscherm.css';
@@ -311,7 +311,7 @@ export function createRouteRideView(route: RouteDef, rider?: RiderId): RouteRide
       const h=landscape?270:180;
       if(scene.height!==h)scene.height=h;
       ctx.clearRect(0,0,640,h);
-      if (drawScenery(ctx,640,h,Math.round(h*95/180),Math.round(h*160/180),x*2,false,environment)) drawSprite(ctx,'player',220,Math.round(h*151/180),Math.round(h*.4),false,0,rider);
+      if (drawScenery(ctx,640,h,Math.round(h*95/180),Math.round(h*160/180),sceneryTravelOffset('route',x*2),false,environment)) drawSprite(ctx,'player',220,Math.round(h*151/180),Math.round(h*.4),false,0,rider);
     }
   }
 

@@ -38,7 +38,9 @@ describe('FTP-test in de app', () => {
     expect(tile.parentElement!.querySelector('.game-rules-button')).toBeNull();
     tile.click();
     await waitUntil(() => !!btn('Spelregels'));
-    expect(document.querySelector('[data-environment="eindhoven"] img')).not.toBeNull();
+    expect([...document.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')].map(b=>b.dataset.environment)).toEqual(['vice-city','ocean-drive','suburbia','eindhoven','philips-stadion']);
+    expect(document.querySelector<HTMLImageElement>('[data-environment="eindhoven"] img')?.src).toContain('eindhoven-preview.webp');
+    expect(document.querySelector<HTMLImageElement>('[data-environment="philips-stadion"] img')?.src).toContain('philips-stadion-preview.webp');
     btn('Spelregels')!.click();
     await waitUntil(() => !!document.querySelector('.game-rules-screen h2'));
     expect(document.querySelector('.game-rules-screen h2')?.textContent).toBe('Most Wanted FTP Survival');

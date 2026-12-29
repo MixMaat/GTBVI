@@ -7,7 +7,7 @@ import { dialogueEmoji } from './dialogue-profiles';
 import { schaalVoor, S8_TOT, type Diff } from '../games/sprint8/model';
 import { dollars } from '../games/sprint8/geld';
 import { drawScenery } from './scenery';
-import { sceneryPreference } from './scenery-627';
+import { sceneryPreference, sceneryTravelOffset } from './scenery-627';
 import type { RiderId } from './rider-choice';
 import { drawSprite, spriteLoop, type SpriteId } from './sprites';
 import './routes.css';
@@ -81,7 +81,11 @@ export function createSprint8View(opts: {
   const startPaneel = el('div', 's8-start');
   const logo = el('img', 's8-logo'); logo.src = new URL('../assets/wantedride/sprint8.jpg', import.meta.url).href; logo.alt = 'Sprint 8';
   let welkomIndex = 0;
-  const welkomTekst = (i: number) => sceneryPreference('sprint8') === 'eindhoven' ? S8_WELKOM_DELEN[i]!.replace('Vice City', 'Eindhoven') : S8_WELKOM_DELEN[i];
+  const welkomTekst = (i: number) => {
+    const env = sceneryPreference('sprint8');
+    const location = env === 'philips-stadion' ? 'in het Philips Stadion in Eindhoven' : env === 'eindhoven' ? 'in Eindhoven' : 'in Vice City';
+    return S8_WELKOM_DELEN[i]!.replace('in Vice City', location);
+  };
   const welkom = el('div', 's8-kaart', `${dialogueEmoji('Verteller')} ${welkomTekst(0)}`);
   welkom.style.minHeight = '6em';
   const welkomTimer = window.setInterval(() => { welkomIndex = (welkomIndex + 1) % S8_WELKOM_DELEN.length; welkom.textContent = `${dialogueEmoji('Verteller')} ${welkomTekst(welkomIndex)}`; }, 10000);
@@ -209,7 +213,7 @@ export function createSprint8View(opts: {
     const fs = Math.max(54, Math.min(w / 13, 70 * s));
     const bounce = fase === 'sprint' ? fs * 0.25 : fs * 0.05;
     g.clearRect(0, 0, w, h);
-    if (!drawScenery(g,w,h,ty,ty+th,-D,true,sceneryPreference('sprint8'))) {
+    if (!drawScenery(g,w,h,ty,ty+th,sceneryTravelOffset('sprint8',D),true,sceneryPreference('sprint8'))) {
     const bg = g.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0, '#0a0016'); bg.addColorStop(0.5, '#2a0a3a'); bg.addColorStop(1, '#120020');
     g.fillStyle = bg; g.fillRect(0, 0, w, h);

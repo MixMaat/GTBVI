@@ -1,15 +1,20 @@
 import { assets, environments } from './scenery-627-data';
-export const sceneryChoices = [['vice-city','Vice City'],['ocean-drive','Ocean Drive'],['suburbia','Suburbia'],['eindhoven','Eindhoven']] as const;
+export const sceneryChoices = [['vice-city','Vice City'],['ocean-drive','Ocean Drive'],['suburbia','Suburbia'],['eindhoven','Eindhoven'],['philips-stadion','Philips Stadion']] as const;
 export type SceneryChoice = typeof sceneryChoices[number][0];
 const key = 'gtb-scenery-627';
 export function validScenery(value: unknown): SceneryChoice {
-  return value === 'ocean-drive' || value === 'suburbia' || value === 'eindhoven' ? value : 'vice-city';
+  return value === 'ocean-drive' || value === 'suburbia' || value === 'eindhoven' || value === 'philips-stadion' ? value : 'vice-city';
 }
 export type SceneryGame = 'vluchten' | 'route' | 'speed' | 'achtervolging' | 'training' | 'sprint8' | 'ftp-test';
 export function sceneryOptions(game: SceneryGame) {
-  return sceneryChoices.filter(([id]) => id !== 'eindhoven' || ['vluchten','route','sprint8','ftp-test'].includes(game));
+  return sceneryChoices.filter(([id]) => {
+    if (id === 'philips-stadion') return ['sprint8','route','ftp-test'].includes(game);
+    if (id === 'eindhoven') return ['sprint8','vluchten','route','ftp-test'].includes(game);
+    return true;
+  });
 }
 function gameScenery(game: SceneryGame, value: unknown): SceneryChoice {
+  // Eindhoven and Philips Stadion are independent choices; retain saved IDs.
   const id = validScenery(value);
   return sceneryOptions(game).some(([option])=>option===id) ? id : 'vice-city';
 }
@@ -27,6 +32,11 @@ function image(file: string): HTMLImageElement | undefined {
   let im = images.get(file);
   if (!im) { im = new Image(); im.src = `${import.meta.env.BASE_URL}scenery-627/${file.replace(/\.png$/, '.webp')}`; images.set(file, im); }
   return im.complete && im.naturalWidth > 0 ? im : undefined;
+}
+// The scenery renderer subtracts the signed travel offset. Left-facing
+// riders require negative travel; right-facing route riders positive travel.
+export function sceneryTravelOffset(game: SceneryGame, distance: number): number {
+  return game === 'sprint8' || game === 'ftp-test' || game === 'vluchten' ? -distance : distance;
 }
 export function wrapOffset(offset: number, period: number): number {
   return (( (Number.isFinite(offset) ? offset : 0) % period) + period) % period;
