@@ -1,3 +1,4 @@
+import { preloadAlkmaar } from './alkmaar-scene';
 import { preloadHolland } from './holland-scene';
 import { customPhotoControls, refreshCustomTile } from './training-custom-photo';
 import { sceneryChoices, sceneryOptions, sceneryPreference, setSceneryPreference, type SceneryGame } from './scenery-627';
@@ -22,6 +23,7 @@ function picker(choices: readonly Choice[], selected: () => string, change: (v:s
   update(); return box;
 }
 const sceneryPreviews: Record<typeof sceneryChoices[number][0], string> = {
+  'alkmaar': new URL('../assets/scenery/alkmaar-preview.webp',import.meta.url).href,
   'holland': new URL('../assets/scenery/holland-preview.webp',import.meta.url).href,
   'vice-city': new URL('../assets/scenery/vice-city-buildings-01.webp',import.meta.url).href,
   'ocean-drive': `${import.meta.env.BASE_URL}scenery-627/ocean-drive/ocean-drive-hotel-01.webp`,
@@ -33,14 +35,16 @@ const eindhovenSprintPreview = new URL('../assets/scenery/eindhoven-psv-preview.
 export function environmentPicker(game: SceneryGame): HTMLElement {
   if (sceneryPreference(game) === 'philips-stadion') preloadPhilipsStadion();
   if (sceneryPreference(game) === 'holland') preloadHolland();
+  if (sceneryPreference(game) === 'alkmaar') preloadAlkmaar();
   return picker(sceneryOptions(game).map(([id,label]):Choice=>[id,label,game === 'sprint8' && id === 'eindhoven' ? eindhovenSprintPreview : sceneryPreviews[id]]),()=>sceneryPreference(game),v=>{
     setSceneryPreference(game,v);
     if (sceneryPreference(game) === 'philips-stadion') preloadPhilipsStadion();
     if (sceneryPreference(game) === 'holland') preloadHolland();
+    if (sceneryPreference(game) === 'alkmaar') preloadAlkmaar();
   });
 }
 export function trainingEnvironmentPicker(): HTMLElement {
-  const box=picker(trainingLocations.map(([id,label]):Choice=>[id,label,`${import.meta.env.BASE_URL}assets/training/training-${id==='custom'?'custom-preview':id==='stal'?'stal-preview':id}.webp`]),trainingLocation,setTrainingLocation);
+  const box=picker(trainingLocations.map(([id,label]):Choice=>[id,label,`${import.meta.env.BASE_URL}assets/training/training-${id==='custom'?'custom-preview':id==='stal'?'stal-preview':id==='az-stadion'?'az-stadion-preview':id}.webp`]),trainingLocation,setTrainingLocation);
   const tile=box.querySelector<HTMLImageElement>('[data-environment=custom] img')!;
   const refresh=()=>refreshCustomTile(tile);
   box.append(customPhotoControls(refresh));refresh();return box;

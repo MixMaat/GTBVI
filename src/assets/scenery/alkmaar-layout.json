@@ -1,0 +1,182 @@
+{
+  "id": "alkmaar",
+  "referenceViewport": {
+    "roadBottom": 828,
+    "roadTop": 558,
+    "height": 990,
+    "width": 1620
+  },
+  "layers": [
+    {
+      "files": [
+        "alkmaar-sky.webp"
+      ],
+      "role": "sky",
+      "yTopFraction": 0,
+      "repeat": true,
+      "speed": 0.0,
+      "yBottomFraction": 1
+    },
+    {
+      "files": [
+        "alkmaar-skyline.webp"
+      ],
+      "role": "far-horizon",
+      "yTopFraction": 0.02,
+      "repeat": true,
+      "speed": 0.14,
+      "yBottomFraction": 0.82
+    },
+    {
+      "files": [
+        "alkmaar-buildings-01.webp",
+        "alkmaar-buildings-02.webp",
+        "alkmaar-buildings-03.webp",
+        "alkmaar-buildings-04.webp"
+      ],
+      "role": "mid-landscape",
+      "yTopFraction": 0.08,
+      "repeat": true,
+      "speed": 0.32,
+      "yBottomFraction": 1
+    },
+    {
+      "groundAnchor": "positioned on sidewalk or at base of mid layer, independent movement optional",
+      "role": "props",
+      "speed": 0.52
+    },
+    {
+      "files": [
+        "alkmaar-sidewalk.webp"
+      ],
+      "role": "sidewalk",
+      "yTopFraction": 0.94,
+      "repeat": true,
+      "speed": 0.8,
+      "yBottomFraction": 1
+    },
+    {
+      "files": [
+        "alkmaar-road.webp"
+      ],
+      "yTop": "roadTop",
+      "role": "road",
+      "yBottom": "roadBottom",
+      "repeat": true,
+      "speed": 1.0
+    }
+  ],
+  "routeVariants": {
+    "transitionFieldsToCity": "alkmaar-transition-fields-to-city.webp",
+    "city": {
+      "repeat": true,
+      "files": [
+        "alkmaar-buildings-01.webp",
+        "alkmaar-buildings-02.webp",
+        "alkmaar-buildings-03.webp",
+        "alkmaar-buildings-04.webp"
+      ]
+    },
+    "exampleSequence": [
+      "alkmaar-buildings-01.webp",
+      "alkmaar-transition-city-to-fields.webp",
+      "alkmaar-landscape-01.webp",
+      "alkmaar-landscape-01.webp",
+      "alkmaar-transition-fields-to-city.webp",
+      "alkmaar-buildings-02.webp"
+    ],
+    "fields": {
+      "repeat": true,
+      "files": [
+        "alkmaar-landscape-01.webp"
+      ]
+    },
+    "transitionCityToFields": "alkmaar-transition-city-to-fields.webp"
+  },
+  "objects": [
+    {
+      "height": 442,
+      "static": true,
+      "displayHeightAtReference": 115,
+      "groundAnchorX": 348.5,
+      "file": "alkmaar-cheese-carriers-01.webp",
+      "width": 697,
+      "groundAnchorY": 429
+    },
+    {
+      "height": 436,
+      "static": true,
+      "displayHeightAtReference": 115,
+      "groundAnchorX": 349.5,
+      "file": "alkmaar-cheese-carriers-02.webp",
+      "width": 699,
+      "groundAnchorY": 423
+    },
+    {
+      "height": 364,
+      "static": true,
+      "displayHeightAtReference": 50,
+      "groundAnchorX": 259.5,
+      "file": "alkmaar-cheese-wheels-01.webp",
+      "width": 519,
+      "groundAnchorY": 351
+    },
+    {
+      "height": 467,
+      "static": true,
+      "displayHeightAtReference": 152,
+      "groundAnchorX": 284.5,
+      "file": "alkmaar-cheese-stall-01.webp",
+      "width": 569,
+      "groundAnchorY": 454
+    },
+    {
+      "height": 527,
+      "static": true,
+      "displayHeightAtReference": 190,
+      "groundAnchorX": 95.0,
+      "file": "alkmaar-streetlight-01.webp",
+      "width": 190,
+      "groundAnchorY": 518
+    },
+    {
+      "height": 404,
+      "static": true,
+      "displayHeightAtReference": 100,
+      "groundAnchorX": 384.5,
+      "file": "alkmaar-bridge-01.webp",
+      "width": 769,
+      "groundAnchorY": 391
+    },
+    {
+      "height": 463,
+      "static": true,
+      "displayHeightAtReference": 140,
+      "groundAnchorX": 309.5,
+      "file": "alkmaar-grain-stall-01.webp",
+      "width": 619,
+      "groundAnchorY": 450
+    },
+    {
+      "height": 297,
+      "static": true,
+      "displayHeightAtReference": 36,
+      "groundAnchorX": 340.0,
+      "file": "alkmaar-tulip-bed-01.webp",
+      "width": 680,
+      "groundAnchorY": 284
+    }
+  ],
+  "training": {
+    "static": true,
+    "height": 1080,
+    "reference": "original Philips Stadion penthouse",
+    "file": "training-az-stadion.webp",
+    "width": 1920
+  },
+  "notes": [
+    "All four city strips share identical RGBA edge columns. The tulip strip loops independently. Use the transition tiles (not self-looping) at the boundary between the two route types; the file order is left to right, reverse it for backwards travel. Top fractions measured against roadTop. Preserve the existing road and wheel positions. Configure the visible band/depth in GTBVI; the metadata is advisory, not a change to the game engine.",
+    "Use market sprites on Waagplein only; grain stall at the Korenmarkt scene. For the tulip scene hide urban far skyline if preferred. Stadium is exterior, not a ride on the pitch.",
+    "The Korenmarkt is an artistic interpretation of a historic Alkmaar grain market, not a claimed reconstruction of a specific named square."
+  ]
+}

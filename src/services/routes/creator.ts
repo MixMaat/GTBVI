@@ -35,6 +35,6 @@ export function importRoute(text:string):RouteDef {
   if(r.geo!==null&&(!Array.isArray(r.geo)||r.geo.length<2||r.geo.length>30000||r.geo.some((v:unknown)=>!Array.isArray(v)||v.length!==2||!Number.isFinite(v[0])||!Number.isFinite(v[1])||Math.abs(v[0])>90||Math.abs(v[1])>180))) throw new Error('Ongeldige kaartgegevens.');
   for(const k of ['ascentM','descentM','maxGradePct']) if(r[k]!==null&&!Number.isFinite(r[k])) throw new Error('Ongeldige routegegevens.');
   const {preferredEnvironment,...rest}=r;
-  return {...rest,...(['vice-city','ocean-drive','suburbia','eindhoven','philips-stadion','holland'].includes(preferredEnvironment)?{preferredEnvironment}:{}),id:id(),bron:'gpx'} as RouteDef;
+  return {...rest,...(['vice-city','ocean-drive','suburbia','eindhoven','philips-stadion','holland','alkmaar'].includes(preferredEnvironment)?{preferredEnvironment}:{}),id:id(),bron:'gpx'} as RouteDef;
 }
 export function downloadRoute(name:string, content:string, ext:string):void { const url=URL.createObjectURL(new Blob([content],{type:ext==='json'?'application/json':'application/gpx+xml'})); const a=document.createElement('a'); a.href=url;a.download=(name.replace(/[^\w-]+/g,'-')||'route')+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000); }

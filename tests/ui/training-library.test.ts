@@ -29,7 +29,7 @@ describe('Trainingsbibliotheek 6A',()=>{
   page.querySelector<HTMLButtonElement>('.training-card')!.click();expect(router.currentId).toBe('training:a');
   const detail=host.querySelector('.training-detail')!;
   const tiles=[...detail.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')];
-  expect(tiles.map(tile=>tile.dataset.environment)).toEqual(['ocean-drive','skyline','underground','sunset-villa','philips-stadion','stal','custom']);
+  expect(tiles.map(tile=>tile.dataset.environment)).toEqual(['ocean-drive','skyline','underground','sunset-villa','philips-stadion','stal','custom','az-stadion']);
   expect(tiles[5]?.getAttribute('aria-pressed')).toBe('true');
   const stadium=tiles[4]!;
   expect(stadium.textContent).toContain('Uitzicht op Philips Stadion');

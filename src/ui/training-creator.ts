@@ -1,4 +1,3 @@
-import { customPhotoControls } from './training-custom-photo';
 import { setTrainingLocation } from './training-scene';
 import './training-menu.css';
 import { rivalTrainingScreen } from './rival-training';
@@ -40,7 +39,7 @@ export function trainingCreator(router:Router,start:(t:Training,coach?:RivalCoac
  return {id:'training-creator',onResume(){refresh();},onLeave(){detach();},mount(){
  const page=el('section','','screen game-choice training-editor');page.append(el('h2','TRAININGEN'));
  const rival=el('button','','training-rivals-feature');rival.type='button';rival.append(el('strong','TRAIN WITH THE RIVALS'),el('span','Train samen met een van de zeven Sprint 8-rivalen. Kies je coach, trainingsduur en moeilijkheid.'),el('span','KIES JE RIVAL →','training-rivals-cta'));
- rival.onclick=()=>router.push({id:'training-rivals',mount(){const p=el('section','','screen game-choice training-editor');rivalTrainingScreen(p,back,start);return p;}},undefined);page.append(rival);const settings=el('details');const summary=el('summary','Trainingsomgeving / eigen foto');settings.append(summary,customPhotoControls(()=>{}));settings.addEventListener('toggle',()=>{if(settings.open)settings.replaceChildren(summary,customPhotoControls(()=>{}));});page.append(settings,el('h3','EIGEN TRAININGEN','training-own-heading'));
+ rival.onclick=()=>router.push({id:'training-rivals',mount(){const p=el('section','','screen game-choice training-editor');rivalTrainingScreen(p,back,start);return p;}},undefined);page.append(rival);const settings=el('details');const summary=el('summary','Trainingsomgeving / eigen foto');settings.append(summary,trainingEnvironmentPicker());settings.addEventListener('toggle',()=>{if(settings.open)settings.replaceChildren(summary,trainingEnvironmentPicker());});page.append(settings,el('h3','EIGEN TRAININGEN','training-own-heading'));
  const filters=el('div','','training-filters');const search=el('input');search.type='search';search.placeholder='Zoek op naam';search.setAttribute('aria-label','Zoek training op naam');filters.append(search);
  const select=(label:string,options:readonly (readonly [string,string])[])=>{const sel=el('select');sel.setAttribute('aria-label',label);for(const [v,t] of options)sel.add(new Option(t,v));filters.append(sel);return sel;};
  const mode=select('Trainingsvorm',[['all','Alle trainingsvormen'],['erg','ERG'],['sim','SIM'],['mixed','ERG + SIM']]);

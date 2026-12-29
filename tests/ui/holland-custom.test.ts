@@ -8,10 +8,10 @@ import { setTrainingLocation, createTrainingScene } from '../../src/ui/training-
 import { validateTraining } from '../../src/services/training/model';
 import { exportRoute, importRoute, makeProfile } from '../../src/services/routes/creator';
 afterEach(()=>{vi.unstubAllGlobals();localStorage.removeItem(photoKey);setTrainingLocation('ocean-drive');});
-it('biedt Holland in ieder rijdend spel met eigen preview en zeven trainingsomgevingen',()=>{
+it('biedt Holland in ieder rijdend spel met eigen preview en acht trainingsomgevingen',()=>{
   const games:SceneryGame[]=['sprint8','route','ftp-test','vluchten','speed','achtervolging'];
   for(const game of games){const p=environmentPicker(game);expect(p.querySelector('[data-environment=holland] img')?.getAttribute('src')).toContain('holland-preview.webp');}
-  const p=trainingEnvironmentPicker();expect(p.querySelectorAll('.gtb-environment-tile')).toHaveLength(7);
+  const p=trainingEnvironmentPicker();expect(p.querySelectorAll('.gtb-environment-tile')).toHaveLength(8);
   expect(p.querySelector('[data-environment=stal] img')?.getAttribute('src')).toContain('training-stal-preview.webp');
   expect(p.querySelector('[data-environment=custom] img')?.getAttribute('src')).toContain('training-custom-preview.webp');
   expect(p.textContent).toContain('Foto kiezen');

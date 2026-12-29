@@ -6,10 +6,10 @@ import { trainingLocation, setTrainingLocation } from '../../src/ui/training-sce
 
 const selected = (parent: HTMLElement, id: string) => parent.querySelector<HTMLButtonElement>(`[data-environment="${id}"]`)!;
 afterEach(() => { vi.unstubAllGlobals(); setSceneryPreference('sprint8','vice-city'); setSceneryPreference('ftp-test','vice-city'); setSceneryPreference('route','vice-city'); setTrainingLocation('ocean-drive'); });
-it('biedt zes previewtegels in Sprint 8, Eigen Route en FTP; bewaart onafhankelijke keuzes', () => {
+it('biedt zeven previewtegels in Sprint 8, Eigen Route en FTP; bewaart onafhankelijke keuzes', () => {
   const sprint = environmentPicker('sprint8'), ftp = environmentPicker('ftp-test'), route = environmentPicker('route');
   for (const picker of [sprint,ftp,route]) {
-    expect([...picker.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')].map(b=>b.dataset.environment)).toEqual(['vice-city','ocean-drive','suburbia','eindhoven','philips-stadion','holland']);
+    expect([...picker.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')].map(b=>b.dataset.environment)).toEqual(['vice-city','ocean-drive','suburbia','eindhoven','philips-stadion','holland','alkmaar']);
     expect(selected(picker,'philips-stadion').querySelector('img')?.src).toContain('philips-stadion-preview.webp');
   }
   expect(selected(sprint,'eindhoven').querySelector('img')?.src).toContain('eindhoven-psv-preview.webp');
@@ -32,7 +32,7 @@ it('biedt zes previewtegels in Sprint 8, Eigen Route en FTP; bewaart onafhankeli
   expect(sceneryPreference('ftp-test')).toBe('philips-stadion');
   expect(sceneryPreference('route')).toBe('philips-stadion');
   const training = trainingEnvironmentPicker();
-  expect(training.querySelectorAll('.gtb-environment-tile')).toHaveLength(7);
+  expect(training.querySelectorAll('.gtb-environment-tile')).toHaveLength(8);
   selected(training,'philips-stadion').click();
   expect(trainingLocation()).toBe('philips-stadion');
   expect(selected(training,'philips-stadion').querySelector('img')?.src).toContain('training-philips-stadion.webp');
