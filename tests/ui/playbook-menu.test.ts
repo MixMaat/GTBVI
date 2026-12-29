@@ -39,4 +39,18 @@ describe('Mixmaat Studio en Playbook', () => {
     expect(book).toContain('Voorkeursomgeving'.toLowerCase());
     expect(book).not.toMatch(/broncode|verhalend uitgediept|aangeleverde spelregels|creatieve uitwerkingen/i);
   });
+  it('gebruikt voor alle zeven trainingslocaties dezelfde previewklasse en bestaande afbeeldingen', () => {
+    const book = readFileSync('public/playbook/index.html', 'utf8');
+    const doc = new DOMParser().parseFromString(book, 'text/html');
+    const previews = Array.from(doc.querySelectorAll<HTMLImageElement>('#training .locations figure img'));
+    expect(previews.map(img => img.alt)).toEqual(['Ocean Drive Fitness', 'Skyline Penthouse', 'Underground Gym', 'Sunset Villa', 'Uitzicht op Philips Stadion', 'De Stal', 'Eigen uitzicht']);
+    for (const img of previews) {
+      expect(img.classList.contains('loc')).toBe(true);
+      const src = img.getAttribute('src')!;
+      if (!src.startsWith('data:')) expect(readFileSync('public/playbook/' + src).length).toBeGreaterThan(0);
+    }
+    expect(book).toContain('aspect-ratio:16/9');
+    expect(doc.querySelector('#profiel')?.textContent).toContain('AZ-wielrenster');
+  });
+
 });
