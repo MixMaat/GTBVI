@@ -48,12 +48,16 @@ export function drawEurope(g:CanvasRenderingContext2D,w:number,h:number,top:numb
   const mid=l.routeVariants.exampleSequence,visible:{file:string;x:number;tw:number}[]=[];
   strip([`${id}-skyline.webp`],top*.02,top*.80,.14);
   strip(mid,top*.08,top*.86,.32,top*.86*1600/533,(file,x,tw)=>visible.push({file,x,tw}));
-  strip([`${id}-sidewalk.webp`],top*.94,top*.06,.8,roadWidth);
+  // Props follow their city/landscape tile at .32, so anchor them behind the
+  // faster sidewalk (.8), precisely at its far edge.
+  const sidewalkTop=top*.94;
   for(const {file,x,tw} of visible){
    const city=file.includes('buildings');
    const props=l.objects.filter(o=>city?/streetlight|planter|column|plane-tree/.test(o.file):/cypress|olive|fir|milestone|stone-wall/.test(o.file));
-   for(let i=0;i<props.length;i++){const o=props[i]!,ht=o.displayHeightAtReference*top/l.referenceViewport.roadTop,ww=ht*o.width/o.height;g.drawImage(load(o.file),x+tw*(i+1)/(props.length+1)-ww*o.groundAnchorX/o.width,top*.98-ht*o.groundAnchorY/o.height,ww,ht);}
+   for(let i=0;i<props.length;i++){const o=props[i]!,ht=o.displayHeightAtReference*top/l.referenceViewport.roadTop,ww=ht*o.width/o.height;g.drawImage(load(o.file),x+tw*(i+1)/(props.length+1)-ww*o.groundAnchorX/o.width,sidewalkTop-ht*o.groundAnchorY/o.height,ww,ht);}
   }
+  // Cover any small alpha fringe below the supplied ground anchor.
+  strip([`${id}-sidewalk.webp`],sidewalkTop,top*.06,.8,roadWidth);
   if(crowd){const c=l.optionalCrowdLayer,ht=top*c.heightFractionOfRoadTop;strip(c.files,top*c.feetFractionOfRoadTop-ht,ht,c.speed);}
   strip([`${id}-road.webp`],top,bottom-top,1,roadWidth);
  }

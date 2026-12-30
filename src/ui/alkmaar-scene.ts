@@ -56,13 +56,16 @@ export function drawAlkmaar(g:CanvasRenderingContext2D,w:number,h:number,top:num
     x+=midWidth;
   }
   const roadWidth=(bottom-top)*1600/533;
-  strip([sidewalk],top*.94,top*.06,.80,roadWidth);
-  // Use the supplied ground anchors; scale artwork against the reference horizon.
+  const sidewalkTop=top*.94;
+  // Market props belong to the slower building layer. Put their ground anchors
+  // at the far edge of the sidewalk, not on its faster moving surface.
   for(const {file,x} of visible)for(const [name,fraction] of placements[file]??[]){
     const o=objects.get(name),im=load(name);if(!o||!ready(im))continue;
     const height=o.displayHeightAtReference*top/layout.referenceViewport.roadTop,width=height*o.width/o.height;
-    g.drawImage(im,x+midWidth*fraction-width*o.groundAnchorX/o.width,top*.98-height*o.groundAnchorY/o.height,width,height);
+    g.drawImage(im,x+midWidth*fraction-width*o.groundAnchorX/o.width,sidewalkTop-height*o.groundAnchorY/o.height,width,height);
   }
+  // Paint the sidewalk over any remaining subpixel alpha below the ground anchor.
+  strip([sidewalk],sidewalkTop,top*.06,.80,roadWidth);
   // AZ supporters are a Sprint 8-only foreground layer.
   // Shared canvas keeps feet aligned on the far edge of the road.
   // Keep the market architecture visible above the foreground crowd.

@@ -49,3 +49,20 @@ describe('grafische update', () => {
     expect(policeLines.powerUp).toContain(s.message);
   });
 });
+
+it('houdt de Bearcat boven de onderrand van de weg gedurende de hele bobcyclus',()=>{
+ const s=nieuweStatus();s.stars=6;s.gapM=3;
+ for(const phase of ['achtervolging','gepakt','ontsnapt'] as const){
+  s.fase=phase;
+  for(let i=0;i<80;i++){
+   s.elapsed=40+i*.05;
+   const sprites:{id:string;bottom:number;h:number}[]=[];
+   tekenVluchten(rc((id,_x,bottom,h)=>{sprites.push({id,bottom,h});return true;}),s);
+   const bear=sprites.find(v=>v.id==='bearcat')!;
+   expect(bear).toBeDefined();
+   // Conservative tyre radius: half the full 296 px wheel canvas, scaled to sprite height.
+   expect(bear.bottom+(148-140)*bear.h/606).toBeLessThanOrEqual(366);
+   expect(sprites.at(-1)?.id).toBe('bearcat');
+  }
+ }
+});

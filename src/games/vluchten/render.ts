@@ -97,7 +97,9 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
   if (unitPresence(s, 2) > 0) units.push({ kind: 'bike', x: entryX(2, anchor - 8), bottom: 344, h: 76, phase: 1.4, sprite: 'police-dsi' });
   if (unitPresence(s, 3) > 0) units.push({ kind: 'car', x: entryX(3, anchor + 55), bottom: 365, h: 82, phase: 2.2 });
   if (unitPresence(s, 4) > 0) units.push({ kind: 'car', x: entryX(4, anchor + 115), bottom: 359, h: 88, phase: 3.1 });
-  if (unitPresence(s, 6) > 0) units.push({ kind: 'car', x: entryX(6, anchor + 175), bottom: 367, h: 94, phase: 4.2, sprite: 'bearcat', front: true });
+  // Leave room above the road edge (368) for the full +/-2.5 px bob and
+  // rotating tyres. Keep the Bearcat in the foremost draw layer.
+  if (unitPresence(s, 6) > 0) units.push({ kind: 'car', x: entryX(6, anchor + 175), bottom: training ? 367 : 362, h: 94, phase: 4.2, sprite: 'bearcat', front: true });
   units.sort((a, b) => Number(!!a.front) - Number(!!b.front) || a.bottom - b.bottom);
   const tekenEenheid = (unit: typeof units[number]): void => {
     const drift = Math.sin(animTime * 1.35 + unit.phase) * 5;
