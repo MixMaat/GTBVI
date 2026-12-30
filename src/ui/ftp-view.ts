@@ -1,3 +1,6 @@
+import { animationLoop } from './animation-clock';
+import { bustedFrame } from '../shared/busted-motion';
+import { coastTraffic } from '../shared/road-traffic';
 import type { RiderId } from './rider-choice';
 import { DynamicDialogue, measured } from '../core/dynamic-dialogue';
 import { renderFrame, CHASE_VIEW } from './render-context';
@@ -35,8 +38,14 @@ export function createFtpView(rider?: RiderId): FtpView {
   root.append(title,nav,info,phaseLabel,grid,chat,scene);
   const status = nieuweStatus();
   const traffic = newTraffic();
-  function draw() { renderFrame(canvas.getContext?.('2d') ?? null,rc=>tekenVluchten(rc,status,false,traffic.cars,0,true),CHASE_VIEW,'ftp-test',rider); }
+  let bustedAt:number|null=null, lastVisualSpeed=0;
+  function draw() {
+    const t=bustedAt===null?undefined:Math.max(0,(performance.now()-bustedAt)/1000);
+    const coast=t===undefined?0:bustedFrame(t).coast,d=lastVisualSpeed/3.6*coast;
+    renderFrame(canvas.getContext?.('2d') ?? null,rc=>tekenVluchten(rc,t===undefined?status:{...status,elapsed:status.elapsed+coast,distanceM:status.distanceM+d},false,coastTraffic(traffic.cars,coast,d*5),0,true,0,t),CHASE_VIEW,'ftp-test',rider);
+  }
   draw();
+  const stopAnimation=animationLoop(()=>{if(bustedAt!==null)draw();});
   return { el:root, plaatsKnoppen(knoppen,muziek=[]) {nav.replaceChildren(...knoppen,...muziek);}, plaatsBedieningsrij() {},
     update(fields) {
       const get = (k:string) => fields.find(f=>f.key===k)?.value;
@@ -49,8 +58,9 @@ export function createFtpView(rider?: RiderId): FtpView {
       const elapsed = Number(get('_visualElapsed') ?? 0);
       const distance = Number(get('_visualDistance') ?? 0);
       stepTraffic(traffic, Math.max(0, elapsed-status.elapsed), Math.max(0, distance-status.distanceM)*5);
-      status.elapsed=elapsed; status.distanceM=distance; status.stars=Number(get('_stars')??0); status.gapM=45; status.policeNear=.7;
+      status.elapsed=elapsed; status.distanceM=distance; status.stars=phase==='busted'?status.stars:Number(get('_stars')??0); status.gapM=45; status.policeNear=.7;
       status.fase=phase==='ramp'?'achtervolging':phase==='busted'?'gepakt':'op-de-vlucht';
-      canvas.style.filter=phase==='busted'?'grayscale(1)':''; draw();
-    }, dispose() {} };
+      if(phase==='busted'){if(bustedAt===null)bustedAt=performance.now();}else{bustedAt=null;lastVisualSpeed=Number(get('_visualSpeed')??0);}
+      draw();
+    }, dispose() {stopAnimation();} };
 }

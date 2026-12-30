@@ -56,10 +56,10 @@ function setCadence(id: CyclistId, value: number, active: boolean): void {
   if (!clock) { clock = new PedalClock(); phases.set(id, clock); }
   clock.update(value, active, performance.now());
 }
-export function setPlayerCadence(value: number, active: boolean, moving = active): void {
+export function setPlayerCadence(value: number, active: boolean, moving = active, motionRate=1): void {
   setCadence('player', value, active); setCadence('fugitive', value, active);
   for (const id of Object.keys(pedalUrls) as CyclistId[]) {
-    if (id !== 'player' && id !== 'fugitive') setCadence(id, moving ? (id === 'police' || id === 'police-dsi' ? 85 : 90) : 0, active);
+    if (id !== 'player' && id !== 'fugitive') setCadence(id, moving ? (id === 'police' || id === 'police-dsi' ? 85 : 90)*motionRate : 0, active);
   }
 }
 const partsUrls = {
@@ -94,12 +94,12 @@ const partsUrls = {
  };
 const parts = new Map<keyof typeof partsUrls, HTMLImageElement>();
 function ready(im: HTMLImageElement | undefined): im is HTMLImageElement { return !!im?.complete && !!im.naturalWidth && !!im.naturalHeight; }
-let motion = 0, vehicleSpeed = 0, vehicleLast = 0, rotorTime = 0, vehicleMoving = false;
-export function setVehicleSpeed(speed: number, active: boolean): void {
+let motion = 0, vehicleSpeed = 0, vehicleLast = 0, rotorTime = 0, vehicleMoving = false, rotorRate=1;
+export function setVehicleSpeed(speed: number, active: boolean, motionRate=1): void {
   const now = performance.now();
   motion = active ? (motion + Math.min(250, Math.max(0, now-vehicleLast))*vehicleSpeed/3600/0.65) % (2*Math.PI) : 0;
-  if (vehicleMoving) rotorTime += Math.min(250, Math.max(0, now-vehicleLast))/1000;
-  vehicleMoving = active && speed > 0;
+  if (vehicleMoving) rotorTime += Math.min(250, Math.max(0, now-vehicleLast))/1000*rotorRate;
+  vehicleMoving = active && speed > 0; rotorRate=motionRate;
   vehicleSpeed = active && Number.isFinite(speed) ? Math.max(0,speed) : 0; vehicleLast = now;
 }
 function drawVehicle(g: CanvasRenderingContext2D, id: SpriteId, h: number, wheelAngle: number, lightPhase?: number): boolean {
@@ -144,7 +144,7 @@ function drawVehicle(g: CanvasRenderingContext2D, id: SpriteId, h: number, wheel
     if (!ready(body)||!ready(main)||!ready(tail)) return false;
     const w=h*1.95, bh=w*620/1444, top=-bh;
     g.drawImage(body,-w/2,top,w,bh);
-    const t=rotorTime+(vehicleMoving ? Math.min(250, Math.max(0, performance.now()-vehicleLast))/1000 : 0), rotorW=w*1.2*(.45+.55*Math.abs(Math.cos(t*23)));
+    const t=rotorTime+(vehicleMoving ? Math.min(250, Math.max(0, performance.now()-vehicleLast))/1000*rotorRate : 0), rotorW=w*1.2*(.45+.55*Math.abs(Math.cos(t*23)));
     g.drawImage(main,w*.125-rotorW/2,top+h*.035,rotorW,h*.09);
     wheel(tail,-w*.436,top+bh*.49,h*.24,t*30); return true;
   }

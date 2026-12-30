@@ -24,4 +24,4 @@
 .screen.game.gtb-generic-game [hidden] { display:none !important; }
 @media (max-height:650px) and (orientation:landscape) { .screen.game.gtb-generic-game > canvas { width:min(100%,calc(48dvh * 1.5)); } }
 
-canvas.gtb-busted-scene { filter: grayscale(1); }
+

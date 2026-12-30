@@ -20,6 +20,7 @@ import './ui/premium.css';
 import { CHASE_VIEW, renderFrame } from './ui/render-context';
 import './ui/chase-layout.css';
 import { riderId, riderIds, riderBadge, riderLabel } from './ui/rider-choice';
+import { bustedFrame, BUSTED_CUE_S } from './shared/busted-motion';
 import { preloadSprites, setPlayerCadence, setVehicleSpeed, spriteLoop } from './ui/sprites';
 preloadSprites();
 import { lobbyScreen } from './ui/lobby-screen';
@@ -893,8 +894,7 @@ export function createApp(opts: AppOptions): App {
         const banner = el('div', `vlucht-einde ${escaped?'escaped':'busted'}`, escaped?(sum.result.gameId!=='vluchten'?'VOLTOOID!':'ESCAPED!'):'BUSTED!');
         if (sum.record && sum.saved.startsWith('Opgeslagen')) banner.append(el('small',undefined,'NIEUW PERSOONLIJK RECORD'));
         s.prepend(banner);
-        if (!escaped) audio.playVluchtEffect('busted');
-        else if (!escapeCelebrated) { audio.playVluchtEffect('escaped'); celebrate(sum.result.gameId==='speed'?'SPEED VOLTOOID!':sum.result.gameId==='achtervolging'?'ACHTERVOLGING VOLTOOID!':'ESCAPED!', 'big'); }
+        if (escaped && !escapeCelebrated) { audio.playVluchtEffect('escaped'); celebrate(sum.result.gameId==='speed'?'SPEED VOLTOOID!':sum.result.gameId==='achtervolging'?'ACHTERVOLGING VOLTOOID!':'ESCAPED!', 'big'); }
       }
       const ftpGroot = sum.result.metrics.find((m) => m.name === 'FTP')?.value;
       if (sum.completed && ftpGroot !== undefined && sum.result.gameId === 'ftp-test') {
@@ -1042,7 +1042,7 @@ export function createApp(opts: AppOptions): App {
     countdownEl?.remove(); countdownEl = null;
     activeView?.dispose(); activeView = null; activeRouteId = null;
     overlays.closeAll();
-    audio.stopMusic();
+    audio.stopMusic(); audio.stopBusted();
     audio.frame({ intensity: 0, ambient: false, police: 0, now: clock.now() / 1000 });
     if (radioTimer !== null) { clearTimeout(radioTimer); radioTimer = null; }
     radioEl = null;
@@ -1084,7 +1084,7 @@ export function createApp(opts: AppOptions): App {
     lastVluchtEffect = 0;
     gameCues.reset();
     escapeCelebrated = false;
-    bustedShown = false;
+    bustedShown = false; bustedAt = 0; bustedCadence = 0; bustedSpeed = 0;
     powerReadySince = null;
     rideStartedAt = clock.now();
     rideId = `ride-${rideStartedAt}-${++sessionCounter}`;
@@ -1108,7 +1108,7 @@ export function createApp(opts: AppOptions): App {
     setPlayerCadence(0, false); setVehicleSpeed(0,false);
     setVehicleSpeed(Number(session.hud()?.fields.find(f => f.key === 'speed')?.value ?? 0), false);
     renderStartCountdown();
-    audio.startMusic();
+    audio.setPaused(false); audio.startMusic();
     if (radioEl) { radioEl.textContent = `📻 ${audio.radioName}`; radioEl.hidden = false; }                                   // v1: muziek start bij de Start-knop
     if (wake.takeUnsupportedNotice()) overlays.toast('Het scherm kan niet automatisch aanblijven. Zet de schermtime-out van je telefoon hoger.', 6000);
   }
@@ -1287,7 +1287,7 @@ export function createApp(opts: AppOptions): App {
   const gameCues = new GameCues();
   let lastVluchtEffect = 0;
   let escapeCelebrated = false;
-  let bustedShown = false;
+  let bustedShown = false, bustedAt = 0, bustedCadence = 0, bustedSpeed = 0;
   let sireneMuted = false;
   let powerReadySince: number | null = null;
   function loopTick(): void {
@@ -1299,11 +1299,15 @@ export function createApp(opts: AppOptions): App {
     const frozenChase = (activeGame?.meta.id === 'vluchten' && hudNumber('_bustedReady') === 1)
       || (['speed','achtervolging'].includes(activeGame?.meta.id ?? '') && hudNumber('_busted') === 1)
       || (activeGame?.meta.id === 'ftp-test' && session.hud()?.fields.find(f => f.key === 'phase')?.value === 'busted');
-    gameCanvas?.classList.toggle('gtb-busted-scene', frozenChase);
-    const moving = session.state === 'running' && !frozenChase;
+    if(frozenChase&&!bustedShown&&session.state==='running'){
+      bustedShown=true;bustedAt=clock.now();bustedCadence=hudNumber('cadence');bustedSpeed=hudNumber(activeGame?.meta.id==='ftp-test'?'_visualSpeed':'speed');
+      audio.playBusted();
+    }
+    const coastRate=frozenChase?bustedFrame((clock.now()-bustedAt)/1000).rate:1;
+    const moving = session.state === 'running' && coastRate>0;
     const escaping = activeGame?.meta.id === 'vluchten' && hudNumber('_escaped') === 1;
-    setPlayerCadence(moving && !escaping ? Number(session.hud()?.fields.find(f => f.key === 'cadence')?.value ?? 0) : 0, session.state === 'running' || session.state === 'paused', moving);
-    setVehicleSpeed(moving ? (escaping ? 36 : Number(session.hud()?.fields.find(f => f.key === (activeGame?.meta.id === 'ftp-test' ? '_visualSpeed' : 'speed'))?.value ?? 0)) : 0, session.state === 'running' || session.state === 'paused');
+    setPlayerCadence(moving && !escaping ? (frozenChase?bustedCadence*coastRate:hudNumber('cadence')) : 0, session.state === 'running' || session.state === 'paused', moving,coastRate);
+    setVehicleSpeed(moving ? (escaping ? 36 : frozenChase?bustedSpeed*coastRate:hudNumber(activeGame?.meta.id === 'ftp-test' ? '_visualSpeed' : 'speed')) : 0, session.state === 'running' || session.state === 'paused',coastRate);
     renderStartCountdown();
     if (session.state === 'running' || session.state === 'paused' || (session.state === 'countdown' && activeGame?.meta.id === 'vluchten')) {
       const ctx = gameCanvas?.getContext?.('2d') ?? null;
@@ -1335,7 +1339,7 @@ export function createApp(opts: AppOptions): App {
         if (serial > lastVluchtEffect && !hudNumber('_escaped')) {
           lastVluchtEffect = serial;
           const effect = String(fields.find(f=>f.key==='_effectName')?.value);
-          if (effect !== 'sirene' || !sireneMuted) audio.playVluchtEffect(effect);
+          if (!bustedShown && (effect !== 'sirene' || !sireneMuted)) audio.playVluchtEffect(effect);
         }
       }
       if (session.state === 'running' && (activeGame?.meta.id === 'sprint8' || activeGame?.meta.id === 'ftp-test')) {
@@ -1343,10 +1347,10 @@ export function createApp(opts: AppOptions): App {
         const value = (key: string) => fields.find(f => f.key === key)?.value;
         const sprint = activeGame.meta.id === 'sprint8';
         const result = sprint ? JSON.parse(String(value('_uitslag') ?? 'null')) : null;
-        for (const cue of gameCues.update(activeGame.meta.id, String(value(sprint ? '_fase' : 'phase') ?? ''), Number(value('_prepT') ?? 0), result ?? undefined)) audio.playGameCue(cue);
+        for (const cue of gameCues.update(activeGame.meta.id, String(value(sprint ? '_fase' : 'phase') ?? ''), Number(value('_prepT') ?? 0), result ?? undefined)) if(cue!=='busted'&&!(bustedShown&&cue==='recover'))audio.playGameCue(cue);
       }
       const vlucht = activeGame?.meta.id === 'vluchten' || activeGame?.meta.id === 'ftp-test';
-      audio.frame({ intensity: audioIntensity(), ambient: !vlucht, police: vlucht ? 0 : hudNumber('_polNear'), chase: vlucht && session.state === 'running' && !sireneMuted && !hudNumber('_bustedReady') && hudNumber('_polNear') > 0 ? Math.exp(-hudNumber('_gapExact') / 160) : 0, chaseStars: hudNumber('_stars'), chaseTime: hudNumber('_chaseElapsed'), now: clock.now() / 1000 });
+      audio.frame({ intensity: audioIntensity(), ambient: !vlucht && !bustedShown, police: vlucht || bustedShown ? 0 : hudNumber('_polNear'), chase: vlucht && !bustedShown && session.state === 'running' && !sireneMuted && !hudNumber('_bustedReady') && hudNumber('_polNear') > 0 ? Math.exp(-hudNumber('_gapExact') / 160) : 0, chaseStars: hudNumber('_stars'), chaseTime: hudNumber('_chaseElapsed'), now: clock.now() / 1000 });
     }
     // Beleid-spellen: voltooiing meldt het spel via het interne kanaal _done (zoals de routemodule).
     if (beleidVoor(activeGame?.meta.id) && session.state === 'running') {
@@ -1359,10 +1363,6 @@ export function createApp(opts: AppOptions): App {
       activeView.update(f);
       // Route uitgereden: rit netjes beëindigen (zelfde route als "stop", afgemaakt)
       if (session.state === 'running' && f.find((x) => x.key === '_done')?.value === 1) finishRide('finished', true);
-    }
-    if (['speed','achtervolging'].includes(activeGame?.meta.id ?? '') && hudNumber('_busted') === 1 && !bustedShown && session.state === 'running') {
-      bustedShown = true;
-      audio.playVluchtEffect('busted');
     }
     renderHud();
     renderPause();
@@ -1483,9 +1483,9 @@ export function createApp(opts: AppOptions): App {
       else if (powerReadySince === null) powerReadySince = elapsed;
       if (power) power.hidden = !ready || session.state === 'paused' || elapsed - (powerReadySince ?? elapsed) >= 10;
       screen?.classList.toggle('vluchten-busted', busted);
-      audio.setPaused(busted || session.state === 'paused');
+      audio.setPaused(session.state === 'paused');
       const resultButton = screen?.querySelector<HTMLButtonElement>('[data-action="bekijk-resultaat"]');
-      if (resultButton) resultButton.hidden = !busted;
+      if (resultButton) resultButton.hidden = !busted || clock.now()-bustedAt < BUSTED_CUE_S*1000;
       for (const b of screen?.querySelectorAll<HTMLButtonElement>('.controls button') ?? []) {
         if (b.dataset.action === 'adrenaline' || b.dataset.action === 'rookbom') b.disabled = val('_powerReady') !== 1;
         if (b.dataset.action === 'gear-1') b.disabled = val('_escaped') === 1 || Number(val('_gear')) <= 1;
@@ -1537,10 +1537,10 @@ export function createApp(opts: AppOptions): App {
   if (opts.loopMs !== null) timer = setInterval(loopTick, opts.loopMs ?? 100);
 
   const stopVehicleAnimation = opts.loopMs !== null ? spriteLoop(() => {
-    if (shuttingDown || activeGame?.meta.id !== 'vluchten' || session.state !== 'running' || !gameCanvas) return;
+    if (shuttingDown || !['vluchten','speed','achtervolging'].includes(activeGame?.meta.id??'') || session.state !== 'running' || !gameCanvas || (activeGame?.meta.id!=='vluchten'&&!bustedShown)) return;
     const ctx = gameCanvas.getContext('2d');
     if (!ctx) return;
-    renderFrame(ctx, context => session.render(context), CHASE_VIEW, 'vluchten', riderId(activeProfile?.rider));
+    renderFrame(ctx, context => session.render(context), activeGame?.meta.id==='vluchten'?CHASE_VIEW:{width:360,height:240}, activeGame?.meta.id, riderId(activeProfile?.rider));
   }) : () => {};
 
   // Start: profiel en concept-rit laden, dan het startscherm

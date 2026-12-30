@@ -73,6 +73,7 @@ export interface GameResult {
 
 /** Tekenprimitieven. Basis (text/circle/rect) gebruiken alle spellen; de rest is optioneel uitgebreid. */
 export interface RenderContext {
+  busted?(w:number,h:number,seconds:number,x:number,y:number):void;
   scenery?(w: number, h: number, roadTop: number, roadBottom: number, offset: number, crowd?: boolean): boolean;
   sprite?(id: import('../ui/sprites').SpriteId, x: number, bottom: number, height: number, left?: boolean, wheelAngle?: number, lightPhase?: number): boolean;
   text(value: string, x: number, y: number, size?: number, align?: CanvasTextAlign): void;

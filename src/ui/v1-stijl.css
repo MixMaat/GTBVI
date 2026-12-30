@@ -1154,8 +1154,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .screen .tile.gap-growing b { color: #42e58b; }
 .screen .tile.gap-shrinking b { color: #ff526d; }
 .screen .tile.gap-steady b { color: #ffd85e; }
-.screen.vluchten-busted canvas { filter: grayscale(1); }
-.screen.vluchten-busted .controls button[data-action="bekijk-resultaat"] { display: inline-flex; }
+.screen.vluchten-busted .controls button[data-action="bekijk-resultaat"]:not([hidden]) { display: inline-flex; }
 
 /* Sprint 8 6.14.5: vaste HUD-rijen en geld dat omlaag dwarrelt. */
 .s8-tegels > .s8-tegel { height: clamp(32px, 7vh, 58px); display:flex; flex-direction:column; justify-content:center; }

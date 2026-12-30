@@ -36,3 +36,8 @@ export function stepTraffic(state: TrafficState, dt: number, roadDelta: number, 
   state.wait = 5 + random() * 13;
   state.spawnGap = TRAFFIC_GAP + random() * 480;
 }
+
+/** Analytic coasting of visible cars, without spawning or touching traffic state. */
+export function coastTraffic(cars:readonly TrafficCar[], seconds:number, roadDelta:number):TrafficCar[] {
+  return cars.map(car=>({...car,x:car.x+roadDelta+car.speedKmh/3.6*5*seconds,angle:(car.angle+car.speedKmh/3.6/.34*seconds)%(2*Math.PI)}));
+}

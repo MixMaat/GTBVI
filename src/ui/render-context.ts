@@ -1,3 +1,4 @@
+import { paintBusted } from './busted-scene';
 import type { RenderContext } from '../types/game';
 import { sceneryPreference, sceneryTravelOffset } from './scenery-627';
 import { drawScenery } from './scenery';
@@ -7,6 +8,7 @@ import { isCivilian } from './civilian-vehicles';
 
 export function createRenderContext(ctx: CanvasRenderingContext2D | null, game = 'vluchten', rider?: RiderId): RenderContext {
     return {
+      busted: (w,h,seconds,x,y) => { if(ctx) paintBusted(ctx,seconds,x,y,w,h); },
       text: (v, x, y, size = 10, align = 'left') => { if (!ctx) return; ctx.save(); ctx.font = `${size}px Orbitron, sans-serif`; ctx.fillStyle = '#ffffff'; ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 2; ctx.fillText(v, x, y); ctx.restore(); },
       circle: (x, y, r, color) => { if (!ctx) return; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); },
       rect: (x, y, w, h, color) => { if (!ctx) return; ctx.fillStyle = color; ctx.fillRect(x, y, w, h); },

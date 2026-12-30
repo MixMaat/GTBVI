@@ -1,4 +1,6 @@
 import type { ControlLeaseHandle, GameContext, GameInstance, GameMeta, GameModule, GameResult, HudModel, RenderContext, RideSample, StopReason } from '../../types/game';
+import { bustedFrame } from '../../shared/busted-motion';
+import { coastTraffic } from '../../shared/road-traffic';
 import { MOEILIJKHEID, VLUCHTEN_CONFIG, type Moeilijkheid, type VluchtenMode } from './config';
 import * as M from './model';
 import { newTraffic, stepTraffic } from './traffic';
@@ -65,6 +67,7 @@ const vluchtenModule: GameModule = {
     let done = false;
     let bustedAwaitingConfirm = false;
     let escapeSeconds = 0;
+    let bustedAt = 0;
 
     const sendTrainer = (force: boolean): void => {
       if (!lease?.active || phase !== 'running') return;
@@ -82,7 +85,7 @@ const vluchtenModule: GameModule = {
       start(startAt: number) {
         status = M.nieuweStatus();
         traffic = newTraffic();
-        samples = []; sampleTimer = 0; sendTimer = -Infinity; lastTrainerValue = Number.NaN; done = false; bustedAwaitingConfirm = false; escapeSeconds = 0;
+        samples = []; sampleTimer = 0; sendTimer = -Infinity; lastTrainerValue = Number.NaN; done = false; bustedAwaitingConfirm = false; escapeSeconds = 0; bustedAt = 0;
         startedAt = startAt;
         lease = ctx.device.requestControl(params.mode);
         if (!lease) {
@@ -97,7 +100,8 @@ const vluchtenModule: GameModule = {
         sendTrainer(true);
       },
       update(dt: number, frame) {
-        if (phase !== 'running' || done || bustedAwaitingConfirm) return;
+        if (phase !== 'running' || done) return;
+        if (bustedAwaitingConfirm) { lease?.touch(); return; }
         if (status.fase === 'ontsnapt') {
           const endingDt = Math.max(0, Math.min(.5, dt));
           escapeSeconds = Math.min(5, escapeSeconds + endingDt);
@@ -113,7 +117,7 @@ const vluchtenModule: GameModule = {
           if (event.kind === 'bericht') ctx.log('info', `[Vluchten] ${event.tekst}`);
           if (event.kind === 'ster') ctx.log('info', `[Vluchten] ${event.sterren} ster(ren)`);
         }
-        if (result.done && status.fase === 'gepakt') bustedAwaitingConfirm = true;
+        if (result.done && status.fase === 'gepakt') { bustedAwaitingConfirm = true; bustedAt = ctx.clock.now(); }
         else if (result.done) { status.gradeOffset = 0; }
         lease?.touch();
         sendTrainer(result.done);
@@ -128,7 +132,13 @@ const vluchtenModule: GameModule = {
           });
         }
       },
-      render(rc: RenderContext) { tekenVluchten(rc, status, phase !== 'running' && phase !== 'paused', traffic.cars, escapeSeconds / 5, false, params.duur ?? 0); },
+      render(rc: RenderContext) {
+        if (status.fase === 'gepakt') {
+          const t=Math.max(0,(ctx.clock.now()-bustedAt)/1000), coast=bustedFrame(t).coast;
+          const d=status.playerSpeedKmh/3.6*coast;
+          tekenVluchten(rc,{...status,elapsed:status.elapsed+coast,distanceM:status.distanceM+d},false,coastTraffic(traffic.cars,coast,d*5),0,false,params.duur??0,t);
+        } else tekenVluchten(rc, status, phase !== 'running' && phase !== 'paused', traffic.cars, escapeSeconds / 5, false, params.duur ?? 0);
+      },
       hud(): HudModel {
         return { fields: [
           { key: 'time', value: tijd(status.elapsed) },

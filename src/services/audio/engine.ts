@@ -29,6 +29,7 @@ export interface AudioLike {
   createOscillator(): OscLike;
   createBiquadFilter(): FilterLike;
   createBufferSource(): BufferSrcLike;
+  decodeAudioData?(data:ArrayBuffer):Promise<unknown>;
   createBuffer(ch: number, len: number, rate: number): { getChannelData(c: number): Float32Array };
 }
 
@@ -71,6 +72,10 @@ export class AudioEngine {
   private step = 0;
   private trackIdx = 0;
   private radioMedia: RadioMedia | null = null;
+  private bustedMedia: RadioMedia | null = null;
+  private bustedSource: BufferSrcLike | null = null;
+  private bustedBuffer: unknown = null;
+  private bustedPreload: HTMLAudioElement | null = null;
   private set: readonly number[] = [];
   private intensity = 0;            // v1: MI
   private muted = false;
@@ -122,11 +127,20 @@ export class AudioEngine {
     const d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = this.rng() * 2 - 1;
     this.noiseBuf = buf;
+    if (!this.opts.createContext && !this.opts.createRadioMedia) {
+      const url=`${import.meta.env.BASE_URL}assets/audio/busted.mp3`;
+      if(ac.decodeAudioData && typeof fetch==='function') {
+        void fetch(url).then(res=>{if(!res.ok)throw Error('audio');return res.arrayBuffer();})
+          .then(data=>ac.decodeAudioData!(data)).then(buffer=>{if(this.ac===ac)this.bustedBuffer=buffer;}).catch(()=>{});
+      }
+      if(typeof Audio!=='undefined')try{this.bustedPreload=new Audio(url);this.bustedPreload.preload='auto';}catch{/* optional */}
+    }
     return true;
   }
 
   /** Start de muziek voor Free Ride: alle tracks, één willekeurig gekozen (v1: musicStart + pickTrack). */
   startMusic(): void {
+    this.stopBusted();
     if (!this.ac || this.timer !== null) return;
     this.set = [0, -1, 1, -2, 2, -3, 3, -4, ...TRACKS.slice(4).map((_, i) => i + 4)];
     if (this.trackIdx < 0) this.startRadioMedia();
@@ -141,6 +155,31 @@ export class AudioEngine {
     this.timer = null;
     this.stopRadioMedia();
     if (this.music) this.music.gain.value = 0;
+  }
+
+  /** Cinematic loss: cut music and sirens, play the supplied one-shot effect. */
+  playBusted(): void {
+    this.stopMusic();
+    this.stopBusted();
+    if(this.ac) this.sirenGain?.gain.setTargetAtTime(0,this.ac.currentTime,.015);
+    this.sirenLevel=0;
+    if(this.ac&&this.master&&this.bustedBuffer){
+      try{const source=this.ac.createBufferSource();source.buffer=this.bustedBuffer;source.connect(this.master);source.start();this.bustedSource=source;return;}catch{/* HTML media fallback */}
+    }
+    try {
+      const url=`${import.meta.env.BASE_URL}assets/audio/busted.mp3`;
+      const media=this.opts.createRadioMedia?this.opts.createRadioMedia(url):this.opts.createContext?null:(this.bustedPreload??new Audio(url));
+      if(!media)return;
+      this.bustedMedia=media;media.loop=false;media.currentTime=0;this.applyMaster();
+      void media.play().catch(()=>{});
+    } catch { /* Audio unavailable; visual result still works. */ }
+  }
+  stopBusted():void {
+    if(this.bustedSource){try{this.bustedSource.stop();}catch{/* already ended */}this.bustedSource=null;}
+    if(!this.bustedMedia)return;
+    this.bustedMedia.pause();
+    try{this.bustedMedia.currentTime=0;}catch{/* metadata pending */}
+    this.bustedMedia=null;
   }
 
   /** v1 SFX.escape: drie korte triangle-tonen (880, 1100, 1320 Hz), elk 70 ms verschoven. Stil zonder context. */
@@ -271,9 +310,10 @@ export class AudioEngine {
   /** Sluit alles af: timers stoppen, context sluiten. Mag altijd worden aangeroepen. */
   dispose(): void {
     this.stopMusic();
+    this.stopBusted();
     try { void this.ac?.close?.()?.catch(() => {}); } catch { /* al gesloten */ }
     this.ac = null; this.master = null; this.music = null; this.siren = null; this.sirenGain = null;
-    this.noiseBuf = null;
+    this.noiseBuf = null; this.bustedBuffer=null; this.bustedPreload=null;
     this.radioMedia = null;
     this.sirenLevel = 0;
   }
@@ -305,6 +345,7 @@ export class AudioEngine {
   }
 
   private applyMaster(): void {
+    if (this.bustedMedia) { this.bustedMedia.muted=this.muted||this.paused; this.bustedMedia.volume=this.volume; }
     if (this.radioMedia) { this.radioMedia.muted = this.muted || this.paused; this.radioMedia.volume = this.volume * this.duck; }
     if (!this.master || !this.ac) return;
     const target = this.muted || this.paused ? 0 : this.volume;
@@ -437,7 +478,7 @@ export class AudioEngine {
       const o = ac.createOscillator(); const lp = ac.createBiquadFilter(); const gn = ac.createGain();
       o.type = 'sawtooth'; o.frequency.value = ff; lp.type = 'lowpass'; lp.frequency.value = 1400;
       gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + 0.01); gn.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      o.connect(lp); lp.connect(gn); gn.connect(this.master!); o.start(t); o.stop(t + dur + 0.05);
+      o.connect(lp); lp.connect(gn); gn.connect(this.mb()); o.start(t); o.stop(t + dur + 0.05);
     }
   }
   private bass(t: number, f: number, v: number): void {

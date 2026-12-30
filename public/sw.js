@@ -3,7 +3,7 @@
 // Een nieuwe versie wordt NIET direct actief: die wordt pas gebruikt bij de volgende start van de app,
 // zodat een update nooit midden in een rit ingrijpt.
 const CACHE_VERSION = 'gtb-v2-__BUILD__';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './assets/audio/busted.mp3'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_VERSION).then((c) => c.addAll(SHELL)));

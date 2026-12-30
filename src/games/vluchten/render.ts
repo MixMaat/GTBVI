@@ -38,7 +38,7 @@ function tekenWinkelIntro(rc: RenderContext, elapsed: number, x: number): void {
   }
 }
 
-export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = false, traffic: readonly TrafficCar[] = [], escapeProgress = 0, training = false, duration = 0): void {
+export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = false, traffic: readonly TrafficCar[] = [], escapeProgress = 0, training = false, duration = 0, bustedSeconds?:number): void {
   const { width: W, height: H } = CHASE_VIEW;
   const horizon = 190;
   const escaped = s.fase === 'ontsnapt';
@@ -116,7 +116,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
       rc.circle(x + 2, bottom - unit.h * .77, 5, blink ? '#ff365d' : '#1a8cff');
       rc.circle(x + 8, bottom - unit.h * .77, 4, blink ? '#1a8cff' : '#ff365d');
     } else {
-      if (!rc.sprite?.(!training && unit.sprite === 'bearcat' ? 'bearcat' : 'car', x, bottom, unit.h, false, 0, escaped || s.fase === 'gepakt' ? undefined : s.elapsed)) icon('🚓', x, bottom - 30, 58);
+      if (!rc.sprite?.(!training && unit.sprite === 'bearcat' ? 'bearcat' : 'car', x, bottom, unit.h, false, 0, escaped || (s.fase === 'gepakt' && bustedSeconds === undefined) ? undefined : s.elapsed)) icon('🚓', x, bottom - 30, 58);
       // Daklichten liggen op de bovenrand van de carrosserie, niet midden in de auto.
       if (escaped || (!training && unit.sprite === 'bearcat')) return;
       const phase = Math.floor(s.elapsed * (5 + druk * 8) + unit.phase) % 2;
@@ -174,8 +174,8 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
     }
   }
   // HUD stays readable above the glow.
-  if (!escaped) for (let i = 0; i < 6; i++) tekenSter(rc, 574 + i * 25, 28, 10, i < s.stars ? '#f04462' : '#f5f5f8');
-  if (!escaped) s.activeEffects.forEach((e, i) => {
+  if (!escaped && !(s.fase === 'gepakt' && bustedSeconds !== undefined && rc.busted)) for (let i = 0; i < 6; i++) tekenSter(rc, 574 + i * 25, 28, 10, i < s.stars ? '#f04462' : '#f5f5f8');
+  if (!escaped && !(s.fase === 'gepakt' && bustedSeconds !== undefined && rc.busted)) s.activeEffects.forEach((e, i) => {
     const id = e.id === 'rookbom' ? 'smoke' : e.id === 'sirene' ? 'siren' : e.id === 'wegversperring' ? 'roadblock' : 'adrenaline';
     rc.sprite?.(id, 20, 214 + i * 28, 24);
     rc.text(`${e.id.toUpperCase()} ${Math.ceil(e.resterend)}s`, 38, 208 + i * 28, 20);
@@ -189,9 +189,8 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
     if (warm) rc.text(duration ? `Doel: ${duration/60} min ontsnappen · warming-up telt niet mee` : 'Survival · warming-up telt niet mee',360,85,11,'center');
   }
   if (s.fase === 'gepakt') {
-    // Canvas-overlay: stilstaand eindbeeld. De shell schakelt de canvasweergave
-    // naar grijstinten; de speler bevestigt daarna zelf het resultaat.
-    drawBusted(rc, W, H);
+    // The view applies the cinematic effect after the scene has been drawn.
+    drawBusted(rc, W, H, bustedSeconds, mirror(px), spelerBottom - 41);
   } else if (s.fase === 'ontsnapt') {
     rc.text('ESCAPED!', 360, 90, 44, 'center');
     rc.text('DE ACHTERVOLGING IS VOORBIJ', 360, 120, 18, 'center');
