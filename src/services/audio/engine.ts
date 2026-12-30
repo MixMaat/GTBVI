@@ -38,6 +38,7 @@ const MP3_STATIONS: Record<number, { name: string; file: string }> = {
   [-2]: { name: "Little Palm Radio", file: "little-palm.mp3" },
   [-3]: { name: "MJ Tribute FM", file: "mj-tribute.mp3" },
   [-4]: { name: "MixMaatFM", file: "mixmaat.mp3" },
+  [-5]: { name: "Minister of Funk", file: "minister-of-funk.mp3" },
 };
 
 export interface RadioMedia {
@@ -142,7 +143,7 @@ export class AudioEngine {
   startMusic(): void {
     this.stopBusted();
     if (!this.ac || this.timer !== null) return;
-    this.set = [0, -1, 1, -2, 2, -3, 3, -4, ...TRACKS.slice(4).map((_, i) => i + 4)];
+    this.set = [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, ...TRACKS.slice(5).map((_, i) => i + 5)];
     if (this.trackIdx < 0) this.startRadioMedia();
     if (this.music) this.music.gain.value = this.duck;
     this.nextT = this.ac.currentTime + 0.1;

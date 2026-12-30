@@ -64,15 +64,15 @@ describe('muziek en radio (v1-inventaris)', () => {
     expect(t.active.size).toBe(0);
   });
 
-  it('⏭ wisselt naar het volgende nummer en geeft de radionaam, en cirkelt door alle 21', () => {
+  it('⏭ wisselt naar het volgende nummer en geeft de radionaam, en cirkelt door alle 22', () => {
     const { eng } = engineWith();
     eng.init();
     eng.startMusic();
     const first = eng.currentTrack;
     const names = new Set<string>();
-    for (let i = 0; i < 21; i++) names.add(eng.nextTrack());
-    expect(names.size).toBe(21);                      // alle radionamen komen voorbij
-    expect(eng.currentTrack).toBe(first);             // na 18 stappen weer dezelfde track
+    for (let i = 0; i < 22; i++) names.add(eng.nextTrack());
+    expect(names.size).toBe(22);                      // alle radionamen komen voorbij
+    expect(eng.currentTrack).toBe(first);             // na 22 stappen weer dezelfde track
   });
 
   it('het tempo volgt de intensiteit: meer intensiteit = hogere BPM (base + range*MI)', () => {
@@ -203,9 +203,34 @@ describe('regressie: geen niet-eindige waarden naar de audio-parameters', () => 
    eng.dispose();
  });
 
-it('MP3 stations occupy positions 2, 4, 6 and 8', () => {
+it('MP3 stations occupy positions 2, 4, 6, 8 and 10', () => {
   const { eng } = engineWith(); eng.init(); eng.startMusic();
-  const names = [eng.radioName, ...Array.from({ length: 7 }, () => eng.nextTrack())];
-  expect([names[1], names[3], names[5], names[7]]).toEqual(['SunDisco Radio', 'Little Palm Radio', 'MJ Tribute FM', 'MixMaatFM']);
+  const names = [eng.radioName, ...Array.from({ length: 10 }, () => eng.nextTrack())];
+  expect([names[1], names[3], names[5], names[7], names[9]]).toEqual(['SunDisco Radio', 'Little Palm Radio', 'MJ Tribute FM', 'MixMaatFM', 'Minister of Funk']);
+  expect(names.slice(8, 11)).toEqual(['Half-Time Stad FM', 'Minister of Funk', 'Sunset Beat 101']);
+  eng.dispose();
+});
+
+
+it('Minister of Funk streams the supplied MP3 and follows radio controls', () => {
+  const t = timers();
+  const urls: string[] = [];
+  let plays = 0, pauses = 0;
+  const media = { loop: false, currentTime: 0, volume: 1, muted: false, play: async () => { plays++; }, pause: () => { pauses++; } };
+  const eng = new AudioEngine({ createContext: () => fakeAudio(), createRadioMedia: url => { urls.push(url); return media; }, setIntervalFn: t.setIntervalFn, clearIntervalFn: t.clearIntervalFn });
+  eng.init(); eng.startMusic();
+  for (let i = 0; i < 8; i++) eng.nextTrack();
+  expect(eng.radioName).toBe('Half-Time Stad FM');
+  const before = plays;
+  expect(eng.nextTrack()).toBe('Minister of Funk');
+  expect(urls[urls.length - 1]).toMatch(/radio\/minister-of-funk\.mp3$/);
+  expect(media.loop).toBe(true); expect(plays).toBe(before + 1);
+  eng.setVolume(.6); expect(media.volume).toBeCloseTo(.6);
+  eng.setMusicDucked(true); expect(media.volume).toBeCloseTo(.18);
+  eng.setPaused(true); expect(media.muted).toBe(true);
+  eng.setPaused(false); eng.setMuted(true); expect(media.muted).toBe(true);
+  eng.setMuted(false); expect(media.muted).toBe(false);
+  const stopped = pauses;
+  expect(eng.nextTrack()).toBe('Sunset Beat 101'); expect(pauses).toBe(stopped + 1);
   eng.dispose();
 });
