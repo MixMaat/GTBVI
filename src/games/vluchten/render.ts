@@ -75,7 +75,9 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
   if (!countdown) for (const car of traffic) {
     const v = civilianVehicles[car.kind];
     if (car.x + v.width / 2 <= 0 || car.x - v.width / 2 >= W) continue;
-    rc.sprite?.(car.kind, training ? mirror(car.x) : car.x, car.bottom, v.width * (v.ground - v.top) / 1536, training, car.angle);
+    // Traffic advances in logical +x; on screen it approaches the right-facing rider from the right.
+    // Mirror both the position and the complete sprite (including the rotating wheels).
+    rc.sprite?.(car.kind, mirror(car.x), car.bottom, v.width * (v.ground - v.top) / 1536, true, car.angle);
   }
 
   const gy = 320, px = 216; // legacy logical positions, mirrored only when drawn

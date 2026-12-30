@@ -50,7 +50,33 @@ describe('civilian traffic', () => {
     const rc = { text: vi.fn(), circle: vi.fn(), rect: vi.fn(), sprite: (id: string, x: number) => { if (id === 'civilianSportcar') xs.push(x); return true; } };
     const cars = [-100, -80, 800, 810].map(x => ({kind: 'civilianSportcar' as const, bottom: 290, x, speedKmh: 35, desiredKmh: 35, angle: 1}));
     tekenVluchten(rc, nieuweStatus(), false, cars);
-    expect(xs).toEqual([-80, 800]);
+    expect(xs).toEqual([800, -80]);
+  });
+  it.each([false, true])('draws oncoming cars moving left, including mirrored wheels (training=%s)', training => {
+    const traffic = newTraffic();
+    stepTraffic(traffic, 2, 0, 2, () => 0);
+    const car = traffic.cars[0]!;
+    const frames: { x: number; bottom: number; left: boolean | undefined; angle: number | undefined }[] = [];
+    const rc = { text: vi.fn(), circle: vi.fn(), rect: vi.fn(), sprite: (id: string, x: number, bottom: number, _h: number, left?: boolean, angle?: number) => {
+      if (id === car.kind) frames.push({ x, bottom, left, angle });
+      return true;
+    } };
+    const draw = () => tekenVluchten(rc, nieuweStatus(), false, traffic.cars, 0, training);
+    draw(); expect(frames).toHaveLength(0); // enters from beyond the right edge
+    stepTraffic(traffic, .1, 10); draw();
+    const first = frames[0]!;
+    expect(first.x).toBeGreaterThan(720);
+    expect(first.left).toBe(true);
+    expect(first.angle).toBe(car.angle);
+    stepTraffic(traffic, .1, 10); draw();
+    const second = frames[1]!;
+    expect(second.x).toBeLessThan(first.x);
+    expect(second.bottom).toBe(first.bottom);
+    expect(second.left).toBe(true);
+    expect(second.angle).toBe(car.angle);
+    expect(second.angle).toBeGreaterThan(first.angle!);
+    stepTraffic(traffic, 10, 1000);
+    expect(traffic.cars).not.toContain(car); // exits beyond the left edge
   });
   it('draws traffic behind all pursuit units, only after countdown', () => {
     const ids: string[] = []; const s = nieuweStatus(); s.stars = 6; s.elapsed = 20;
