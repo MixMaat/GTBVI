@@ -22,7 +22,7 @@ it('tekent de juiste weg, richting en publiek, met een veilige laadfallback',()=
  const calls:{src:string;x:number;y:number;h:number}[]=[];
  const g={save(){},restore(){},beginPath(){},rect(){},clip(){},fillRect(){},drawImage(im:ReadyImage,x:number,y:number,_w:number,h:number){calls.push({src:im.src,x,y,h});}} as unknown as CanvasRenderingContext2D;
  for(const env of ['italy','france','colosseum','roubaix'] as const)for(const game of ['sprint8','vluchten','route','ftp-test','speed','achtervolging'] as const){
-  calls.length=0;const offset=sceneryTravelOffset(game,20);expect(drawEurope(g,1280,720,310,560,offset,game==='sprint8',env)).toBe(true);
+  calls.length=0;const offset=sceneryTravelOffset(game,20);expect(offset).toBe(game==='sprint8'?-20:20);expect(drawEurope(g,1280,720,310,560,offset,game==='sprint8',env)).toBe(true);
   expect(calls.some(c=>c.src.includes(`${env}-road.webp`)&&Math.abs(c.x+offset)<1e-8&&c.y===310&&c.h===250)).toBe(true);
   expect(calls.some(c=>c.src.includes('crowd-'))).toBe(game==='sprint8');
  }

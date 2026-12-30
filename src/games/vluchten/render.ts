@@ -46,7 +46,8 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
   const worldOffset = s.distanceM * 5;
   const mirror = (x:number) => W-x;
   const animTime = s.elapsed + (escaped ? escapeProgress * 5 : 0);
-  const fallbackOffset = training ? -worldOffset : worldOffset;
+  // Both Vluchten and FTP riders face right; the world moves left.
+  const fallbackOffset = -worldOffset;
   const intro = worldOffset < 900;
   const enhanced = rc.scenery?.(W, H, 248, 368, worldOffset) ?? false;
   if (!enhanced) {
@@ -69,7 +70,7 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
   }
 
   // Winkelintro wordt boven de gewone omgeving getekend en schuift als één geheel weg.
-  if (intro && !training) tekenWinkelIntro(rc, s.elapsed, worldOffset);
+  if (intro && !training) tekenWinkelIntro(rc, s.elapsed, -worldOffset);
 
   if (!countdown) for (const car of traffic) {
     const v = civilianVehicles[car.kind];

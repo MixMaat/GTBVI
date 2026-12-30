@@ -17,7 +17,7 @@ it('houdt de afgesproken weg- en parallaxrichting en houdt de overgangsstroken i
   for(const game of games){
     calls.length=0;const offset=sceneryTravelOffset(game,20);
     expect(drawScenery(g,1280,720,310,560,offset,game==='sprint8','alkmaar')).toBe(true);
-    expect(offset).toBe(['sprint8','vluchten'].includes(game)?-20:20);
+    expect(offset).toBe(game==='sprint8'?-20:20);
     expect(calls.some(c=>c.src.includes('alkmaar-road')&&Math.abs(c.x+offset)<1e-8&&c.y===310&&c.h===250)).toBe(true);
     expect(calls.some(c=>c.src.includes('alkmaar-sky')&&c.x===0)).toBe(true);
     expect(calls.some(c=>c.src.includes('alkmaar-az-crowd')&&Math.abs(c.x+offset*.80)<1e-8)).toBe(game==='sprint8');

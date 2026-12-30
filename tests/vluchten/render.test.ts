@@ -65,7 +65,7 @@ describe('Vluchten politieopstelling en winkelintro', () => {
 
 
 describe('Vluchten presentatiecorrecties',()=>{
- it('plaatst winkel en omstanders compact boven de weg en schuift ze naar rechts uit beeld',()=>{const sprites:Array<[string,number,number,number,boolean|undefined]>=[];const rc:RenderContext={text:vi.fn(),circle:vi.fn(),rect:vi.fn(),emoji:vi.fn(),gradientRect:vi.fn(),polygon:vi.fn(),line:vi.fn(),sprite:(id,x,y,h,left)=>{sprites.push([id,x,y,h,left]);return true;}};const s=nieuweStatus();s.elapsed=1;tekenVluchten(rc,s);const building=sprites.find(x=>x[0]==='shopBuilding')!;expect(building[2]).toBe(246);expect(building[3]).toBe(145);const caller=sprites.find(x=>x[0]==='shopCaller')!;s.elapsed=4;s.distanceM=20;const later:Array<[string,number,number,number,boolean|undefined]>=[];tekenVluchten({...rc,sprite:(id,x,y,h,left)=>{later.push([id,x,y,h,left]);return true;}},s);expect(later.find(x=>x[0]==='shopCaller')![1]).toBeGreaterThan(caller[1]);});
+ it('plaatst winkel en omstanders compact boven de weg en schuift ze naar links uit beeld',()=>{const sprites:Array<[string,number,number,number,boolean|undefined]>=[];const rc:RenderContext={text:vi.fn(),circle:vi.fn(),rect:vi.fn(),emoji:vi.fn(),gradientRect:vi.fn(),polygon:vi.fn(),line:vi.fn(),sprite:(id,x,y,h,left)=>{sprites.push([id,x,y,h,left]);return true;}};const s=nieuweStatus();s.elapsed=1;tekenVluchten(rc,s);const building=sprites.find(x=>x[0]==='shopBuilding')!;expect(building[2]).toBe(246);expect(building[3]).toBe(145);const caller=sprites.find(x=>x[0]==='shopCaller')!;s.elapsed=4;s.distanceM=20;const later:Array<[string,number,number,number,boolean|undefined]>=[];tekenVluchten({...rc,sprite:(id,x,y,h,left)=>{later.push([id,x,y,h,left]);return true;}},s);expect(later.find(x=>x[0]==='shopCaller')![1]).toBeLessThan(caller[1]);});
  it('tekent busted overlay en behoudt zessterren politieopstelling',()=>{const texts:string[]=[];const ids:string[]=[];const rc:RenderContext={text:(v)=>texts.push(v),circle:vi.fn(),rect:vi.fn(),emoji:vi.fn(),gradientRect:vi.fn(),polygon:vi.fn(),line:vi.fn(),sprite:(id)=>{ids.push(id);return true;}};const s=nieuweStatus();s.elapsed=40;s.fase='gepakt';s.stars=6;s.gapM=0;tekenVluchten(rc,s);expect(texts).toContain('BUSTED!');expect(ids.filter(x=>x==='car')).toHaveLength(2);expect(ids).toContain('bearcat');});
 });
 
@@ -81,7 +81,7 @@ it('verplaatst de openingssprites direct met de weg en niet met de klok', () => 
   };
   const a=frame(); s.elapsed=1; s.distanceM=10; const b=frame();
   for(const id of ['shopBuilding','shopWoman','shopkeeper','shopWitness','shopCaller','shopLoot']) {
-    expect(b.positions.get(id)!-a.positions.get(id)!).toBe(b.road-a.road);
+    expect(b.positions.get(id)!-a.positions.get(id)!).toBe(-(b.road-a.road));
   }
   s.elapsed=5; expect(frame().positions.get('shopBuilding')).toBe(b.positions.get('shopBuilding'));
   s.distanceM=180; expect(frame().positions.has('shopBuilding')).toBe(false);
@@ -185,4 +185,23 @@ it('toont 30 seconden warming-up buiten de spelduur en daarna de resterende tijd
  expect(text).toHaveBeenCalledWith('Doel: 5 min ontsnappen · warming-up telt niet mee',360,85,11,'center');
  s.elapsed=22.2;text.mockClear();tekenVluchten(rc,s,false,[],0,false,300);expect(text).toHaveBeenCalledWith('De achtervolging begint over 8 s',360,68,16,'center');
  s.fase='achtervolging';s.chaseElapsed=12;text.mockClear();tekenVluchten(rc,s,false,[],0,false,300);expect(text).toHaveBeenCalledWith('Nog 4:48 ontsnappen',360,68,16,'center');
+});
+
+// The basic canvas scenery must scroll left as well while assets load.
+it('verplaatst ook de fallback-stad en weg naar links, voor Vluchten en FTP', () => {
+  for (const training of [false, true]) {
+    const s = nieuweStatus();
+    const frame = () => {
+      const buildings: number[] = [], stripes: number[] = [];
+      tekenVluchten({text:vi.fn(),circle:vi.fn(),rect:(x,_y,_w,_h,color)=>{
+        if(color==='#100b27') buildings.push(x);
+        if(color==='#ffe6ad') stripes.push(x);
+      }},s,false,[],0,training);
+      return {buildings,stripes};
+    };
+    const a=frame(); s.distanceM=2; const b=frame();
+    expect(b.buildings[0]).toBeCloseTo(a.buildings[0]!-3.6);
+    expect(a.stripes).toContain(100);
+    expect(b.stripes).toContain(90);
+  }
 });

@@ -36,7 +36,7 @@ describe('modulaire scenery', () => {
     expect(sceneryTravelOffset('sprint8',20)).toBe(-20);
     expect(sceneryTravelOffset('ftp-test',20)).toBe(20);
     expect(sceneryTravelOffset('route',20)).toBe(20);
-    expect(sceneryTravelOffset('vluchten',20)).toBe(-20);
+    expect(sceneryTravelOffset('vluchten',20)).toBe(20);
     expect(sceneryTravelOffset('speed',20)).toBe(20);
     expect(sceneryTravelOffset('achtervolging',20)).toBe(20);
   });

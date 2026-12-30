@@ -38,9 +38,9 @@ function image(file: string): HTMLImageElement | undefined {
 }
 // The scenery renderer subtracts the signed travel offset. Left-facing
 // riders require negative travel; right-facing route riders positive travel.
-// Vluchten deliberately retains rightward scrolling per the visual brief.
+// Vluchten (solo and multiplayer) has right-facing riders, like FTP and Route.
 export function sceneryTravelOffset(game: SceneryGame, distance: number): number {
-  return game === 'sprint8' || game === 'vluchten' ? -distance : distance;
+  return game === 'sprint8' ? -distance : distance;
 }
 export function wrapOffset(offset: number, period: number): number {
   return (( (Number.isFinite(offset) ? offset : 0) % period) + period) % period;
