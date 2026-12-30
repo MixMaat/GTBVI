@@ -74,7 +74,16 @@ describe('civilian traffic', () => {
     expect(second.bottom).toBe(first.bottom);
     expect(second.left).toBe(true);
     expect(second.angle).toBe(car.angle);
-    expect(second.angle).toBeGreaterThan(first.angle!);
+    // Angles wrap at 2π: with doubled traffic speed the second frame
+    // can have a smaller numeric angle while the wheel still rolls forward.
+    const turn = 2 * Math.PI;
+    const expectedRotation = car.speedKmh / 3.6 * .1 / .34;
+    const forwardRotation = (second.angle! - first.angle! + turn) % turn;
+    expect(expectedRotation).toBeGreaterThan(0);
+    expect(expectedRotation).toBeLessThan(turn);
+    expect(forwardRotation).toBeCloseTo(expectedRotation, 8);
+    expect(second.angle!).toBeGreaterThanOrEqual(0);
+    expect(second.angle!).toBeLessThan(turn);
     stepTraffic(traffic, 10, 1000);
     expect(traffic.cars).not.toContain(car); // exits beyond the left edge
   });

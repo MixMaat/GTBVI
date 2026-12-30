@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { alkmaarSequence } from '../../src/ui/alkmaar-scene';
+import layout from '../../src/assets/scenery/alkmaar-layout.json';
 import { drawScenery } from '../../src/ui/scenery';
 import { sceneryTravelOffset, sceneryPreference, setSceneryPreference, type SceneryGame } from '../../src/ui/scenery-627';
 import { environmentPicker, trainingEnvironmentPicker } from '../../src/ui/environment-picker';
@@ -30,8 +31,28 @@ it('houdt de afgesproken weg- en parallaxrichting en houdt de overgangsstroken i
     expect(drawScenery(g,80,720,310,560,(i*sign+.5)*width/.32,false,'alkmaar')).toBe(true);
     const tile=alkmaarSequence[index]!;
     expect(calls.some(c=>c.src.includes(tile))).toBe(true);
-    if(!tile.includes('buildings-01'))expect(calls.some(c=>c.src.includes('cheese-'))).toBe(false);
+    // The building strip is independent of the faster market-prop strip.
+    // Check cheese placement at the prop layer's phase, not the building phase.
+    calls.length=0;
+    expect(drawScenery(g,width,720,310,560,i*sign*width/.55,false,'alkmaar')).toBe(true);
+    expect(calls.some(c=>c.src.includes('cheese-'))).toBe(tile.includes('buildings-01'));
   }
+  // A visible market object moves .55 px per travel pixel in both directions,
+  // between the building (.32) and sidewalk (.80) speeds. Its ground anchor
+  // stays on the far edge of the sidewalk throughout.
+  const market=layout.objects.find(o=>o.file==='alkmaar-cheese-stall-01.webp')!;
+  const sample=(offset:number)=>{
+    calls.length=0;
+    expect(drawScenery(g,1280,720,310,560,offset,false,'alkmaar')).toBe(true);
+    const prop=calls.find(c=>c.src.includes(market.file))!;
+    const pavement=calls.find(c=>c.src.includes('alkmaar-sidewalk.webp'))!;
+    expect(prop).toBeDefined();expect(pavement).toBeDefined();
+    expect(prop.y+prop.h*market.groundAnchorY/market.height).toBeCloseTo(pavement.y,8);
+    return prop.x;
+  };
+  const origin=sample(0);
+  expect(sample(20)-origin).toBeCloseTo(-20*.55,8);
+  expect(sample(-20)-origin).toBeCloseTo(20*.55,8);
   for(const [w,h] of [[390,844],[844,390]]){calls.length=0;expect(drawScenery(g,w!,h!,h!*.43,h!*.8,-10000,false,'alkmaar')).toBe(true);expect(calls.some(c=>c.src.includes('alkmaar-road'))).toBe(true);}
 });
 it('toont Alkmaar in elk buitenspel, bewaart voorkeuren per spel en biedt een aparte AZ-trainingsruimte',()=>{
