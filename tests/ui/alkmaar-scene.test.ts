@@ -9,7 +9,7 @@ import { validateTraining } from '../../src/services/training/model';
 import { exportRoute, importRoute, makeProfile } from '../../src/services/routes/creator';
 const games = ['sprint8','route','ftp-test','vluchten','speed','achtervolging'] as const satisfies readonly SceneryGame[];
 afterEach(()=>{vi.unstubAllGlobals();for(const game of games)setSceneryPreference(game,'vice-city');setTrainingLocation('ocean-drive');});
-it('houdt de weg en parallax tegengesteld aan de fietsrichting en houdt de overgangsstroken in vaste volgorde',()=>{
+it('houdt de afgesproken weg- en parallaxrichting en houdt de overgangsstroken in vaste volgorde',()=>{
   class ReadyImage {src='';complete=true;naturalWidth=1600;naturalHeight=533;}
   vi.stubGlobal('Image',ReadyImage);
   const calls:{src:string;x:number;y:number;h:number}[]=[];
@@ -17,7 +17,7 @@ it('houdt de weg en parallax tegengesteld aan de fietsrichting en houdt de overg
   for(const game of games){
     calls.length=0;const offset=sceneryTravelOffset(game,20);
     expect(drawScenery(g,1280,720,310,560,offset,game==='sprint8','alkmaar')).toBe(true);
-    expect(offset).toBe(['sprint8','ftp-test','vluchten'].includes(game)?-20:20);
+    expect(offset).toBe(['sprint8','vluchten'].includes(game)?-20:20);
     expect(calls.some(c=>c.src.includes('alkmaar-road')&&Math.abs(c.x+offset)<1e-8&&c.y===310&&c.h===250)).toBe(true);
     expect(calls.some(c=>c.src.includes('alkmaar-sky')&&c.x===0)).toBe(true);
     expect(calls.some(c=>c.src.includes('alkmaar-az-crowd')&&Math.abs(c.x+offset*.80)<1e-8)).toBe(game==='sprint8');

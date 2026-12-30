@@ -1,3 +1,4 @@
+import { preloadEurope } from './europe-scene';
 import { preloadAlkmaar } from './alkmaar-scene';
 import { preloadHolland } from './holland-scene';
 import { customPhotoControls, refreshCustomTile } from './training-custom-photo';
@@ -23,6 +24,10 @@ function picker(choices: readonly Choice[], selected: () => string, change: (v:s
   update(); return box;
 }
 const sceneryPreviews: Record<typeof sceneryChoices[number][0], string> = {
+  italy: new URL('../assets/scenery/italy-preview.webp',import.meta.url).href,
+  france: new URL('../assets/scenery/france-preview.webp',import.meta.url).href,
+  colosseum: new URL('../assets/scenery/colosseum-preview.webp',import.meta.url).href,
+  roubaix: new URL('../assets/scenery/roubaix-preview.webp',import.meta.url).href,
   'az-stadion': new URL('../assets/scenery/az-stadion-preview.webp',import.meta.url).href,
   'alkmaar': new URL('../assets/scenery/alkmaar-preview.webp',import.meta.url).href,
   'holland': new URL('../assets/scenery/holland-preview.webp',import.meta.url).href,
@@ -33,21 +38,29 @@ const sceneryPreviews: Record<typeof sceneryChoices[number][0], string> = {
   'suburbia': `${import.meta.env.BASE_URL}scenery-627/suburbia/suburbia-distant-skyline-loop.webp`,
 };
 const sprintPreviews: Partial<Record<typeof sceneryChoices[number][0], string>> = {
+  italy: new URL('../assets/scenery/italy-crowd-preview.webp',import.meta.url).href,
+  france: new URL('../assets/scenery/france-crowd-preview.webp',import.meta.url).href,
   eindhoven: new URL('../assets/scenery/eindhoven-psv-preview.webp',import.meta.url).href,
   holland: new URL('../assets/scenery/holland-crowd-preview.webp',import.meta.url).href,
 };
 const quietPreviews: Partial<Record<typeof sceneryChoices[number][0], string>> = {
   alkmaar: new URL('../assets/scenery/alkmaar-quiet-preview.webp',import.meta.url).href,
+  italy: new URL('../assets/scenery/italy-preview.webp',import.meta.url).href,
+  france: new URL('../assets/scenery/france-preview.webp',import.meta.url).href,
+  colosseum: new URL('../assets/scenery/colosseum-preview.webp',import.meta.url).href,
+  roubaix: new URL('../assets/scenery/roubaix-preview.webp',import.meta.url).href,
   'az-stadion': new URL('../assets/scenery/az-stadion-quiet-preview.webp',import.meta.url).href,
   'philips-stadion': new URL('../assets/scenery/philips-stadion-quiet-preview.webp',import.meta.url).href,
 };
 export function environmentPicker(game: SceneryGame): HTMLElement {
+  preloadEurope(sceneryPreference(game));
   if (sceneryPreference(game) === 'philips-stadion') preloadPhilipsStadion();
   if (sceneryPreference(game) === 'az-stadion') preloadAzStadion();
   if (sceneryPreference(game) === 'holland') preloadHolland();
   if (sceneryPreference(game) === 'alkmaar') preloadAlkmaar();
   return picker(sceneryOptions(game).map(([id,label]):Choice=>[id,label,(game === 'sprint8' ? sprintPreviews[id] : quietPreviews[id]) ?? sceneryPreviews[id]]),()=>sceneryPreference(game),v=>{
     setSceneryPreference(game,v);
+    preloadEurope(sceneryPreference(game));
     if (sceneryPreference(game) === 'philips-stadion') preloadPhilipsStadion();
     if (sceneryPreference(game) === 'az-stadion') preloadAzStadion();
     if (sceneryPreference(game) === 'holland') preloadHolland();
@@ -55,7 +68,7 @@ export function environmentPicker(game: SceneryGame): HTMLElement {
   });
 }
 export function trainingEnvironmentPicker(): HTMLElement {
-  const box=picker(trainingLocations.map(([id,label]):Choice=>[id,label,`${import.meta.env.BASE_URL}assets/training/training-${id==='custom'?'custom-preview':id==='stal'?'stal-preview':id==='az-stadion'?'az-stadion-preview':id}.webp`]),trainingLocation,setTrainingLocation,'TRAININGSOMGEVING');
+  const box=picker(trainingLocations.map(([id,label]):Choice=>[id,label,`${import.meta.env.BASE_URL}assets/training/training-${id==='custom'?'custom-preview':id==='stal'?'stal-preview':['az-stadion','colosseum','eiffel'].includes(id)?`${id}-preview`:id}.webp`]),trainingLocation,setTrainingLocation,'TRAININGSOMGEVING');
   const tile=box.querySelector<HTMLImageElement>('[data-environment=custom] img')!;
   const refresh=()=>refreshCustomTile(tile);
   box.append(customPhotoControls(refresh));refresh();return box;

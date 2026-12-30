@@ -1,0 +1,104 @@
+{
+  "id": "roubaix",
+  "label": "Roubaix - Velodrome Andre-Petrieux",
+  "game": "Sprint 8",
+  "referenceViewport": {
+    "roadBottom": 828,
+    "height": 990,
+    "roadTop": 558,
+    "width": 1620
+  },
+  "layerOrder": [
+    {
+      "height": 533,
+      "role": "sky",
+      "file": "roubaix-sky.webp",
+      "width": 1600,
+      "displayWidth": "viewportWidth",
+      "alpha": false,
+      "repeat": true,
+      "yTopFraction": 0,
+      "speed": 0,
+      "yBottomFraction": 1.0
+    },
+    {
+      "height": 503,
+      "role": "upper-stands",
+      "file": "roubaix-skyline.webp",
+      "width": 1600,
+      "displayWidth": "preserve-aspect",
+      "alpha": true,
+      "repeat": true,
+      "yTopFraction": 0.12,
+      "speed": 0.72,
+      "yBottomFraction": 0.68
+    },
+    {
+      "height": 272,
+      "role": "lower-stands",
+      "alpha": true,
+      "width": 1600,
+      "displayWidth": "preserve-aspect",
+      "files": [
+        "roubaix-buildings-01.webp",
+        "roubaix-buildings-02.webp"
+      ],
+      "sequence": "alternate",
+      "repeat": true,
+      "yTopFraction": 0.63,
+      "speed": 0.75,
+      "yBottomFraction": 0.91
+    },
+    {
+      "height": 533,
+      "role": "arena-verge",
+      "file": "roubaix-sidewalk.webp",
+      "width": 1600,
+      "displayWidth": "same as arena floor",
+      "alpha": false,
+      "repeat": true,
+      "yTopFraction": 0.91,
+      "speed": 0.86,
+      "yBottomFraction": 1
+    },
+    {
+      "height": 533,
+      "role": "arena-floor",
+      "file": "roubaix-road.webp",
+      "yTop": "roadTop",
+      "width": 1600,
+      "alpha": false,
+      "repeat": true,
+      "displayWidth": "(roadBottom-roadTop)*1600/533",
+      "speed": 1,
+      "yBottom": "roadBottom"
+    }
+  ],
+  "optionalCrowdLayer": {
+    "insertAfter": "arena-floor",
+    "feetFractionOfRoadTop": 0.99,
+    "heightFractionOfRoadTop": 0.42,
+    "speed": 0.86,
+    "height": 533,
+    "displayWidth": "preserve-aspect",
+    "sequence": "alternate",
+    "width": 1600,
+    "repeat": true,
+    "feetDepthFractionOfArenaFloor": 0.0,
+    "role": "french-cycling-spectators",
+    "alpha": true,
+    "files": [
+      "france-cycling-crowd-01.webp",
+      "france-cycling-crowd-02.webp",
+      "france-cycling-crowd-03.webp"
+    ]
+  },
+  "units": "yTopFraction/yBottomFraction relative to roadTop, same wheel anchors as stadium",
+  "notes": [
+    "road is the concrete velodrome riding surface with continuous horizontal track markings, not a football pitch or ordinary road.",
+    "The lower-tier variants are offset variants of the same tribune tier, so stone structure remains consistent.",
+    "Crowd strips depict French cycling fans; also usable along the France route.",
+    "Artistic side-scrolling interpretation of the historic outdoor Velodrome Andre-Petrieux, not precision reconstruction. No fixed cyclists or vehicles.",
+    "Advisory layout, game configuration and selection require integration."
+  ]
+}

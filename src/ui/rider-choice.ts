@@ -16,7 +16,7 @@ const sheets = {
   fugitive: new URL('../assets/sprites/cyclist-fugitive-pedals.webp', import.meta.url).href,
 };
 export function riderLabel(id: RiderId): string {
-  return id === 'player' ? 'Wielrenner' : id === 'fugitive' ? 'Vluchter' : id === 'psv-male' ? 'PSV-wielrenner' : id === 'psv-female' ? 'PSV-wielrenster' : id === 'az-female' ? 'AZ-wielrenster' : id;
+  return id === 'player' ? 'Wielrenner' : id === 'fugitive' ? 'Vluchter' : id === 'psv-male' ? 'PSV-wielrenner' : id === 'psv-female' ? 'PSV-wielrenster' : id === 'az-female' ? 'AZ-wielrenster' : id.charAt(0).toUpperCase() + id.slice(1);
 }
 export function riderSheet(value: unknown): string { return sheets[riderId(value)]; }
 export function riderBadge(value: unknown): HTMLElement { const e=document.createElement("span"); e.style.cssText="display:inline-block;width:48px;height:48px;flex:none;background-size:400% 200%;background-position:0 0;background-repeat:no-repeat;vertical-align:middle"; e.style.backgroundImage=`url(${riderSheet(value)})`; e.setAttribute("aria-hidden","true"); return e; }

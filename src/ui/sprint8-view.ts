@@ -83,7 +83,7 @@ export function createSprint8View(opts: {
   let welkomIndex = 0;
   const welkomTekst = (i: number) => {
     const env = sceneryPreference('sprint8');
-    const location = env === 'philips-stadion' ? 'in het Philips Stadion in Eindhoven' : env === 'az-stadion' ? 'in het AZ Stadion in Alkmaar' : env === 'eindhoven' ? 'in Eindhoven' : env === 'alkmaar' ? 'in Alkmaar' : env === 'holland' ? 'in Holland' : env === 'ocean-drive' ? 'op Ocean Drive' : env === 'suburbia' ? 'in Suburbia' : 'in Vice City';
+    const location = env === 'colosseum' ? 'in het Colosseum' : env === 'roubaix' ? 'op de wielerbaan van Roubaix' : env === 'italy' ? 'in Italië' : env === 'france' ? 'in Frankrijk' : env === 'philips-stadion' ? 'in het Philips Stadion in Eindhoven' : env === 'az-stadion' ? 'in het AZ Stadion in Alkmaar' : env === 'eindhoven' ? 'in Eindhoven' : env === 'alkmaar' ? 'in Alkmaar' : env === 'holland' ? 'in Holland' : env === 'ocean-drive' ? 'op Ocean Drive' : env === 'suburbia' ? 'in Suburbia' : 'in Vice City';
     return S8_WELKOM_DELEN[i]!.replace('in Vice City', location);
   };
   const welkom = el('div', 's8-kaart', `${dialogueEmoji('Verteller')} ${welkomTekst(0)}`);

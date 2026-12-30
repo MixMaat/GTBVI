@@ -99,7 +99,9 @@ const vluchtenModule: GameModule = {
       update(dt: number, frame) {
         if (phase !== 'running' || done || bustedAwaitingConfirm) return;
         if (status.fase === 'ontsnapt') {
-          escapeSeconds = Math.min(5, escapeSeconds + Math.max(0, Math.min(.5, dt)));
+          const endingDt = Math.max(0, Math.min(.5, dt));
+          escapeSeconds = Math.min(5, escapeSeconds + endingDt);
+          stepTraffic(traffic, endingDt, 0);
           lease?.touch();
           done = escapeSeconds >= 5;
           return;
@@ -126,7 +128,7 @@ const vluchtenModule: GameModule = {
           });
         }
       },
-      render(rc: RenderContext) { tekenVluchten(rc, status, phase !== 'running' && phase !== 'paused', traffic.cars, escapeSeconds / 5); },
+      render(rc: RenderContext) { tekenVluchten(rc, status, phase !== 'running' && phase !== 'paused', traffic.cars, escapeSeconds / 5, false, params.duur ?? 0); },
       hud(): HudModel {
         return { fields: [
           { key: 'time', value: tijd(status.elapsed) },

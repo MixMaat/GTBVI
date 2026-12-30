@@ -52,7 +52,7 @@ it('tekent gras, tribunes en bestaand PSV-publiek op vaste ankers; alle bewegend
   for (const game of ['sprint8','ftp-test','route','speed','achtervolging'] as const) {
     calls.length=0;
     expect(drawScenery(g,1280,720,top,bottom,sceneryTravelOffset(game,20),game==='sprint8','philips-stadion')).toBe(true);
-    const sign = ['route','speed','achtervolging'].includes(game) ? -1 : 1;
+    const sign = ['route','speed','achtervolging','ftp-test'].includes(game) ? -1 : 1;
     at('stadion-skyline',sign*20*.72);
     at('stadion-buildings-01',sign*20*.75);
     at('stadion-sidewalk',sign*20*.86);

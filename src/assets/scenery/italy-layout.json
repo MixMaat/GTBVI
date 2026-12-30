@@ -1,0 +1,174 @@
+{
+  "id": "italy",
+  "label": "Italië / Toscane",
+  "referenceViewport": {
+    "roadBottom": 828,
+    "width": 1620,
+    "roadTop": 558,
+    "height": 990
+  },
+  "layers": [
+    {
+      "speed": 0,
+      "role": "sky",
+      "files": [
+        "italy-sky.webp"
+      ],
+      "yBottomFraction": 1,
+      "repeat": true,
+      "yTopFraction": 0
+    },
+    {
+      "speed": 0.14,
+      "role": "far-horizon",
+      "files": [
+        "italy-skyline.webp"
+      ],
+      "yBottomFraction": 0.82,
+      "repeat": true,
+      "yTopFraction": 0.02
+    },
+    {
+      "speed": 0.32,
+      "role": "mid-landscape",
+      "files": [
+        "italy-buildings-01.webp",
+        "italy-buildings-02.webp",
+        "italy-landscape-01.webp",
+        "italy-landscape-02.webp"
+      ],
+      "yBottomFraction": 0.94,
+      "repeat": true,
+      "yTopFraction": 0.08
+    },
+    {
+      "speed": 0.52,
+      "role": "props",
+      "groundAnchor": "position on verge, at the base of the middleground"
+    },
+    {
+      "speed": 0.8,
+      "role": "sidewalk",
+      "files": [
+        "italy-sidewalk.webp"
+      ],
+      "yBottomFraction": 1,
+      "repeat": true,
+      "yTopFraction": 0.94
+    },
+    {
+      "yTop": "roadTop",
+      "speed": 1,
+      "role": "road",
+      "files": [
+        "italy-road.webp"
+      ],
+      "repeat": true,
+      "yBottom": "roadBottom"
+    }
+  ],
+  "routeVariants": {
+    "exampleSequence": [
+      "italy-landscape-01.webp",
+      "italy-landscape-02.webp",
+      "italy-buildings-01.webp",
+      "italy-buildings-02.webp",
+      "italy-landscape-01.webp"
+    ],
+    "city": {
+      "files": [
+        "italy-buildings-01.webp",
+        "italy-buildings-02.webp"
+      ],
+      "repeat": true
+    },
+    "fields": {
+      "files": [
+        "italy-landscape-01.webp",
+        "italy-landscape-02.webp"
+      ],
+      "repeat": true
+    }
+  },
+  "optionalCrowdLayer": {
+    "heightFractionOfRoadTop": 0.3,
+    "files": [
+      "italy-roman-crowd-01.webp",
+      "italy-roman-crowd-02.webp",
+      "italy-roman-crowd-03.webp"
+    ],
+    "speed": 0.8,
+    "role": "roman-spectators",
+    "sequence": "alternate",
+    "repeat": true,
+    "feetFractionOfRoadTop": 0.98
+  },
+  "objects": [
+    {
+      "width": 219,
+      "height": 403,
+      "file": "italy-column-01.webp",
+      "groundAnchorX": 109.5,
+      "static": true,
+      "groundAnchorY": 390,
+      "displayHeightAtReference": 72
+    },
+    {
+      "width": 163,
+      "height": 513,
+      "file": "italy-cypress-01.webp",
+      "groundAnchorX": 81.5,
+      "static": true,
+      "groundAnchorY": 500,
+      "displayHeightAtReference": 250
+    },
+    {
+      "width": 523,
+      "height": 447,
+      "file": "italy-olive-tree-01.webp",
+      "groundAnchorX": 261.5,
+      "static": true,
+      "groundAnchorY": 434,
+      "displayHeightAtReference": 160
+    },
+    {
+      "width": 493,
+      "height": 422,
+      "file": "italy-planter-01.webp",
+      "groundAnchorX": 246.5,
+      "static": true,
+      "groundAnchorY": 409,
+      "displayHeightAtReference": 58
+    },
+    {
+      "width": 518,
+      "height": 224,
+      "file": "italy-stone-wall-01.webp",
+      "groundAnchorX": 259.0,
+      "static": true,
+      "groundAnchorY": 211,
+      "displayHeightAtReference": 55
+    },
+    {
+      "width": 148,
+      "height": 473,
+      "file": "italy-streetlight-01.webp",
+      "groundAnchorX": 74.0,
+      "static": true,
+      "groundAnchorY": 460,
+      "displayHeightAtReference": 180
+    }
+  ],
+  "training": {
+    "width": 1920,
+    "file": "training-colosseum.webp",
+    "static": true,
+    "height": 1080
+  },
+  "notes": [
+    "All four middle strips are directly interchangeable and share matching joining columns, no directed transition tiles required. Fractions are relative to roadTop. Preserve existing wheel / road anchors.",
+    "Rome and Florence landmarks and rural Tuscany are scenic artistic interpretations, not a geographical reconstruction of a single route.",
+    "Sky and asphalt are reused from the Holland environment for visual and engine consistency.",
+    "Layout is advisory; no code was modified."
+  ]
+}

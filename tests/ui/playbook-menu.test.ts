@@ -39,11 +39,11 @@ describe('Mixmaat Studio en Playbook', () => {
     expect(book).toContain('Voorkeursomgeving'.toLowerCase());
     expect(book).not.toMatch(/broncode|verhalend uitgediept|aangeleverde spelregels|creatieve uitwerkingen/i);
   });
-  it('gebruikt voor alle acht trainingslocaties dezelfde previewklasse en bestaande afbeeldingen', () => {
+  it('gebruikt voor alle tien trainingslocaties dezelfde previewklasse en bestaande afbeeldingen', () => {
     const book = readFileSync('public/playbook/index.html', 'utf8');
     const doc = new DOMParser().parseFromString(book, 'text/html');
     const previews = Array.from(doc.querySelectorAll<HTMLImageElement>('#training .locations figure img'));
-    expect(previews.map(img => img.alt)).toEqual(['Ocean Drive Fitness', 'Skyline Penthouse', 'Underground Gym', 'Sunset Villa', 'Uitzicht op Philips Stadion', 'De Stal', 'Eigen uitzicht', 'Uitzicht op AZ Stadion']);
+    expect(previews.map(img => img.alt)).toEqual(['Ocean Drive Fitness', 'Skyline Penthouse', 'Underground Gym', 'Sunset Villa', 'Uitzicht op Philips Stadion', 'De Stal', 'Eigen uitzicht', 'Uitzicht op AZ Stadion', 'Uitzicht op het Colosseum', 'Uitzicht op de Eiffeltoren']);
     for (const img of previews) {
       expect(img.classList.contains('loc')).toBe(true);
       const src = img.getAttribute('src')!;

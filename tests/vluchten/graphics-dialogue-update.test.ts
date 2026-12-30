@@ -21,7 +21,7 @@ describe('grafische update', () => {
         expect(sprites.at(-1)?.id).toBe('bearcat');
         const bear=sprites.find(v=>v.id==='bearcat')!, car=sprites.find(v=>v.id==='car')!;
         expect(bear.bottom).toBeGreaterThan(car.bottom-5);
-        expect(bear.x).toBeGreaterThan(car.x); expect(bear.left).toBe(true);
+        expect(bear.x).toBeLessThan(car.x); expect(bear.left).toBe(false);
       }
     }
   });

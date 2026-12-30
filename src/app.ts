@@ -1301,8 +1301,9 @@ export function createApp(opts: AppOptions): App {
       || (activeGame?.meta.id === 'ftp-test' && session.hud()?.fields.find(f => f.key === 'phase')?.value === 'busted');
     gameCanvas?.classList.toggle('gtb-busted-scene', frozenChase);
     const moving = session.state === 'running' && !frozenChase;
-    setPlayerCadence(moving ? Number(session.hud()?.fields.find(f => f.key === 'cadence')?.value ?? 0) : 0, session.state === 'running' || session.state === 'paused', moving);
-    setVehicleSpeed(moving ? Number(session.hud()?.fields.find(f => f.key === (activeGame?.meta.id === 'ftp-test' ? '_visualSpeed' : 'speed'))?.value ?? 0) : 0, session.state === 'running' || session.state === 'paused');
+    const escaping = activeGame?.meta.id === 'vluchten' && hudNumber('_escaped') === 1;
+    setPlayerCadence(moving && !escaping ? Number(session.hud()?.fields.find(f => f.key === 'cadence')?.value ?? 0) : 0, session.state === 'running' || session.state === 'paused', moving);
+    setVehicleSpeed(moving ? (escaping ? 36 : Number(session.hud()?.fields.find(f => f.key === (activeGame?.meta.id === 'ftp-test' ? '_visualSpeed' : 'speed'))?.value ?? 0)) : 0, session.state === 'running' || session.state === 'paused');
     renderStartCountdown();
     if (session.state === 'running' || session.state === 'paused' || (session.state === 'countdown' && activeGame?.meta.id === 'vluchten')) {
       const ctx = gameCanvas?.getContext?.('2d') ?? null;

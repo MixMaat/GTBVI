@@ -178,7 +178,7 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   if (status.messageRemaining > 0) status.messageRemaining = Math.max(0, status.messageRemaining - dt);
 
   const verhaal: ReadonlyArray<{ tijd: number; tekst: string }> = [
-    { tijd: 0, tekst: 'Je hebt net in Vice City een supermarkt overvallen.' },
+    { tijd: 0, tekst: 'Je hebt net een supermarkt overvallen.' },
     { tijd: 4, tekst: 'Met een tas vol geld spring je op je fiets!' },
     { tijd: 9, tekst: 'Centrale: "Melding overval supermarkt. Signalement bekend."' },
     { tijd: 14, tekst: '"Verdachte is op een wielrenfiets gesprongen en vertrokken in oostelijke richting."' },
@@ -186,7 +186,7 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
     { tijd: 24, tekst: 'Zoek rustig je ritme. Je hebt een kleine voorsprong.' },
     { tijd: 30, tekst: 'De politie is onderweg. Houd je voorsprong in de gaten.' },
     { tijd: 38, tekst: 'Zoek je cadans: tussen 85 en 105 omwentelingen per minuut houd je tempo.' },
-    { tijd: 52, tekst: 'De achtervolging is begonnen! Houd je voorsprong in de gaten!' },
+    { tijd: 52, tekst: 'Houd je tempo vast; de achtervolging is in volle gang!' },
   ];
   const volgend = verhaal[status.storyIndex];
   if (volgend && status.elapsed >= volgend.tijd) {

@@ -35,7 +35,7 @@ describe('Vluchten-weergave', () => {
     status.gapM = 30;
     tekenVluchten(rc, status);
 
-    expect(icons).toContainEqual(['🚴', 216, 320, 76]);
+    expect(icons).toContainEqual(['🚴', 504, 320, 76]);
     expect(icons.some(([value]) => value === '🚲')).toBe(true);
     expect(texts.map(([value]) => value).join(' ')).not.toContain('supermarkt overvallen');
   });
@@ -43,12 +43,12 @@ describe('Vluchten-weergave', () => {
 
 
 describe('Vluchten politieopstelling en winkelintro', () => {
-  it('tekent winkel, omstanders en gespiegeld winkelier in openingsfase', () => {
+  it('tekent winkel, omstanders en naar rechts gerichte winkelier in openingsfase', () => {
     const sprites: Array<[string, number, number, number, boolean | undefined]> = [];
     const rc: RenderContext = { text: vi.fn(), circle: vi.fn(), rect: vi.fn(), emoji: vi.fn(), gradientRect: vi.fn(), polygon: vi.fn(), line: vi.fn(), sprite: (id, x, bottom, height, left) => { sprites.push([id, x, bottom, height, left]); return true; } };
     const s = nieuweStatus(); s.elapsed = 1; tekenVluchten(rc, s);
     expect(sprites.some(([id]) => id === 'shopBuilding')).toBe(true);
-    expect(sprites.some(([id, , , , left]) => id === 'shopkeeper' && left === true)).toBe(true);
+    expect(sprites.some(([id, , , , left]) => id === 'shopkeeper' && left === false)).toBe(true);
     expect(sprites.some(([id]) => id === 'shopCaller')).toBe(true);
   });
   it('tekent bij zes sterren twee politiefietsers, drie autos en helikopter', () => {
@@ -109,7 +109,7 @@ it('toont bij inrekening uitsluitend de gecentreerde BUSTED-tekst', () => {
     tekenVluchten({text:vi.fn(),circle:vi.fn(),rect:vi.fn(),sprite:(id,x)=>{if(id==='police')positions.push(x);return true;}},s);
     return positions[0];
   };
-  expect(x(0)).toBeCloseTo(216); expect(x(100)).toBeGreaterThan(x(0)!);
+  expect(x(0)).toBeCloseTo(504); expect(x(100)).toBeLessThan(x(0)!);
   expect(x(500)).toBeUndefined();
  });
  it('animeert toetreden en vertrekken van eenheden op de spelklok', () => {
@@ -117,9 +117,9 @@ it('toont bij inrekening uitsluitend de gecentreerde BUSTED-tekst', () => {
   s.unitTransitions[3]={at:10,from:0,to:1};
   const x = (t:number) => { s.elapsed=t; const positions:number[]=[];
     tekenVluchten({text:vi.fn(),circle:vi.fn(),rect:vi.fn(),sprite:(id,x)=>{if(id==='car')positions.push(x);return true;}},s); return positions[0]; };
-  expect(x(10)).toBeUndefined(); expect(x(12.5)).toBeGreaterThan(x(15)!);
+  expect(x(10)).toBeUndefined(); expect(x(12.5)).toBeLessThan(x(15)!);
   s.stars=2; s.unitTransitions[3]={at:15,from:1,to:0};
-  expect(x(17.5)).toBeGreaterThan(x(15)!); expect(x(20)).toBeUndefined();
+  expect(x(17.5)).toBeLessThan(x(15)!); expect(x(20)).toBeUndefined();
  });
 
 
@@ -176,4 +176,13 @@ it('laat bij ESCAPED politie rechts vertrekken zonder sterren of alarmgloed', ()
     expect(text).toHaveBeenCalledWith('ESCAPED!',360,90,44,'center'); return positions;
   };
   expect(frame(0).length).toBeGreaterThan(0); expect(frame(.2)[0]).toBeGreaterThan(frame(0)[0]!); expect(frame(1)).toHaveLength(0);
+});
+
+it('toont 30 seconden warming-up buiten de spelduur en daarna de resterende tijd',()=>{
+ const s=nieuweStatus(),text=vi.fn();const rc:RenderContext={text,rect:vi.fn(),circle:vi.fn()};
+ tekenVluchten(rc,s,false,[],0,false,300);
+ expect(text).toHaveBeenCalledWith('De achtervolging begint over 30 s',360,68,16,'center');
+ expect(text).toHaveBeenCalledWith('Doel: 5 min ontsnappen · warming-up telt niet mee',360,85,11,'center');
+ s.elapsed=22.2;text.mockClear();tekenVluchten(rc,s,false,[],0,false,300);expect(text).toHaveBeenCalledWith('De achtervolging begint over 8 s',360,68,16,'center');
+ s.fase='achtervolging';s.chaseElapsed=12;text.mockClear();tekenVluchten(rc,s,false,[],0,false,300);expect(text).toHaveBeenCalledWith('Nog 4:48 ontsnappen',360,68,16,'center');
 });

@@ -1,3 +1,4 @@
+import { drawEurope } from './europe-scene';
 import { drawAlkmaar } from './alkmaar-scene';
 import { drawHolland } from './holland-scene';
 import { drawAzStadion, drawPhilipsStadion } from './philips-stadion-scene';
@@ -36,6 +37,7 @@ export function preloadScenery(): void {
 export function drawScenery(g: CanvasRenderingContext2D, w: number, h: number, roadTop: number, roadBottom: number, offset: number, crowd = false, environment: SceneryChoice = 'vice-city'): boolean {
   if (typeof Image === 'undefined') return false;
   // Only Sprint 8 callers request spectators; all other games use the quiet scene.
+  if (environment === 'italy' || environment === 'france' || environment === 'colosseum' || environment === 'roubaix') return drawEurope(g,w,h,roadTop,roadBottom,offset,crowd,environment);
   if (environment === 'alkmaar') return drawAlkmaar(g,w,h,roadTop,roadBottom,offset,crowd);
   if (environment === 'holland') return drawHolland(g,w,h,roadTop,roadBottom,offset,crowd);
   if (environment === 'az-stadion') return drawAzStadion(g,w,h,roadTop,roadBottom,offset,crowd);

@@ -248,7 +248,10 @@ export class AudioEngine {
       const audible = (p.chaseTime ?? now) % (on + off) < on;
       g = audible ? 0.018 + 0.24 * sI : 0;
       this.sirenLevel = audible ? sI : 0;
-      f = 640 + 260 * Math.sin(2 * Math.PI * (0.65 + stars * 0.25) * now);
+      const cycle = Math.floor((p.chaseTime ?? now) / (on + off));
+      const mode = cycle % 3;
+      const rate = (0.65 + stars * 0.25) * (mode === 1 ? 2.2 : mode === 2 ? 1.35 : 1);
+      f = 640 + 260 * Math.sin(2 * Math.PI * rate * (p.chaseTime ?? now));
     } else if (police > 0.02) {
       const sI = Math.min(1, police);
       this.sirenLevel = sI;

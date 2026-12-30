@@ -1,0 +1,103 @@
+{
+  "id": "colosseum",
+  "label": "Colosseum",
+  "game": "Sprint 8",
+  "referenceViewport": {
+    "roadBottom": 828,
+    "width": 1620,
+    "roadTop": 558,
+    "height": 990
+  },
+  "layerOrder": [
+    {
+      "role": "sky",
+      "repeat": true,
+      "height": 533,
+      "speed": 0,
+      "alpha": false,
+      "yBottomFraction": 0.29,
+      "displayWidth": "viewportWidth",
+      "file": "colosseum-sky.webp",
+      "width": 1600,
+      "yTopFraction": 0
+    },
+    {
+      "role": "upper-stands",
+      "repeat": true,
+      "height": 503,
+      "speed": 0.72,
+      "alpha": true,
+      "yBottomFraction": 0.68,
+      "displayWidth": "preserve-aspect",
+      "file": "colosseum-skyline.webp",
+      "width": 1600,
+      "yTopFraction": 0.02
+    },
+    {
+      "role": "lower-stands",
+      "repeat": true,
+      "files": [
+        "colosseum-buildings-01.webp",
+        "colosseum-buildings-02.webp"
+      ],
+      "sequence": "alternate",
+      "speed": 0.75,
+      "alpha": true,
+      "yBottomFraction": 0.91,
+      "displayWidth": "preserve-aspect",
+      "height": 272,
+      "width": 1600,
+      "yTopFraction": 0.63
+    },
+    {
+      "role": "arena-verge",
+      "repeat": true,
+      "height": 533,
+      "speed": 0.86,
+      "alpha": false,
+      "yBottomFraction": 1,
+      "displayWidth": "same as arena floor",
+      "file": "colosseum-sidewalk.webp",
+      "width": 1600,
+      "yTopFraction": 0.91
+    },
+    {
+      "role": "arena-floor",
+      "repeat": true,
+      "height": 533,
+      "speed": 1,
+      "alpha": false,
+      "displayWidth": "(roadBottom-roadTop)*1600/533",
+      "file": "colosseum-road.webp",
+      "yTop": "roadTop",
+      "width": 1600,
+      "yBottom": "roadBottom"
+    }
+  ],
+  "optionalCrowdLayer": {
+    "role": "roman-spectators",
+    "heightFractionOfRoadTop": 0.42,
+    "repeat": true,
+    "files": [
+      "italy-roman-crowd-01.webp",
+      "italy-roman-crowd-02.webp",
+      "italy-roman-crowd-03.webp"
+    ],
+    "sequence": "alternate",
+    "speed": 0.86,
+    "alpha": true,
+    "insertAfter": "arena-floor",
+    "displayWidth": "preserve-aspect",
+    "height": 533,
+    "feetDepthFractionOfArenaFloor": 0.28,
+    "width": 1600
+  },
+  "units": "yTopFraction/yBottomFraction relative to roadTop, same wheel anchors as stadium",
+  "notes": [
+    "road is a compatibility name for ochre arena sand, not asphalt. No road or sports markings.",
+    "The lower-tier variants are offset variants of the same stone tier, so stone structure remains consistent.",
+    "Crowd strips depict Roman-period spectators. They can also be used as individual groups along the Italy route.",
+    "This is a fictional racing arena inspired by the restored ancient Colosseum. No fixed cyclists or vehicles.",
+    "Advisory layout, game configuration and selection require integration."
+  ]
+}

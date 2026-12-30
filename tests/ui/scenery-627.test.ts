@@ -17,14 +17,15 @@ describe('modulaire scenery', () => {
   });
   it('biedt precies de juiste omgevingen in ieder buitenspel aan', () => {
     const base = ['vice-city','ocean-drive','suburbia'];
+    const europe=['italy','france'];
     const expected: Record<SceneryGame, string[]> = {
-      sprint8: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion'], route: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion'], 'ftp-test': [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion'],
-      vluchten: [...base,'eindhoven','holland','alkmaar'], training: base, speed: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion'], achtervolging: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion'],
+      sprint8: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion',...europe,'colosseum','roubaix'], route: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion',...europe], 'ftp-test': [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion',...europe],
+      vluchten: [...base,'eindhoven','holland','alkmaar',...europe], training: base, speed: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion',...europe], achtervolging: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion',...europe],
     };
     for (const game of Object.keys(expected) as SceneryGame[]) {
       expect(sceneryOptions(game).map(([id])=>id)).toEqual(expected[game]);
       try {
-        for (const id of ['eindhoven','philips-stadion','holland','alkmaar','az-stadion']) {
+        for (const id of ['eindhoven','philips-stadion','holland','alkmaar','az-stadion',...europe]) {
           setSceneryPreference(game,id);
           expect(sceneryPreference(game)).toBe(expected[game].includes(id)?id:'vice-city');
         }
@@ -33,7 +34,7 @@ describe('modulaire scenery', () => {
   });
   it('gebruikt de juiste tekenrichting per spel, onafhankelijk van de gekozen omgeving', () => {
     expect(sceneryTravelOffset('sprint8',20)).toBe(-20);
-    expect(sceneryTravelOffset('ftp-test',20)).toBe(-20);
+    expect(sceneryTravelOffset('ftp-test',20)).toBe(20);
     expect(sceneryTravelOffset('route',20)).toBe(20);
     expect(sceneryTravelOffset('vluchten',20)).toBe(-20);
     expect(sceneryTravelOffset('speed',20)).toBe(20);

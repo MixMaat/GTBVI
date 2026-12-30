@@ -48,7 +48,7 @@ function stadium(urls: Record<Asset,string>, roofs: Asset[], crops: Partial<Reco
   }
 
   // Same signed-offset convention as drawScenery: negative travel moves scenery
-  // right, opposite left-facing Sprint 8 and FTP riders; positive travel
+  // right, opposite left-facing Sprint 8 riders; positive travel
   // moves scenery left for the right-facing Eigen Route rider. No wheel changes.
   function draw(g: CanvasRenderingContext2D,w:number,h:number,top:number,bottom:number,offset:number,crowd=false): boolean {
     if (typeof Image === 'undefined' || ![w,h,top,bottom].every(Number.isFinite) || !(w>0 && top>0 && bottom>top && h>=bottom)) return false;

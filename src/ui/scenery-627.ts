@@ -1,13 +1,15 @@
 import { assets, environments } from './scenery-627-data';
-export const sceneryChoices = [['vice-city','Vice City'],['ocean-drive','Ocean Drive'],['suburbia','Suburbia'],['eindhoven','Eindhoven'],['philips-stadion','Philips Stadion'],['holland','Holland'],['alkmaar','Alkmaar'],['az-stadion','AZ Stadion']] as const;
+export const sceneryChoices = [['vice-city','Vice City'],['ocean-drive','Ocean Drive'],['suburbia','Suburbia'],['eindhoven','Eindhoven'],['philips-stadion','Philips Stadion'],['holland','Holland'],['alkmaar','Alkmaar'],['az-stadion','AZ Stadion'],['italy','Italië'],['france','Frankrijk'],['colosseum','Colosseum'],['roubaix','Roubaix']] as const;
 export type SceneryChoice = typeof sceneryChoices[number][0];
 const key = 'gtb-scenery-627';
 export function validScenery(value: unknown): SceneryChoice {
-  return value === 'ocean-drive' || value === 'suburbia' || value === 'eindhoven' || value === 'philips-stadion' || value === 'holland' || value === 'alkmaar' || value === 'az-stadion' ? value : 'vice-city';
+  return sceneryChoices.some(([id]) => id === value) ? value as SceneryChoice : 'vice-city';
 }
 export type SceneryGame = 'vluchten' | 'route' | 'speed' | 'achtervolging' | 'training' | 'sprint8' | 'ftp-test';
 export function sceneryOptions(game: SceneryGame) {
   return sceneryChoices.filter(([id]) => {
+    if (id === 'colosseum' || id === 'roubaix') return game === 'sprint8';
+    if (id === 'italy' || id === 'france') return game !== 'training';
     if (id === 'holland' || id === 'alkmaar') return game !== 'training';
     if (id === 'philips-stadion' || id === 'az-stadion') return ['sprint8','route','ftp-test','speed','achtervolging'].includes(game);
     if (id === 'eindhoven') return game !== 'training';
@@ -36,8 +38,9 @@ function image(file: string): HTMLImageElement | undefined {
 }
 // The scenery renderer subtracts the signed travel offset. Left-facing
 // riders require negative travel; right-facing route riders positive travel.
+// Vluchten deliberately retains rightward scrolling per the visual brief.
 export function sceneryTravelOffset(game: SceneryGame, distance: number): number {
-  return game === 'sprint8' || game === 'ftp-test' || game === 'vluchten' ? -distance : distance;
+  return game === 'sprint8' || game === 'vluchten' ? -distance : distance;
 }
 export function wrapOffset(offset: number, period: number): number {
   return (( (Number.isFinite(offset) ? offset : 0) % period) + period) % period;
