@@ -2,6 +2,7 @@ import { civilianIds, civilianVehicles, type CivilianId } from '../ui/civilian-v
 export const TRAFFIC_WIDTH = 174;
 export const TRAFFIC_GAP = 240;
 export const TRAFFIC_LIMIT = 2;
+export const TRAFFIC_SPEED_FACTOR = 2;
 export interface TrafficCar {
   x: number; speedKmh: number; desiredKmh: number; angle: number;
   kind: CivilianId; bottom: number;
@@ -30,7 +31,7 @@ export function stepTraffic(state: TrafficState, dt: number, roadDelta: number, 
   const kind = eligible[Math.floor(random() * eligible.length)]!;
   state.bag.splice(state.bag.indexOf(kind), 1);
   state.lastKind = kind;
-  const desiredKmh = 28 + random() * 34;
+  const desiredKmh = (28 + random() * 34) * TRAFFIC_SPEED_FACTOR;
   state.serial++;
   state.cars.push({ kind, x: -civilianVehicles[kind].width / 2, desiredKmh, speedKmh: desiredKmh, angle: 0, bottom: 284 + random() * 14 });
   state.wait = 5 + random() * 13;

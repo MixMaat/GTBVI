@@ -462,3 +462,17 @@
   .screen.game[data-spel="sprint8"] .s8-race :is(.s8-radio,.s8-bed) button {min-height:26px!important;padding:2px 4px!important;}
   .screen.game[data-spel="sprint8"] .s8-race .s8-uitbetaling {grid-column:1/-1;padding:2px;}
 }
+
+/* 2.0.1: keep the pause action above all canvases and preserve its hit target. */
+.screen.game .pause-panel:not([hidden]) { z-index:50; pointer-events:auto; }
+.screen.game .pause-panel .pause-resume { position:relative; pointer-events:auto; touch-action:manipulation; min-height:44px; cursor:pointer; }
+.screen.game .pause-panel[hidden], .gtb-busted-result[hidden] { display:none !important; }
+.screen.game .gtb-busted-result:not([hidden]), .mp-sprint-view .gtb-busted-result:not([hidden]) {
+  display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:10px 20px; border:1px solid #00f0ff; color:#00f0ff; background:#10091d; font-weight:800; box-shadow:0 0 16px #00f0ff44; z-index:25; touch-action:manipulation; cursor:pointer;
+}
+.screen.game .mw-scene { position:relative; }
+.screen.game .mw-scene > .gtb-busted-result { position:absolute; left:50%; bottom:8%; transform:translateX(-50%); }
+.screen.game.gtb-generic-game > .controls:has(.gtb-busted-result:not([hidden])) { min-height:44px; display:flex; justify-content:center; }
+.mp-chase-result { width:min(100%,720px); margin:0 auto; border:1px solid #ff506e; border-radius:8px; padding:16px; background:#160e26; text-align:center; box-sizing:border-box; }
+.mp-chase-result h3 { color:#ff506e; font-size:clamp(22px,5vw,36px); margin:0 0 10px; }
+.mp-chase-result[hidden], .mp-sprint-view canvas[hidden] { display:none !important; }

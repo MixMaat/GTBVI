@@ -181,10 +181,18 @@ describe('Vluchten: pauzeren en hervatten', () => {
     const log = nieuwLog();
     const { clock, sim } = await setup([nieuwModule('vluchten', log)]);
     await start(clock, sim, 'VLUCHTEN');
-    btn('⏸ Pauze')!.click();
+    zetZichtbaarheid('hidden');
+    zetZichtbaarheid('visible');
     expect(app!.session.state).toBe('paused');
-    document.querySelector<HTMLButtonElement>('.screen.game .pause-toggle')!.click();
+    const popup = document.querySelector<HTMLButtonElement>('.pause-panel .pause-resume')!;
+    expect(popup).not.toBeNull();
+    popup.dispatchEvent(new Event('pointerdown', { bubbles:true }));
+    for (let i=0;i<5;i++) { clock.advance(100); app!.loopTick(); }
+    expect(document.querySelector('.pause-panel .pause-resume')).toBe(popup);
+    expect(popup.isConnected).toBe(true);
+    popup.click();
     await waitUntil(() => app!.session.state === 'running');
+    expect(document.querySelector<HTMLElement>('.pause-panel')!.hidden).toBe(true);
     expect(app!.session.state).toBe('running');
   });
 });

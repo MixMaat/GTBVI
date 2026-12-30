@@ -9,7 +9,7 @@ describe('civilian traffic', () => {
     stepTraffic(s, .1, 0); expect(car.x).toBeGreaterThan(x);
     const angle = car.angle; const before = car.x;
     stepTraffic(s, 0, 100); expect(car.x).toBe(before); expect(car.angle).toBe(angle);
-    stepTraffic(s, .1, 10); expect(car.x - before).toBeCloseTo(10 + 28 / 3.6 * 5 * .1);
+    stepTraffic(s, .1, 10); expect(car.x - before).toBeCloseTo(10 + 56 / 3.6 * 5 * .1);
   });
   it('prevents faster followers from overtaking even with multiple cars enabled', () => {
     const s = newTraffic();
@@ -37,8 +37,8 @@ describe('civilian traffic', () => {
       stepTraffic(s, .1, 0, 2, () => i % 12 === 6 ? 0.999 : 0);
       const car = s.cars[0]!;
       expect(car.kind).not.toBe(previous); previous = car.kind;
-      expect(car.desiredKmh).toBeGreaterThanOrEqual(28);
-      expect(car.desiredKmh).toBeLessThan(62);
+      expect(car.desiredKmh).toBeGreaterThanOrEqual(56);
+      expect(car.desiredKmh).toBeLessThan(124);
       expect(s.wait).toBeGreaterThanOrEqual(5);
       expect(s.wait).toBeLessThan(18);
       expect(s.spawnGap).toBeGreaterThanOrEqual(240);

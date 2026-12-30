@@ -29,7 +29,7 @@ const meta: GameMeta = {
     {action:'gear-1',label:'▼ G'}, {action:'gear+1',label:'▲ G'},
     { action: 'adrenaline', label: '🌬 ADRENALINE' },
     { action: 'rookbom', label: '💨 ROOKBOM' },
-    { action: 'bekijk-resultaat', label: 'Verder' },
+    { action: 'bekijk-resultaat', label: 'BEKIJK RESULTAAT' },
   ],
 };
 

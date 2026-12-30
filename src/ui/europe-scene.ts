@@ -3,6 +3,7 @@ import france from '../assets/scenery/france-layout.json';
 import colosseum from '../assets/scenery/colosseum-layout.json';
 import roubaix from '../assets/scenery/roubaix-layout.json';
 import { wrapOffset } from './scenery-627';
+import { propTiles } from './prop-parallax';
 
 type Europe = 'italy'|'france'|'colosseum'|'roubaix';
 const layouts = {italy,france,colosseum,roubaix};
@@ -45,16 +46,16 @@ export function drawEurope(g:CanvasRenderingContext2D,w:number,h:number,top:numb
   }
   if(crowd){const c=l.optionalCrowdLayer,ht=top*c.heightFractionOfRoadTop;const feet=top+(bottom-top)*c.feetDepthFractionOfArenaFloor;strip(c.files,feet-ht,ht,c.speed);}
  }else{
-  const mid=l.routeVariants.exampleSequence,visible:{file:string;x:number;tw:number}[]=[];
+  const mid=l.routeVariants.exampleSequence, midWidth=top*.86*1600/533;
   strip([`${id}-skyline.webp`],top*.02,top*.80,.14);
-  strip(mid,top*.08,top*.86,.32,top*.86*1600/533,(file,x,tw)=>visible.push({file,x,tw}));
-  // Props follow their city/landscape tile at .32, so anchor them behind the
-  // faster sidewalk (.8), precisely at its far edge.
+  strip(mid,top*.08,top*.86,.32,midWidth);
+  // Intermediate depth: props .55, buildings .32, sidewalk .8.
+  // Ground anchors remain on the far edge of the sidewalk.
   const sidewalkTop=top*.94;
-  for(const {file,x,tw} of visible){
+  for(const {file,x,tw} of propTiles(mid,midWidth,w,d)){
    const city=file.includes('buildings');
    const props=l.objects.filter(o=>city?/streetlight|planter|column|plane-tree/.test(o.file):/cypress|olive|fir|milestone|stone-wall/.test(o.file));
-   for(let i=0;i<props.length;i++){const o=props[i]!,ht=o.displayHeightAtReference*top/l.referenceViewport.roadTop,ww=ht*o.width/o.height;g.drawImage(load(o.file),x+tw*(i+1)/(props.length+1)-ww*o.groundAnchorX/o.width,sidewalkTop-ht*o.groundAnchorY/o.height,ww,ht);}
+   for(let i=0;i<props.length;i++){const o=props[i]!,ht=o.displayHeightAtReference*top/l.referenceViewport.roadTop,ww=ht*o.width/o.height;const left=x+tw*(i+1)/(props.length+1)-ww*o.groundAnchorX/o.width;if(left+ww>0&&left<w)g.drawImage(load(o.file),left,sidewalkTop-ht*o.groundAnchorY/o.height,ww,ht);}
   }
   // Cover any small alpha fringe below the supplied ground anchor.
   strip([`${id}-sidewalk.webp`],sidewalkTop,top*.06,.8,roadWidth);

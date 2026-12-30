@@ -90,7 +90,12 @@ describe('voltooiing: celebratie en geluid', () => {
       advance(360); // 5 min warming-up + volledige stap van 100 W
       power = 0;
       advance(15);  // 5 s gewenning + 10 s onvoldoende vermogen
+      const result=document.querySelector<HTMLButtonElement>('[data-action="bekijk-resultaat"]')!;
+      expect(result.hidden).toBe(true);
       advance(185); // BUSTED en volledige cooling-down
+      expect(app!.session.state).toBe('running');
+      expect(result.hidden).toBe(false);
+      result.click();
     } finally { sensorSpy.mockRestore(); }
     await waitUntil(() => !!document.querySelector('.celebrate'));
     expect(document.querySelector('.celebrate-banner')?.textContent).toBe('FTP-TEST VOLTOOID!');

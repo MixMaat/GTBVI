@@ -87,7 +87,7 @@ const ftpTestModule: GameModule = {
         lastSpeed = frame.speed ?? 0;
         distance += Math.max(0, lastSpeed) * dt / 3.6;
         visualSpeed = snelheidKmh({ power: frame.power, cadence: frame.cadence, speedKmh: frame.speed }, params.ftp);
-        if (phase !== 'busted') { visualDistance += visualSpeed * dt / 3.6; visualElapsed += dt; }
+        if (phase === 'warm' || phase === 'ramp') { visualDistance += visualSpeed * dt / 3.6; visualElapsed += dt; }
         powerWindow.push({ power: lastPower, dt });
         let excess = powerWindow.reduce((sum, p) => sum + p.dt, 0) - 3;
         while (excess > 0 && powerWindow.length) {
@@ -115,7 +115,7 @@ const ftpTestModule: GameModule = {
         } else if (phase === 'busted' || phase === 'cool') {
           recovery += dt;
           if (recovery >= BUSTED_S) phase = 'cool';
-          if (recovery >= BUSTED_S + COOLDOWN_S) eindBereikt = true;
+          if (recovery >= BUSTED_S + COOLDOWN_S) { eindBereikt = true; lease.release(); lease = null; return; }
         }
         const doel = target();
         if (doel !== verzondenDoel) { lease.setTargetPower(doel); verzondenDoel = doel; }
@@ -150,7 +150,9 @@ const ftpTestModule: GameModule = {
           { key: '_done', value: eindBereikt ? 1 : 0 },     // de shell rondt af met reason 'finished'
         ] };
       },
-      handle() {},
+      handle(action) {
+        if (action === 'bekijk-resultaat' && (phase === 'busted' || phase === 'cool')) eindBereikt = true;
+      },
       pause() {},    // geen pauze in de FTP-test (shell-beleid)
       resume() {},
       partialResult(): GameResult {

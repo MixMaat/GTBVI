@@ -55,12 +55,13 @@ export function createFtpView(rider?: RiderId): FtpView {
       const say=(key:string,lines:string[],urgent=false)=>dialogue.update(Number(get('verstreken')??0),key,lines,urgent);
       const w=get('_dialoguePower'), target=get('doel'), rpm=get('_dialogueCadence');
       chat.textContent=phase==='busted'?say('busted',['🎙️ Test afgerond. Je hoeft niet verder te forceren.'],true):phase==='cool'?say('cool',['🎙️ Fiets rustig uit.','🎙️ Laat je inspanning geleidelijk zakken.'],true):phase==='warm'?say('warm',['🎙️ Zoek een rustig ritme. Stop bij je fysieke grens.','🎙️ Bereid je rustig voor op de ramp.'],true):!measured(rpm)||!measured(w)?say('missing',['📢 Wachten op actuele meetgegevens.'],true):rpm<65?say('cadence',['🎙️ Je cadans daalt. Stop als je je grens bereikt.','🎙️ Forceer niet als je het ritme niet meer kunt houden.']):measured(w)&&measured(target)&&w<target*.9?say('low',['🎙️ Het doelvermogen wordt lastig. Stop bij je fysieke grens.']):Number(get('resterend'))<=5?say('step-'+String(target),['📢 Volgende vermogensstap komt eraan.'],true):say('ramp',['🎙️ Houd een comfortabel ritme zolang dat lukt.','🎙️ Blijf gecontroleerd rijden. Stop bij je fysieke grens.']);
+      if (bustedAt !== null) { draw(); return; }
       const elapsed = Number(get('_visualElapsed') ?? 0);
       const distance = Number(get('_visualDistance') ?? 0);
       stepTraffic(traffic, Math.max(0, elapsed-status.elapsed), Math.max(0, distance-status.distanceM)*5);
       status.elapsed=elapsed; status.distanceM=distance; status.stars=phase==='busted'?status.stars:Number(get('_stars')??0); status.gapM=45; status.policeNear=.7;
       status.fase=phase==='ramp'?'achtervolging':phase==='busted'?'gepakt':'op-de-vlucht';
-      if(phase==='busted'){if(bustedAt===null)bustedAt=performance.now();}else{bustedAt=null;lastVisualSpeed=Number(get('_visualSpeed')??0);}
+      if(phase==='busted'||phase==='cool'){status.fase='gepakt';bustedAt=performance.now();}else{lastVisualSpeed=Number(get('_visualSpeed')??0);}
       draw();
     }, dispose() {stopAnimation();} };
 }

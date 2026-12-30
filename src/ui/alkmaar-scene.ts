@@ -1,5 +1,6 @@
 import layout from '../assets/scenery/alkmaar-layout.json';
 import { wrapOffset } from './scenery-627';
+import { propTiles } from './prop-parallax';
 
 // Fixed left-to-right sequence. Signed camera travel selects the direction;
 // do not reverse the artwork or shuffle transition tiles at runtime.
@@ -21,8 +22,7 @@ function load(file:string):HTMLImageElement {
   return im;
 }
 function ready(im:HTMLImageElement):boolean {return im.complete&&im.naturalWidth>0&&im.naturalHeight>0;}
-// Place market objects only on their matching tile. They share the mid-layer
-// motion so they cannot drift onto the stadium or across a field transition.
+// Keep market objects in a repeating city/field sequence in their own depth layer.
 // The bridge is already depicted in buildings-02; do not place a loose bridge on the road.
 const placements: Record<string, readonly (readonly [string,number])[]> = {
   'alkmaar-buildings-01.webp': [['alkmaar-cheese-carriers-01.webp',.30],['alkmaar-cheese-wheels-01.webp',.43],['alkmaar-cheese-stall-01.webp',.65],['alkmaar-cheese-carriers-02.webp',.83]],
@@ -50,19 +50,19 @@ export function drawAlkmaar(g:CanvasRenderingContext2D,w:number,h:number,top:num
   };
   strip([skyline],top*.02,top*.80,.14);
   const midHeight=top*.92,midWidth=midHeight*1600/533,period=midWidth*alkmaarSequence.length;
-  const visible:{file:string;x:number}[]=[];
   for(let x=-wrapOffset(d*.32,period);x<w;)for(const file of alkmaarSequence){
-    if(x+midWidth+.5>0&&x<w){g.drawImage(load(file),x,top*.04,midWidth+.5,midHeight);visible.push({file,x});}
+    if(x+midWidth+.5>0&&x<w){g.drawImage(load(file),x,top*.04,midWidth+.5,midHeight);}
     x+=midWidth;
   }
   const roadWidth=(bottom-top)*1600/533;
   const sidewalkTop=top*.94;
-  // Market props belong to the slower building layer. Put their ground anchors
-  // at the far edge of the sidewalk, not on its faster moving surface.
-  for(const {file,x} of visible)for(const [name,fraction] of placements[file]??[]){
+  // Market props move at .55, between buildings and sidewalk; anchors stay
+  // at the far edge of the sidewalk, not on its moving surface.
+  for(const {file,x} of propTiles(alkmaarSequence,midWidth,w,d))for(const [name,fraction] of placements[file]??[]){
     const o=objects.get(name),im=load(name);if(!o||!ready(im))continue;
     const height=o.displayHeightAtReference*top/layout.referenceViewport.roadTop,width=height*o.width/o.height;
-    g.drawImage(im,x+midWidth*fraction-width*o.groundAnchorX/o.width,sidewalkTop-height*o.groundAnchorY/o.height,width,height);
+    const left=x+midWidth*fraction-width*o.groundAnchorX/o.width;
+    if(left+width>0&&left<w)g.drawImage(im,left,sidewalkTop-height*o.groundAnchorY/o.height,width,height);
   }
   // Paint the sidewalk over any remaining subpixel alpha below the ground anchor.
   strip([sidewalk],sidewalkTop,top*.06,.80,roadWidth);

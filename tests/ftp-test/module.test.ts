@@ -157,3 +157,15 @@ it('visuele afstand groeit ook zonder trainersnelheid; BUSTED duurt apart vijf s
   g.update(1, frame(90,50));
   expect(get('_done')).toBe(1);
 });
+
+
+it('bevestigt een gestopte ramp direct via bekijk-resultaat, ook vóór het einde van cooling-down', () => {
+  const { g } = speel(360, 90);
+  for(let i=0;i<30 && g.hud().fields.find(f=>f.key==='phase')?.value==='ramp';i++) g.update(1,frame(90,0));
+  expect(g.hud().fields.find(f=>f.key==='phase')?.value).toBe('busted');
+  for(let i=0;i<6;i++) g.update(1,frame(90,50));
+  expect(g.hud().fields.find(f=>f.key==='_done')?.value).toBe(0);
+  g.handle?.('bekijk-resultaat');
+  expect(g.hud().fields.find(f=>f.key==='_done')?.value).toBe(1);
+  expect(g.stop('finished')?.metrics.find(m=>m.name==='FTP')?.value).toBe(75);
+});

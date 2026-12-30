@@ -86,7 +86,7 @@ export function spawnTraffic(w: WorldState, rng: Rng): void {
   const kmh = opp
     ? (car ? 40 + rng() * 15 : 14 + rng() * 6)
     : (car ? 35 + rng() * 15 : 12 + rng() * 8);
-  const v = (opp ? -1 : 1) * kmh / 3.6;
+  const v = (opp ? -1 : 1) * kmh / 3.6 * (car ? 2 : 1);
   w.entities.push({ id: w.nextId++, s: w.x + 110 + rng() * 30, v, opp, car, e });
 }
 

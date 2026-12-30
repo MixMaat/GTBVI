@@ -197,6 +197,7 @@ export function createApp(opts: AppOptions): App {
   let trainingScene: ReturnType<typeof createTrainingScene> | null = null;
   let hudEl: HTMLElement | null = null;
   let pauseEl: HTMLElement | null = null;
+  let bustedResultButton: HTMLButtonElement | null = null;
   let replayRide: (() => void) | undefined;
   let pendingSummary: Summary | null = null;
   let pendingSave: Promise<void> = Promise.resolve();
@@ -726,6 +727,7 @@ export function createApp(opts: AppOptions): App {
     mount() {
       const s = el('section', module.meta.id === 'vluchten' ? 'screen game vlucht-game' : 'screen game');
       s.dataset.spel = module.meta.id;
+      bustedResultButton = null;
       const stop = el('button', 'stop abort', 'Stop');
       if (!session.isActive && module.meta.id==='sprint8') stop.textContent='← Terug';
       stop.addEventListener('click', () => askStop());
@@ -744,7 +746,9 @@ export function createApp(opts: AppOptions): App {
       for (const c of module.meta.controls ?? []) {
         const b = el('button', undefined, c.label);
         b.dataset.action = c.action;
-        if (module.meta.id === 'vluchten' && c.action === 'bekijk-resultaat') b.hidden = true;
+        if (module.meta.id === 'vluchten' && c.action === 'bekijk-resultaat') {
+          b.hidden = true; bustedResultButton = b; b.classList.add('gtb-busted-result');
+        }
         if (module.meta.id === 'vluchten' && (c.action === 'adrenaline' || c.action === 'rookbom')) {
           const img = el('img');
           img.src = c.action === 'adrenaline' ? new URL('./assets/sprites/powerup-adrenaline.webp', import.meta.url).href : new URL('./assets/sprites/powerup-smoke.webp', import.meta.url).href;
@@ -752,7 +756,7 @@ export function createApp(opts: AppOptions): App {
           b.textContent = c.action === 'adrenaline' ? 'ADRENALINE' : 'ROOKBOM';
           b.prepend(img);
         }
-        b.addEventListener('click', () => session.control(c.action));
+        b.addEventListener('click', () => c.action === 'bekijk-resultaat' ? showBustedResult() : session.control(c.action));
         controls.appendChild(b);
       }
       if (module.meta.id === 'vluchten') {
@@ -764,6 +768,13 @@ export function createApp(opts: AppOptions): App {
           gearRow.append(down, el('span', 'rv-gbox', 'G 12'), up);
           controls.prepend(gearRow);
         }
+      }
+      if (['speed','achtervolging','ftp-test'].includes(module.meta.id)) {
+        bustedResultButton = el('button', 'gtb-busted-result', 'BEKIJK RESULTAAT');
+        bustedResultButton.type = 'button'; bustedResultButton.dataset.action = 'bekijk-resultaat';
+        bustedResultButton.hidden = true;
+        bustedResultButton.addEventListener('click', showBustedResult);
+        controls.append(bustedResultButton);
       }
       pauseEl = el('div', 'pause-panel');
       pauseEl.hidden = true;
@@ -808,6 +819,7 @@ export function createApp(opts: AppOptions): App {
         // Separate back action only on the Sprint 8 setup, not during the ride.
         if(module.meta.id==='sprint8'){const back=el('button','s8-setup-back','← Terug');back.onclick=()=>{if(!session.isActive)void router.pop();};routeView.el.querySelector('.s8-start')?.append(back);}
         routeView.plaatsBedieningsrij(controls);
+        if (module.meta.id === 'ftp-test' && bustedResultButton) routeView.el.querySelector('.mw-scene')?.append(bustedResultButton);
         if (module.meta.id === 'route-ride') routeView.el.querySelector('.rv-profile-wrap')?.append(radioEl);
         s.append(routeView.el, navRij, ...(['sprint8', 'ftp-test', 'route-ride'].includes(module.meta.id) ? [] : [radioEl]), pauseEl, gameCanvas, hudEl);   // beeld, dan navigatie onderaan
       } else if (module.meta.id === 'vluchten') {
@@ -1046,7 +1058,7 @@ export function createApp(opts: AppOptions): App {
     audio.frame({ intensity: 0, ambient: false, police: 0, now: clock.now() / 1000 });
     if (radioTimer !== null) { clearTimeout(radioTimer); radioTimer = null; }
     radioEl = null;
-    gameCanvas = null; trainingScene = null; hudEl = null; pauseEl = null;
+    gameCanvas = null; trainingScene = null; hudEl = null; pauseEl = null; bustedResultButton = null;
     void wake.release();
   }
 
@@ -1138,6 +1150,18 @@ export function createApp(opts: AppOptions): App {
     pauseReason = null;
     void wake.acquire();
     renderPause();
+  }
+
+  /** One explicit result action after the cinematic, never a partial/aborted ride. */
+  function showBustedResult(): void {
+    if (session.state !== 'running' || !bustedShown || clock.now()-bustedAt < BUSTED_CUE_S*1000) return;
+    const id=activeGame?.meta.id;
+    if (id === 'vluchten' || id === 'ftp-test') {
+      session.control('bekijk-resultaat');
+      if (hudNumber('_done') !== 1) return;
+    } else if (id !== 'speed' && id !== 'achtervolging') return;
+    finishRide('finished', true);
+    closeFinishedGame();
   }
 
   function askStop(): void {
@@ -1233,12 +1257,19 @@ export function createApp(opts: AppOptions): App {
     const paused = session.state === 'paused';
     if (pauseEl) {
       pauseEl.hidden = !paused;
-      pauseEl.textContent = '';
-      if (paused && pauseReason) {
-        pauseEl.append(el('p', 'pause-text', PAUSE_TEXT[pauseReason]));
-        const resume = el('button', 'p', '▶ Hervat');
-        resume.addEventListener('click', () => void resumeRide());
-        pauseEl.append(resume);
+      // Do not replace the button every 100 ms: pointerdown and click must target
+      // the same DOM node (also for slower touch presses and keyboard focus).
+      const reason = paused ? (pauseReason ?? 'gebruiker') : '';
+      if (pauseEl.dataset.reason !== reason) {
+        pauseEl.dataset.reason = reason;
+        pauseEl.replaceChildren();
+        if (reason) {
+          pauseEl.append(el('p', 'pause-text', PAUSE_TEXT[reason]));
+          const resume = el('button', 'p pause-resume', '▶ Hervat');
+          resume.type = 'button';
+          resume.addEventListener('click', () => void resumeRide());
+          pauseEl.append(resume);
+        }
       }
     }
     const exit = document.querySelector('.screen.game .stop');
@@ -1296,13 +1327,14 @@ export function createApp(opts: AppOptions): App {
     if (opts.adapter.kind === 'simulator' && clock.now() - simLastEmit >= 500) emitSim();
 
     if (session.state === 'countdown' || session.state === 'running' || session.state === 'paused') session.tick();
-    const frozenChase = (activeGame?.meta.id === 'vluchten' && hudNumber('_bustedReady') === 1)
+    const frozenChase = bustedShown || (activeGame?.meta.id === 'vluchten' && hudNumber('_bustedReady') === 1)
       || (['speed','achtervolging'].includes(activeGame?.meta.id ?? '') && hudNumber('_busted') === 1)
       || (activeGame?.meta.id === 'ftp-test' && session.hud()?.fields.find(f => f.key === 'phase')?.value === 'busted');
     if(frozenChase&&!bustedShown&&session.state==='running'){
       bustedShown=true;bustedAt=clock.now();bustedCadence=hudNumber('cadence');bustedSpeed=hudNumber(activeGame?.meta.id==='ftp-test'?'_visualSpeed':'speed');
       audio.playBusted();
     }
+    if (bustedResultButton) bustedResultButton.hidden = !(bustedShown && session.state === 'running' && clock.now()-bustedAt >= BUSTED_CUE_S*1000);
     const coastRate=frozenChase?bustedFrame((clock.now()-bustedAt)/1000).rate:1;
     const moving = session.state === 'running' && coastRate>0;
     const escaping = activeGame?.meta.id === 'vluchten' && hudNumber('_escaped') === 1;
@@ -1356,13 +1388,13 @@ export function createApp(opts: AppOptions): App {
     if (beleidVoor(activeGame?.meta.id) && session.state === 'running') {
       const fb = session.hud()?.fields ?? [];
       if (fb.some(x=>(x.key==='_trainingError'||x.key==='_fout')&&x.value===1)) finishRide('error',false);
-      else if (fb.find((x) => x.key === '_done')?.value === 1) finishRide('finished', true);
+      else if (!bustedShown && fb.find((x) => x.key === '_done')?.value === 1) finishRide('finished', true);
     }
     if (activeView && (session.state === 'running' || session.state === 'paused')) {
       const f = session.hud()?.fields ?? [];
       activeView.update(f);
       // Route uitgereden: rit netjes beëindigen (zelfde route als "stop", afgemaakt)
-      if (session.state === 'running' && f.find((x) => x.key === '_done')?.value === 1) finishRide('finished', true);
+      if (session.state === 'running' && !bustedShown && f.find((x) => x.key === '_done')?.value === 1) finishRide('finished', true);
     }
     renderHud();
     renderPause();
@@ -1484,8 +1516,6 @@ export function createApp(opts: AppOptions): App {
       if (power) power.hidden = !ready || session.state === 'paused' || elapsed - (powerReadySince ?? elapsed) >= 10;
       screen?.classList.toggle('vluchten-busted', busted);
       audio.setPaused(session.state === 'paused');
-      const resultButton = screen?.querySelector<HTMLButtonElement>('[data-action="bekijk-resultaat"]');
-      if (resultButton) resultButton.hidden = !busted || clock.now()-bustedAt < BUSTED_CUE_S*1000;
       for (const b of screen?.querySelectorAll<HTMLButtonElement>('.controls button') ?? []) {
         if (b.dataset.action === 'adrenaline' || b.dataset.action === 'rookbom') b.disabled = val('_powerReady') !== 1;
         if (b.dataset.action === 'gear-1') b.disabled = val('_escaped') === 1 || Number(val('_gear')) <= 1;
