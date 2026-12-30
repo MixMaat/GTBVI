@@ -1,3 +1,4 @@
+import { policeArrival, policeLine, type PoliceSituation } from '../../shared/police-dialogue';
 import { MOEILIJKHEID, VLUCHTEN_CONFIG, type Moeilijkheid, type VluchtenMode } from './config';
 
 export type Rol = 'vluchter' | 'politie';
@@ -62,6 +63,9 @@ export interface VluchtenStatus {
   bustReason: string;
   storyIndex: number;
   nextChatterAt: number;
+  chatterTurn: number;
+  chatterPower: number | null;
+  chatterCadence: number | null;
 }
 
 export interface StapResultaat {
@@ -76,7 +80,7 @@ export function nieuweStatus(): VluchtenStatus {
     playerSpeedKmh: 0, policeSpeedKmh: 0, power: 0, cadence: 0, activeEffects: [],
     message: 'Je bent op de vlucht! De politie is nog niet onderweg.', messageRemaining: 5,
     smokeRemaining: 0, roadblockRemaining: 0, roadblockPassed: 0, roadblockSuccess: null,
-    policeNear: 0, gapTrend: 0, score: 0, maxPower: 0, maxStars: 0, bustReason: '', storyIndex: 0, nextChatterAt: 18,
+    policeNear: 0, gapTrend: 0, score: 0, maxPower: 0, maxStars: 0, bustReason: '', storyIndex: 0, nextChatterAt: 18, chatterTurn: 0, chatterPower: null, chatterCadence: null,
   };
 }
 
@@ -119,7 +123,7 @@ function startAchtervolging(status: VluchtenStatus, events: Gebeurtenis[]): void
   status.maxStars = 1;
   status.starProgress = 0;
   status.chaseElapsed = 0;
-  status.message = 'Eenheid 912: verdachte in zicht! Achtervolging inzetten!';
+  status.message = policeArrival[0];
   status.messageRemaining = 6;
   events.push({ kind: 'bericht', tekst: status.message }, { kind: 'ster', sterren: 1 });
 }
@@ -178,7 +182,7 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
     { tijd: 4, tekst: 'Met een tas vol geld spring je op je fiets!' },
     { tijd: 9, tekst: 'Centrale: "Melding overval supermarkt. Signalement bekend."' },
     { tijd: 14, tekst: '"Verdachte is op een wielrenfiets gesprongen en vertrokken in oostelijke richting."' },
-    { tijd: 19, tekst: 'Eenheid 912 vertrekt naar de locatie.' },
+    { tijd: 19, tekst: 'Unit 6-7: Ik ben onderweg.' },
     { tijd: 24, tekst: 'Zoek rustig je ritme. Je hebt een kleine voorsprong.' },
     { tijd: 30, tekst: 'De politie is onderweg. Houd je voorsprong in de gaten.' },
     { tijd: 38, tekst: 'Zoek je cadans: tussen 85 en 105 omwentelingen per minuut houd je tempo.' },
@@ -197,25 +201,6 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   }
 
   status.chaseElapsed += dt;
-  // Korte, contextgevoelige meldingen zoals in de oorspronkelijke Wanted Ride-versie.
-  // Vast ritme en vaste keuzes: geen willekeurige spam en goed reproduceerbaar in tests.
-  if (status.chaseElapsed >= status.nextChatterAt && status.messageRemaining <= 0) {
-    const turn = Math.floor(status.chaseElapsed / 10);
-    const pick = (lines: readonly string[]) => lines[turn % lines.length]!;
-    let tekst = pick(['Centrale: "Houd de verdachte in zicht."', 'Centrale: "Eenheden, meld de voortgang."']);
-    if (status.gapM < 25) tekst = pick(['Eenheid 912: Ik zit vlak achter je!', 'Eenheid 912: De afstand wordt klein!']);
-    else if (turn%3===0&&status.energy>=VLUCHTEN_CONFIG.powerUps.adrenaline.cost&&status.cooldown<=0&&!status.activeEffects.some(e=>eigen(e.id))) tekst=pick(['Spel: Power-up beschikbaar.','Spel: Je energiemeter is klaar voor een hulpmiddel.']);
-    else if (status.gapTrend < 0) tekst = pick(['Centrale: "De afstand neemt af."', 'Eenheid 912: Ik kom dichterbij!']);
-    else if (status.gapTrend > 0) tekst = pick(['Centrale: "Verdachte loopt uit."', 'Eenheid 912: Hij vergroot zijn voorsprong!']);
-    else if (status.stars>=5) tekst=pick(['Centrale: De inzet blijft hoog.','Centrale: Eenheden, houd contact.']);
-    else if (input.cadence !== null && status.cadence < 70) tekst = pick(['Centrale: "Verdachte rijdt met een lage cadans."', 'Centrale: "Het trapritme ligt laag."']);
-    else if (status.filteredPower > settings.ftp * .9) tekst = pick(['Centrale: "Verdachte houdt een hoog tempo aan."', 'Eenheid 912: Hij zet flink aan!']);
-    else if (status.cadence >= 85 && status.cadence <= 105) tekst = pick(['Goed ritme. Houd die cadans vast en blijf uit hun handen!', 'Spel: Soepel ritme. Houd je voorsprong in de gaten.']);
-    status.message = tekst;
-    status.messageRemaining = 6;
-    status.nextChatterAt = status.chaseElapsed + 10;
-    events.push({ kind: 'bericht', tekst });
-  }
   if (!status.activeEffects.some(e=>eigen(e.id))) status.energy = Math.min(100,status.energy+dt*energiePerSeconde(status.filteredPower,settings.ftp));
   status.policeEnergy = Math.min(100, status.policeEnergy + 0.35 * dt);
   // Politie-AI gebruikt hulpmiddelen op voorspelbare intervallen. Dit voorkomt
@@ -223,10 +208,10 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
   const policeEffectActive = status.activeEffects.some(e => !eigen(e.id));
   const crossed = (at: number) => Math.floor(status.chaseElapsed / at) !== Math.floor((status.chaseElapsed - dt) / at);
   if (!policeEffectActive && status.gapM > 25 && status.chaseElapsed > 35 && crossed(42) && activeerHulpmiddel(status, 'sirene')) {
-    status.message = 'De politie zet de sirenes aan en voert de druk op!'; status.messageRemaining = 4;
+    status.message = policeLine('sirene', status.stars, 0); status.messageRemaining = 4;
     events.push({ kind: 'hulpmiddel', hulpmiddel: 'sirene', actief: true }, { kind: 'bericht', tekst: status.message });
   } else if (!policeEffectActive && status.gapM > 15 && status.chaseElapsed > 55 && crossed(67) && activeerHulpmiddel(status, 'wegversperring')) {
-    status.message = 'Pas op! De politie zet een wegversperring op!'; status.messageRemaining = 4;
+    status.message = policeLine('wegversperring', status.stars, 0); status.messageRemaining = 4;
     events.push({ kind: 'hulpmiddel', hulpmiddel: 'wegversperring', actief: true }, { kind: 'bericht', tekst: status.message });
   }
   const has = (id: Hulpmiddel) => effectTijd(status,id)>0;
@@ -243,7 +228,7 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
     status.stars += 1;
     status.unitTransitions[status.stars] = { at: status.elapsed, from: unitPresence(status, status.stars, 0), to: 1 };
     status.maxStars = Math.max(status.maxStars, status.stars);
-    const tekst = status.stars === 2 ? 'Een tweede politiefietser sluit aan.' : status.stars === 3 ? 'Een politieauto sluit aan.' : status.stars === 5 ? 'Er is een helikopter onderweg.' : `Politie-inzet verhoogd naar ${status.stars} sterren.`;
+    const tekst = policeArrival[status.stars - 1]!;
     status.message = tekst;
     status.messageRemaining = 4;
     events.push({ kind: 'ster', sterren: status.stars }, { kind: 'bericht', tekst });
@@ -268,6 +253,38 @@ export function stap(status: VluchtenStatus, dtInput: number, input: FietsInput,
     events.push({ kind: 'gepakt' }, { kind: 'bericht', tekst: status.message });
   }
   if (status.fase === 'achtervolging' && settings.duur && status.chaseElapsed >= settings.duur) { status.fase='ontsnapt'; status.message='ESCAPED!'; }
+  // Ordinary chatter follows the updated telemetry and never overwrites event messages.
+  if (status.fase === 'achtervolging' && status.chaseElapsed >= status.nextChatterAt && status.messageRemaining <= 0) {
+    const turn = status.chatterTurn++;
+    const candidates: PoliceSituation[] = [];
+    const ratio = status.filteredPower / Math.max(1, settings.ftp);
+    if (status.gapTrend < 0) candidates.push('closing');
+    if (status.gapTrend > 0) candidates.push('opening');
+    if (input.power !== null && Number.isFinite(input.power)) {
+      const previous = status.chatterPower;
+      if (previous !== null && status.filteredPower - previous > settings.ftp*.08) candidates.push('powerUp');
+      if (previous !== null && previous - status.filteredPower > settings.ftp*.08) candidates.push('powerDown');
+      if (ratio > .9) candidates.push('highPower');
+      if (ratio < .55) candidates.push('lowPower');
+      status.chatterPower = status.filteredPower;
+    }
+    if (input.cadence !== null && Number.isFinite(input.cadence)) {
+      const previous = status.chatterCadence;
+      if (previous !== null && status.cadence - previous >= 8) candidates.push('cadenceUp');
+      if (previous !== null && previous - status.cadence >= 8) candidates.push('cadenceDown');
+      if (status.cadence < 70) candidates.push('lowCadence');
+      if (status.cadence > 105) candidates.push('highCadence');
+      status.chatterCadence = status.cadence;
+    }
+    if (status.energy >= VLUCHTEN_CONFIG.powerUps.adrenaline.cost && status.cooldown <= 0 && !status.activeEffects.some(e=>eigen(e.id))) candidates.push('energy');
+    const changes = candidates.filter(k => k === 'powerUp' || k === 'powerDown' || k === 'cadenceUp' || k === 'cadenceDown');
+    const pool = changes.length ? changes : candidates;
+    const situation = status.gapM < 25 ? 'critical' : pool[turn % pool.length] ?? 'steady';
+    status.message = policeLine(situation, status.stars, turn);
+    status.messageRemaining = 6;
+    status.nextChatterAt = status.chaseElapsed + 10;
+    events.push({ kind: 'bericht', tekst: status.message });
+  }
   return { events, done: status.fase === 'gepakt' || status.fase === 'ontsnapt' };
 }
 

@@ -3,6 +3,7 @@ import { sceneryPreference, sceneryTravelOffset } from './scenery-627';
 import { drawScenery } from './scenery';
 import type { RiderId } from './rider-choice';
 import { drawSprite } from './sprites';
+import { isCivilian } from './civilian-vehicles';
 
 export function createRenderContext(ctx: CanvasRenderingContext2D | null, game = 'vluchten', rider?: RiderId): RenderContext {
     return {
@@ -43,7 +44,10 @@ export function createRenderContext(ctx: CanvasRenderingContext2D | null, game =
         for(let x=-wrap(d,48);x<w;x+=48) ctx.fillRect(x,(top+bottom)/2,24,2);
         return true;
       },
-      sprite: (id, x, y, height, left, wheelAngle) => ctx ? drawSprite(ctx, id, x, y, height, left, wheelAngle, id === 'player' || (id === 'fugitive' && game === 'vluchten' && rider !== 'player') ? rider : undefined) : false,
+      sprite: (id, x, y, height, left, wheelAngle, lightPhase) => {
+        if ((game === 'speed' || game === 'achtervolging') && isCivilian(id) && ['philips-stadion','az-stadion'].includes(sceneryPreference(game))) return false;
+        return ctx ? drawSprite(ctx, id, x, y, height, left, wheelAngle, id === 'player' || (id === 'fugitive' && game === 'vluchten' && rider !== 'player') ? rider : undefined, lightPhase) : false;
+      },
       emoji: (v, x, y, size) => { if (!ctx) return; ctx.font = `${Math.round(size)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(v, x, y); },
     };
   }

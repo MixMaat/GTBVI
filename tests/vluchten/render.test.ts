@@ -55,8 +55,10 @@ describe('Vluchten politieopstelling en winkelintro', () => {
     const sprites: string[] = [];
     const rc: RenderContext = { text: vi.fn(), circle: vi.fn(), rect: vi.fn(), emoji: vi.fn(), gradientRect: vi.fn(), polygon: vi.fn(), line: vi.fn(), sprite: (id) => { sprites.push(id); return true; } };
     const s = nieuweStatus(); s.elapsed = 20; s.fase = 'achtervolging'; s.stars = 6; s.gapM = 80; tekenVluchten(rc, s);
-    expect(sprites.filter(id => id === 'police')).toHaveLength(2);
-    expect(sprites.filter(id => id === 'car')).toHaveLength(3);
+    expect(sprites.filter(id => id === 'police')).toHaveLength(1);
+    expect(sprites).toContain('police-dsi');
+    expect(sprites.filter(id => id === 'car')).toHaveLength(2);
+    expect(sprites.at(-1)).toBe('bearcat');
     expect(sprites).toContain('helicopter');
   });
 });
@@ -64,7 +66,7 @@ describe('Vluchten politieopstelling en winkelintro', () => {
 
 describe('Vluchten presentatiecorrecties',()=>{
  it('plaatst winkel en omstanders compact boven de weg en schuift ze naar rechts uit beeld',()=>{const sprites:Array<[string,number,number,number,boolean|undefined]>=[];const rc:RenderContext={text:vi.fn(),circle:vi.fn(),rect:vi.fn(),emoji:vi.fn(),gradientRect:vi.fn(),polygon:vi.fn(),line:vi.fn(),sprite:(id,x,y,h,left)=>{sprites.push([id,x,y,h,left]);return true;}};const s=nieuweStatus();s.elapsed=1;tekenVluchten(rc,s);const building=sprites.find(x=>x[0]==='shopBuilding')!;expect(building[2]).toBe(246);expect(building[3]).toBe(145);const caller=sprites.find(x=>x[0]==='shopCaller')!;s.elapsed=4;s.distanceM=20;const later:Array<[string,number,number,number,boolean|undefined]>=[];tekenVluchten({...rc,sprite:(id,x,y,h,left)=>{later.push([id,x,y,h,left]);return true;}},s);expect(later.find(x=>x[0]==='shopCaller')![1]).toBeGreaterThan(caller[1]);});
- it('tekent busted overlay en behoudt zessterren politieopstelling',()=>{const texts:string[]=[];const ids:string[]=[];const rc:RenderContext={text:(v)=>texts.push(v),circle:vi.fn(),rect:vi.fn(),emoji:vi.fn(),gradientRect:vi.fn(),polygon:vi.fn(),line:vi.fn(),sprite:(id)=>{ids.push(id);return true;}};const s=nieuweStatus();s.elapsed=40;s.fase='gepakt';s.stars=6;s.gapM=0;tekenVluchten(rc,s);expect(texts).toContain('BUSTED!');expect(ids.filter(x=>x==='car')).toHaveLength(3);});
+ it('tekent busted overlay en behoudt zessterren politieopstelling',()=>{const texts:string[]=[];const ids:string[]=[];const rc:RenderContext={text:(v)=>texts.push(v),circle:vi.fn(),rect:vi.fn(),emoji:vi.fn(),gradientRect:vi.fn(),polygon:vi.fn(),line:vi.fn(),sprite:(id)=>{ids.push(id);return true;}};const s=nieuweStatus();s.elapsed=40;s.fase='gepakt';s.stars=6;s.gapM=0;tekenVluchten(rc,s);expect(texts).toContain('BUSTED!');expect(ids.filter(x=>x==='car')).toHaveLength(2);expect(ids).toContain('bearcat');});
 });
 
 it('verplaatst de openingssprites direct met de weg en niet met de klok', () => {
@@ -127,9 +129,9 @@ it('tekent politie op de voorste weghelft voor de vluchter bij inrekening', () =
   tekenVluchten({text:vi.fn(),circle:vi.fn(),rect:vi.fn(),sprite:(id)=>{ids.push(id);return true;}},s);
   const rider = ids.indexOf('fugitive');
   expect(rider).toBeGreaterThan(-1);
-  expect(ids.slice(0,rider).filter(id=>id==='police')).toHaveLength(1);
+  expect(ids.slice(0,rider).filter(id=>id==='police-dsi')).toHaveLength(1);
   expect(ids.slice(rider+1).filter(id=>id==='police')).toHaveLength(1);
-  expect(ids.slice(rider+1).filter(id=>id==='car')).toHaveLength(3);
+  expect(ids.slice(rider+1).filter(id=>id==='car'||id==='bearcat')).toHaveLength(3);
 });
 
 it('tekent ook de eerste politiefietser voor de vluchter in de emoji-fallback', () => {

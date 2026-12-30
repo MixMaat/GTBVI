@@ -85,30 +85,30 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
   // de modelmatige voorsprong blijft leidend en wordt niet door sprites beïnvloed.
   const anchor = px + 35 + Math.max(0, s.gapM) * 1.3;
   const entryX = (level: number, target: number) => target + (1 - unitPresence(s, level)) * Math.max(0, 880 - target);
-  const units: { kind: 'bike' | 'car'; x: number; bottom: number; h: number; phase: number; front?: boolean }[] = [];
+  const units: { kind: 'bike' | 'car'; x: number; bottom: number; h: number; phase: number; sprite?: 'police-dsi' | 'bearcat'; front?: boolean }[] = [];
   if (unitPresence(s, 1) > 0) units.push({ kind: 'bike', x: entryX(1, anchor - 35), bottom: 354, h: 78, phase: 0 });
-  if (unitPresence(s, 2) > 0) units.push({ kind: 'bike', x: entryX(2, anchor - 8), bottom: 344, h: 76, phase: 1.4 });
+  if (unitPresence(s, 2) > 0) units.push({ kind: 'bike', x: entryX(2, anchor - 8), bottom: 344, h: 76, phase: 1.4, sprite: 'police-dsi' });
   if (unitPresence(s, 3) > 0) units.push({ kind: 'car', x: entryX(3, anchor + 55), bottom: 365, h: 82, phase: 2.2 });
   if (unitPresence(s, 4) > 0) units.push({ kind: 'car', x: entryX(4, anchor + 115), bottom: 359, h: 88, phase: 3.1 });
-  if (unitPresence(s, 6) > 0) units.push({ kind: 'car', x: entryX(6, anchor + 175), bottom: 367, h: 94, phase: 4.2, front: true });
+  if (unitPresence(s, 6) > 0) units.push({ kind: 'car', x: entryX(6, anchor + 175), bottom: 367, h: 94, phase: 4.2, sprite: 'bearcat', front: true });
   units.sort((a, b) => Number(!!a.front) - Number(!!b.front) || a.bottom - b.bottom);
   const tekenEenheid = (unit: typeof units[number]): void => {
     const drift = Math.sin(s.elapsed * 1.35 + unit.phase) * 5;
     const bob = Math.sin(s.elapsed * 2.1 + unit.phase) * 2.5;
     const x = Math.max(px, unit.x + drift + departure);
     const bottom = unit.bottom + bob;
-    if (x > W + (unit.kind === 'bike' ? unit.h / 2 : unit.h * 2.35 / 2)) return;
+    if (x > W + (unit.kind === 'bike' ? unit.h / 2 : unit.h * (!training && unit.sprite === 'bearcat' ? 2.54 : 2.35) / 2)) return;
     if (unit.kind === 'bike') {
-      if (!rc.sprite?.('police', x, bottom, unit.h, !escaped)) icon('🚲', x, bottom - 30, 54);
+      if (!rc.sprite?.(!training && unit.sprite === 'police-dsi' ? 'police-dsi' : 'police', x, bottom, unit.h, !escaped)) icon('🚲', x, bottom - 30, 54);
       // Kleine rood/blauwe lampjes bij stuur/helm; behouden de politiefiets-silhouet.
       if (escaped) return;
       const blink = Math.floor(s.elapsed * 7 + unit.phase) % 2;
       rc.circle(x + 2, bottom - unit.h * .77, 5, blink ? '#ff365d' : '#1a8cff');
       rc.circle(x + 8, bottom - unit.h * .77, 4, blink ? '#1a8cff' : '#ff365d');
     } else {
-      if (!rc.sprite?.('car', x, bottom, unit.h, !escaped)) icon('🚓', x, bottom - 30, 58);
+      if (!rc.sprite?.(!training && unit.sprite === 'bearcat' ? 'bearcat' : 'car', x, bottom, unit.h, !escaped, 0, escaped || s.fase === 'gepakt' ? undefined : s.elapsed)) icon('🚓', x, bottom - 30, 58);
       // Daklichten liggen op de bovenrand van de carrosserie, niet midden in de auto.
-      if (escaped) return;
+      if (escaped || (!training && unit.sprite === 'bearcat')) return;
       const phase = Math.floor(s.elapsed * (5 + druk * 8) + unit.phase) % 2;
       const lx = x + 1, ly = bottom - unit.h * .91;
       const glow = .18 + druk * .42;

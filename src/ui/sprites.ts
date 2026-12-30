@@ -24,6 +24,8 @@ const urls = {
   opponent: new URL('../assets/sprites/cyclist-opponent.webp', import.meta.url).href,
   fugitive: new URL('../assets/sprites/cyclist-fugitive.webp', import.meta.url).href,
   police: new URL('../assets/sprites/cyclist-police.webp', import.meta.url).href,
+  'police-dsi': new URL('../assets/sprites/cyclist-police-dsi.webp', import.meta.url).href,
+  bearcat: new URL('../assets/sprites/police-bearcat.webp', import.meta.url).href,
   car: new URL('../assets/sprites/police-car.webp', import.meta.url).href,
 };
 export type SpriteId = keyof typeof urls | Exclude<CyclistId, 'player' | 'police' | 'fugitive'>;
@@ -36,6 +38,7 @@ const pedalUrls = {
   victor: new URL('../assets/sprites/cyclist-victor-pedals.webp', import.meta.url).href,
   kai: new URL('../assets/sprites/cyclist-kai-pedals.webp', import.meta.url).href,
   sofia: new URL('../assets/sprites/cyclist-sofia-pedals.webp', import.meta.url).href,
+  'police-dsi': new URL('../assets/sprites/cyclist-police-dsi-pedals.webp', import.meta.url).href,
   police: new URL('../assets/sprites/cyclist-police-pedals.webp', import.meta.url).href,
   'psv-male': new URL('../assets/sprites/cyclist-psv-male-pedals.webp', import.meta.url).href,
   'psv-female': new URL('../assets/sprites/cyclist-psv-female-pedals.webp', import.meta.url).href,
@@ -56,7 +59,7 @@ function setCadence(id: CyclistId, value: number, active: boolean): void {
 export function setPlayerCadence(value: number, active: boolean, moving = active): void {
   setCadence('player', value, active); setCadence('fugitive', value, active);
   for (const id of Object.keys(pedalUrls) as CyclistId[]) {
-    if (id !== 'player' && id !== 'fugitive') setCadence(id, moving ? (id === 'police' ? 85 : 90) : 0, active);
+    if (id !== 'player' && id !== 'fugitive') setCadence(id, moving ? (id === 'police' || id === 'police-dsi' ? 85 : 90) : 0, active);
   }
 }
 const partsUrls = {
@@ -78,6 +81,10 @@ const partsUrls = {
   civilianBody: new URL('../assets/sprites/civilian-sportcar-turquoise-body.webp', import.meta.url).href,
   civilianFront: new URL('../assets/sprites/civilian-sportcar-turquoise-wheel-front.webp', import.meta.url).href,
   civilianRear: new URL('../assets/sprites/civilian-sportcar-turquoise-wheel-rear.webp', import.meta.url).href,
+  bearcatBody: new URL('../assets/sprites/police-bearcat-body.webp', import.meta.url).href,
+  bearcatFront: new URL('../assets/sprites/police-bearcat-wheel-front.webp', import.meta.url).href,
+  bearcatRear: new URL('../assets/sprites/police-bearcat-wheel-rear.webp', import.meta.url).href,
+  bearcatLights: new URL('../assets/sprites/police-bearcat-lights.webp', import.meta.url).href,
   carBody: new URL('../assets/sprites/police-car-body.webp', import.meta.url).href,
   front: new URL('../assets/sprites/police-car-wheel-front.webp', import.meta.url).href,
   rear: new URL('../assets/sprites/police-car-wheel-rear.webp', import.meta.url).href,
@@ -95,7 +102,7 @@ export function setVehicleSpeed(speed: number, active: boolean): void {
   vehicleMoving = active && speed > 0;
   vehicleSpeed = active && Number.isFinite(speed) ? Math.max(0,speed) : 0; vehicleLast = now;
 }
-function drawVehicle(g: CanvasRenderingContext2D, id: SpriteId, h: number, wheelAngle: number): boolean {
+function drawVehicle(g: CanvasRenderingContext2D, id: SpriteId, h: number, wheelAngle: number, lightPhase?: number): boolean {
   const angle = motion + Math.min(250, Math.max(0, performance.now()-vehicleLast))*vehicleSpeed/3600/0.65;
   const wheel = (im: HTMLImageElement, x: number, y: number, d: number, a: number) => {
     g.save(); g.translate(x,y); g.rotate(a); g.drawImage(im,-d/2,-d/2,d,d); g.restore();
@@ -110,6 +117,19 @@ function drawVehicle(g: CanvasRenderingContext2D, id: SpriteId, h: number, wheel
     wheel(rear, (v.rearX - 768) * k, (v.axleY - v.ground) * k, v.wheelCanvas * k, wheelAngle);
     wheel(front, (v.frontX - 768) * k, (v.axleY - v.ground) * k, v.wheelCanvas * k, wheelAngle);
     g.drawImage(body, 0, v.top, 1536, v.ground - v.top, -w / 2, -h, w, h);
+    return true;
+  }
+  if (id === 'bearcat') {
+    const body=parts.get('bearcatBody'), front=parts.get('bearcatFront'), rear=parts.get('bearcatRear'), lights=parts.get('bearcatLights');
+    if (!ready(body)||!ready(front)||!ready(rear)) return false;
+    const k=h/606, w=1536*k;
+    wheel(rear,(344-768)*k,(671-811)*k,296*k,angle);
+    wheel(front,(1198-768)*k,(671-811)*k,296*k,angle);
+    g.drawImage(body,0,205,1536,606,-w/2,-h,w,h);
+    if (ready(lights) && lightPhase !== undefined) {
+      g.save(); g.globalAlpha=.25+.75*(.5+.5*Math.sin(lightPhase*12));
+      g.drawImage(lights,0,205,1536,606,-w/2,-h,w,h); g.restore();
+    }
     return true;
   }
   if (id === 'car') {
@@ -148,16 +168,18 @@ export function preloadSprites(): void {
     const im = new Image(); images.set(id, im); im.src = urls[id];
   }
 }
-export function drawSprite(g: CanvasRenderingContext2D, id: SpriteId, x: number, bottom: number, height: number, left = false, wheelAngle = 0, appearance?: CyclistId): boolean {
+export function drawSprite(g: CanvasRenderingContext2D, id: SpriteId, x: number, bottom: number, height: number, left = false, wheelAngle = 0, appearance?: CyclistId, lightPhase?: number): boolean {
   preloadSprites();
   const cyclist = id === 'opponent' ? 'maya' : id as CyclistId;
   const sheet = pedals.get(appearance ?? cyclist);
   const im = images.get(id as keyof typeof urls) ?? (pedalUrls[cyclist] ? images.get('opponent') : undefined);
   g.save(); g.translate(x, bottom); if (left) g.scale(-1, 1);
-  if (drawVehicle(g,id,height,wheelAngle)) { g.restore(); return true; }
+  if (drawVehicle(g,id,height,wheelAngle,lightPhase)) { g.restore(); return true; }
   if (isCivilian(id) && ready(im)) {
     const v = civilianVehicles[id], width = height * 1536 / (v.ground - v.top);
     g.drawImage(im, 0, v.top, 1536, v.ground - v.top, -width / 2, -height, width, height);
+  } else if (id === 'bearcat' && ready(im)) {
+    const w=height*1536/606; g.drawImage(im,0,205,1536,606,-w/2,-height,w,height);
   } else if (ready(sheet) && sheet.naturalWidth === 1536 && sheet.naturalHeight === 768) {
     const state = phases.get(cyclist);
     const frame = state ? state.frame(performance.now()) : 0;
