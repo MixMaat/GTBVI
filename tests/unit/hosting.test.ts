@@ -5,7 +5,6 @@ import { join } from 'node:path';
 
 const ROOT = process.cwd();
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
-
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
     const p = join(dir, f);
@@ -21,7 +20,6 @@ describe('hosting – GitHub Pages /GTBVI/', () => {
     expect(m.display).toBe('fullscreen');
     for (const icon of m.icons) expect(icon.src.startsWith('./') || !icon.src.startsWith('/')).toBe(true);
   });
-
   it('Studio start geinstalleerd in fullscreen en behoudt relatieve scope', () => {
     const m = JSON.parse(read('public/studio/manifest.webmanifest'));
     expect(m.display).toBe('fullscreen');
@@ -30,8 +28,16 @@ describe('hosting – GitHub Pages /GTBVI/', () => {
     expect(m.start_url).toBe('./#route');
   });
 
-  it('de browser vraagt eerst om fullscreen in game en Studio', () => {
-    for (const f of ['index.html', 'public/studio/index.html', 'public/studio.html']) {
+  it('fullscreenvraag loopt in game via centraal meldingenbeheer en in Studio via de bestaande HTML', () => {
+    // De game gebruikt sinds downloadbeheer de centrale overlay; geen tweede inline dialoog.
+    expect(read('index.html')).not.toContain('gtb-fullscreen-no');
+    expect(read('src/main.ts')).toMatch(/attachDownloadCenter\(app,\s*registration\)/);
+    const center = read('src/ui/download-center.ts');
+    expect(center).toContain('Wil je overschakelen naar volledig scherm?');
+    expect(center).toContain('gtb-fullscreen-choice-v1');
+    expect(center).toContain('NEE, DOORGAAN');
+    // Studio is een afzonderlijke HTML-app en houdt de oorspronkelijke dialoog.
+    for (const f of ['public/studio/index.html', 'public/studio.html']) {
       expect(read(f)).toContain('Wil je overschakelen naar volledig scherm?');
       expect(read(f)).toContain('gtb-fullscreen-no');
     }

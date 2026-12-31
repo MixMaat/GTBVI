@@ -6,7 +6,7 @@ const SCOPE = self.registration.scope;
 const PREFIX = `gtbvi-download-v1:${new URL(SCOPE).pathname}:`;
 const CACHE_VERSION = PREFIX + BUILD;
 const META = new URL('__gtbvi_internal_manifest__', SCOPE).href;
-const ROOT = new URL('index.html', SCOPE).href;
+const ROOT = new URL('./index.html', SCOPE).href;
 const FILES = new Map(MANIFEST.modules.flatMap(m => m.files.map(f => [new URL(f.url, SCOPE).href, f])));
 const MODULES = new Map(MANIFEST.modules.map(m => [m.id, m]));
 const pending = new Map();
