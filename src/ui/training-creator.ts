@@ -33,8 +33,8 @@ export function trainingCreator(router:Router,start:(t:Training,coach?:RivalCoac
    const list=el('ol');for(const seg of t.segments)list.append(el('li',`${duration(seg.seconds)} · ${seg.mode==='erg'?`ERG ${seg.target}% FTP`:`SIM ${seg.target}% helling`}`));segments.append(list);if(t.preferredEnvironment)setTrainingLocation(t.preferredEnvironment);page.append(segments,trainingEnvironmentPicker());
    const go=el('button','START TRAINING','p');go.onclick=()=>start(t);page.append(go);
    const actions=el('div','','training-actions');const exp=el('button','EXPORT JSON');exp.onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(t,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='training.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-   const b=el('button','← TERUG');b.onclick=back;actions.append(exp,b);page.append(actions);
-   const error=el('p');error.setAttribute('role','alert');const remove=el('button','Training verwijderen','training-remove');remove.onclick=()=>{if(!confirm('Training verwijderen?'))return;try{reload();persist(entries.filter(e=>e.id!==id));back();}catch(e){error.textContent=String(e);}};page.append(remove,error);return page;
+   const b=el('button','← TERUG','gtb-back');b.onclick=back;actions.append(exp);page.append(actions);
+   const error=el('p');error.setAttribute('role','alert');const remove=el('button','Training verwijderen','training-remove');remove.onclick=()=>{if(!confirm('Training verwijderen?'))return;try{reload();persist(entries.filter(e=>e.id!==id));back();}catch(e){error.textContent=String(e);}};page.append(remove,error,b);return page;
  }};}
  return {id:'training-creator',onResume(){refresh();},onLeave(){detach();},mount(){
  const page=el('section','','screen game-choice training-editor');page.append(el('h2','TRAININGEN'));

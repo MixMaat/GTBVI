@@ -28,6 +28,7 @@ describe('Trainingsbibliotheek 6A',()=>{
   const mode=page.querySelector<HTMLSelectElement>('[aria-label="Trainingsvorm"]')!;mode.value='erg';mode.dispatchEvent(new Event('change'));expect(page.querySelectorAll('.training-card')).toHaveLength(1);
   page.querySelector<HTMLButtonElement>('.training-card')!.click();expect(router.currentId).toBe('training:a');
   const detail=host.querySelector('.training-detail')!;
+  expect(detail.lastElementChild?.textContent).toBe('← TERUG');
   const tiles=[...detail.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')];
   expect(tiles.map(tile=>tile.dataset.environment)).toEqual(['ocean-drive','skyline','underground','sunset-villa','philips-stadion','stal','custom','az-stadion','colosseum','eiffel']);
   expect(tiles[5]?.getAttribute('aria-pressed')).toBe('true');

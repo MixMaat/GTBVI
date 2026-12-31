@@ -47,7 +47,11 @@ export function createRenderContext(ctx: CanvasRenderingContext2D | null, game =
         return true;
       },
       sprite: (id, x, y, height, left, wheelAngle, lightPhase) => {
-        if ((game === 'speed' || game === 'achtervolging') && isCivilian(id) && ['philips-stadion','az-stadion'].includes(sceneryPreference(game))) return false;
+        if (isCivilian(id) && (game === 'speed' || game === 'achtervolging' || game === 'ftp-test')) {
+          const environment = sceneryPreference(game);
+          // No road traffic on arena sand or the velodrome. Preserve existing FTP football-scene behaviour.
+          if (environment === 'colosseum' || environment === 'roubaix' || (game !== 'ftp-test' && (environment === 'philips-stadion' || environment === 'az-stadion'))) return false;
+        }
         return ctx ? drawSprite(ctx, id, x, y, height, left, wheelAngle, id === 'player' || (id === 'fugitive' && game === 'vluchten' && rider !== 'player') ? rider : undefined, lightPhase) : false;
       },
       emoji: (v, x, y, size) => { if (!ctx) return; ctx.font = `${Math.round(size)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(v, x, y); },

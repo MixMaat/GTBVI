@@ -47,8 +47,8 @@ const quietPreviews: Partial<Record<typeof sceneryChoices[number][0], string>> =
   alkmaar: new URL('../assets/scenery/alkmaar-quiet-preview.webp',import.meta.url).href,
   italy: new URL('../assets/scenery/italy-preview.webp',import.meta.url).href,
   france: new URL('../assets/scenery/france-preview.webp',import.meta.url).href,
-  colosseum: new URL('../assets/scenery/colosseum-preview.webp',import.meta.url).href,
-  roubaix: new URL('../assets/scenery/roubaix-preview.webp',import.meta.url).href,
+  colosseum: new URL('../assets/scenery/colosseum-quiet-preview.webp',import.meta.url).href,
+  roubaix: new URL('../assets/scenery/roubaix-quiet-preview.webp',import.meta.url).href,
   'az-stadion': new URL('../assets/scenery/az-stadion-quiet-preview.webp',import.meta.url).href,
   'philips-stadion': new URL('../assets/scenery/philips-stadion-quiet-preview.webp',import.meta.url).href,
 };

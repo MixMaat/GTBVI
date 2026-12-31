@@ -969,8 +969,8 @@ export function createApp(opts: AppOptions): App {
       const s = el('section', 'screen history');
       s.append(el('h2', undefined, 'RITGESCHIEDENIS'));
       const back = el('button', 'gtb-back', '← Terug');
-      back.addEventListener('click', () => void router.pop()); s.append(back);
-      const content = el('div', 'gtb-dashboard'); s.append(content);
+      back.addEventListener('click', () => void router.pop());
+      const content = el('div', 'gtb-dashboard'); s.append(content,back);
       void (async () => {
         const profile = activeProfile;
         if (!rides || !profile) { content.append(el('p', undefined, 'Maak eerst een profiel aan.')); return; }

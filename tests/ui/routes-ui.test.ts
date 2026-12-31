@@ -67,6 +67,7 @@ describe('ROUTE RIJDEN – startscherm en lijst', () => {
   it('de routekiezer toont de vier standaardroutes', async () => {
     await start(); await openPicker();
     expect(kaarten().length).toBe(4);
+    expect(scherm()?.lastElementChild?.textContent).toBe('← Terug');
     expect(tekst()).toContain('Vice Mountain');
     expect(tekst()).toContain('Coral Hills');
   });
@@ -121,7 +122,8 @@ describe('detail en onbekende gegevens', () => {
     kaarten()[0]!.click();
     await waitUntil(() => !!btn('RIJD DEZE ROUTE'));
     expect(btn('RIJD DEZE ROUTE')!.disabled).toBe(false);
-    expect([...document.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')].map(b=>b.dataset.environment)).toEqual(['vice-city','ocean-drive','suburbia','eindhoven','philips-stadion','holland','alkmaar','az-stadion','italy','france']);
+    expect(scherm()?.lastElementChild?.textContent).toBe('← Terug');
+    expect([...document.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')].map(b=>b.dataset.environment)).toEqual(['vice-city','ocean-drive','suburbia','eindhoven','philips-stadion','holland','alkmaar','az-stadion','italy','france','colosseum','roubaix']);
     expect(document.querySelector<HTMLImageElement>('[data-environment="philips-stadion"] img')?.src).toContain('philips-stadion-quiet-preview.webp');
     expect(document.querySelector<HTMLImageElement>('[data-environment="eindhoven"] img')?.src).toContain('eindhoven-preview.webp');
   });
@@ -157,6 +159,7 @@ describe('GPX importeren', () => {
     await importeer(gpxXml({ ele: true, bad: true }), 'kapot.gpx');
     await new Promise((r) => setTimeout(r, 60));
     expect(kaarten().length).toBe(4);
+    expect(scherm()?.lastElementChild?.textContent).toBe('← Terug');
   });
 
   it('bestand groter dan 10 MB wordt geweigerd: geen nieuwe route', async () => {
@@ -164,6 +167,7 @@ describe('GPX importeren', () => {
     await importeer(gpxXml({ ele: true }), 'groot.gpx', 11 * 1024 * 1024);
     await new Promise((r) => setTimeout(r, 60));
     expect(kaarten().length).toBe(4);
+    expect(scherm()?.lastElementChild?.textContent).toBe('← Terug');
   });
 
   it('een eigen route kan worden verwijderd', async () => {

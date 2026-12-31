@@ -162,9 +162,8 @@ export function createRouteScreens(o: RouteScreensOpts) {
     onLeave() { detach(); verversen=()=>{};refresh=()=>{}; },
     mount() {
       const s = el('section', 'screen routes');
-      const terugKnop = el('button', undefined, '← Terug');
+      const terugKnop = el('button', 'gtb-back', '← Terug');
       terugKnop.addEventListener('click', () => void o.router.pop());
-      s.append(terugKnop);
       s.append(el('h2', undefined, 'ROUTE RIJDEN'));
       s.append(el('div', 'route-intro', 'Kies een route om te rijden. Gegevens die ontbreken staan als "onbekend".'));
 
@@ -262,6 +261,7 @@ export function createRouteScreens(o: RouteScreensOpts) {
       const opts=o.signal?{signal:o.signal}:undefined;window.addEventListener('focus',focus,opts);window.addEventListener('storage',storage,opts);document.addEventListener('visibilitychange',visibility,opts);
       detach=()=>{closed=true;window.removeEventListener('focus',focus);window.removeEventListener('storage',storage);document.removeEventListener('visibilitychange',visibility);};refresh();
       render();
+      s.append(terugKnop);
       return s;
     },
   };
@@ -306,9 +306,8 @@ export function createRouteScreens(o: RouteScreensOpts) {
         const json=el('button',undefined,'EXPORT JSON');json.onclick=()=>downloadRoute(r.name,exportRoute(r),'json');s.append(json);
         if(r.geo){const gpx=el('button',undefined,'EXPORT GPX');gpx.onclick=()=>downloadRoute(r.name,trackGpx(r.name,r.geo!.map((p,i)=>({lat:p[0],lng:p[1],ele:r.profile?.e[i]??null}))),'gpx');s.append(gpx);}
 
-        const terug = el('button', undefined, '← Terug');
+        const terug = el('button', 'gtb-back', '← Terug');
         terug.addEventListener('click', () => void o.router.pop());
-        s.append(terug);
 
         if (r.bron === 'gpx' && o.db) {
           const weg = el('button', 'verwijder', 'VERWIJDER ROUTE');
@@ -321,6 +320,7 @@ export function createRouteScreens(o: RouteScreensOpts) {
           });
           s.append(weg);
         }
+        s.append(terug);
         queueMicrotask(() => { tekenProfiel(profiel, r); tekenKaart(kaartEl, r); });
         return s;
       },

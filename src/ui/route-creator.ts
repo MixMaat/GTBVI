@@ -11,7 +11,7 @@ export function creatorScreen(o:RouteScreensOpts, mode:'profile', show:(r:RouteD
     const heading=document.createElement('h2');heading.textContent=existing?'ROUTE BEWERKEN':'ROUTEPROFIEL MAKEN';root.append(heading);
     const status=document.createElement('p');status.setAttribute('role','status');
     const button=(label:string,fn:()=>void)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;return b;};
-    root.append(button('← Terug',()=>void o.router.pop()));
+    const back=button('← Terug',()=>void o.router.pop());back.className='gtb-back';
     let busy=false;
     async function save(r:RouteDef, ride:boolean){if(busy||!o.db)return;busy=true;try{await bewaarRoute(o.db,r);if(alive){if(ride)o.onRide(r);else if(existing){await o.router.pop(); if(alive || existing) show(r);}else show(r);}}catch(e){status.textContent=String(e);}finally{busy=false;}}
     const name=document.createElement('input');name.placeholder='Naam route';name.value=existing?.name??'';name.setAttribute('aria-label','Naam route');root.append(name);
@@ -28,6 +28,6 @@ export function creatorScreen(o:RouteScreensOpts, mode:'profile', show:(r:RouteD
       const grade=(d:number)=>{s.grade=Math.max(-20,Math.min(20,Math.round(((Number.isFinite(s.grade)?s.grade:0)+d)*2)/2));render();};
       row.append(label,num('km','Lengte (m)'),button('−',()=>grade(-.5)),num('grade','Helling (%)'),button('+',()=>grade(.5)),button('▲',()=>move(i-1)),button('▼',()=>move(i+1)),button('✕',()=>{if(segments.length>1){segments.splice(i,1);render();}}));list.append(row);});preview();}
     const act=(fn:(r:RouteDef)=>void)=>{try{if(!name.value.trim())throw new Error('Geef je route een naam.');fn(current());}catch(e){status.textContent=String(e);}};
-    name.oninput=preview;root.append(canvas,stats,list,button('+ Segment',()=>{if(segments.length<60){segments.push({km:.5,grade:0,name:`Segment ${segments.length+1}`});render();}}),button('Omkeren',()=>{segments=segments.reverse().map(s=>({...s,grade:-s.grade}));render();}),button('Export JSON',()=>act(r=>downloadRoute(r.name,exportRoute(r),'json'))),button('Opslaan',()=>act(r=>void save(r,false))),button('Opslaan & rijden',()=>act(r=>void save(r,true))),status);render();return root;
+    name.oninput=preview;root.append(canvas,stats,list,button('+ Segment',()=>{if(segments.length<60){segments.push({km:.5,grade:0,name:`Segment ${segments.length+1}`});render();}}),button('Omkeren',()=>{segments=segments.reverse().map(s=>({...s,grade:-s.grade}));render();}),button('Export JSON',()=>act(r=>downloadRoute(r.name,exportRoute(r),'json'))),button('Opslaan',()=>act(r=>void save(r,false))),button('Opslaan & rijden',()=>act(r=>void save(r,true))),status,back);render();return root;
   }};
 }

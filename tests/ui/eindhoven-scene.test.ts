@@ -9,7 +9,7 @@ afterEach(() => { vi.unstubAllGlobals(); setSceneryPreference('sprint8','vice-ci
 it('biedt uitgebreide previewtegels in Sprint 8, Eigen Route en FTP; bewaart onafhankelijke keuzes', () => {
   const sprint = environmentPicker('sprint8'), ftp = environmentPicker('ftp-test'), route = environmentPicker('route');
   for (const picker of [sprint,ftp,route]) {
-    expect([...picker.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')].map(b=>b.dataset.environment)).toEqual(['vice-city','ocean-drive','suburbia','eindhoven','philips-stadion','holland','alkmaar','az-stadion','italy','france',...(picker===sprint?['colosseum','roubaix']:[])]);
+    expect([...picker.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')].map(b=>b.dataset.environment)).toEqual(['vice-city','ocean-drive','suburbia','eindhoven','philips-stadion','holland','alkmaar','az-stadion','italy','france','colosseum','roubaix']);
     expect(selected(picker,'philips-stadion').querySelector('img')?.src).toContain(picker===sprint?'philips-stadion-preview.webp':'philips-stadion-quiet-preview.webp');
   }
   expect(selected(sprint,'eindhoven').querySelector('img')?.src).toContain('eindhoven-psv-preview.webp');
