@@ -8,6 +8,8 @@ import { segmentenVan, type Segment } from '../services/routes/segmenten';
 import { formatTijd, resttijdSec } from '../services/routes/eind';
 import type { RiderId } from './rider-choice';
 import { drawScenery } from './scenery';
+import { createOncomingTraffic, roadTrafficAllowed } from './oncoming-traffic';
+import { showRecentDialogue } from './recent-dialogue';
 import { sceneryPreference, sceneryTravelOffset } from './scenery-627';
 import { drawSprite } from './sprites';
 import './routes.css';
@@ -97,6 +99,7 @@ export function createRouteRideView(route: RouteDef, rider?: RiderId): RouteRide
   root.append(kaartRij);
   const scene = el('canvas', 'rv-scene'); scene.width=640; scene.height=180; root.append(scene);
   const environment = sceneryPreference('route');
+  const traffic = createOncomingTraffic();
 
   // Rij 3: segmenten (NU, STRAKS, STRAKS)
   const segRij = el('div', 'rv-segs');
@@ -291,14 +294,14 @@ export function createRouteRideView(route: RouteDef, rider?: RiderId): RouteRide
     gVersnelling.textContent = `G ${get('gear') ?? '—'}`;
     const say = (key:string, lines:string[], urgent=false) => dialogue.update(Number(get('_rideElapsed') ?? 0),key,lines,urgent,18);
     const cadence = get('cadence');
-    bericht.textContent = Number(get('_done')) === 1 ? say('done',['🎙️ Route uitgereden!'],true)
+    showRecentDialogue(bericht, Number(get('_done')) === 1 ? say('done',['🎙️ Route uitgereden!'],true)
       : restM < 500 && total > 500 ? say('finish',['🎙️ De finish komt in zicht.','🎙️ Nog een klein stukje van je route.'],true)
       : Number(get('_geenHoogte')) === 1 ? say('flatUnknown',['🎙️ Geen hoogtegegevens. Rijd je eigen tempo.','🎙️ Deze route wordt vlak gereden.'],true)
       : hNu >= 4 ? say('climb',['🎙️ Klim voor je. Kies een passend verzet.','🎙️ Blijf soepel draaien op de helling.'])
       : hNu <= -3 ? say('descent',['🎙️ Afdaling. Laat je benen even ontspannen.','🎙️ De route loopt omlaag.'])
       : measured(cadence) && cadence > 0 && cadence < 60 ? say('cadence',['🎙️ Lage cadans. Schakel desgewenst lichter.','🎙️ Zoek een comfortabel trapritme.'])
       : segs[iSeg+1] && rest < 150 && segs[iSeg+1]!.gradePct >= 4 ? say('nextClimb',['🎙️ Er komt een klim aan. Bereid je verzet voor.'])
-      : say('steady',['🎙️ Rijd je eigen tempo.','🎙️ Houd een ritme aan dat bij je past.','🎙️ Geniet van de route.']);
+      : say('steady',['🎙️ Rijd je eigen tempo.','🎙️ Houd een ritme aan dat bij je past.','🎙️ Geniet van de route.']));
   }
 
   function teken(): void {
@@ -311,7 +314,11 @@ export function createRouteRideView(route: RouteDef, rider?: RiderId): RouteRide
       const h=landscape?270:180;
       if(scene.height!==h)scene.height=h;
       ctx.clearRect(0,0,640,h);
-      if (drawScenery(ctx,640,h,Math.round(h*95/180),Math.round(h*160/180),sceneryTravelOffset('route',x*2),false,environment)) drawSprite(ctx,'player',220,Math.round(h*151/180),Math.round(h*.4),false,0,rider);
+      const roadTop = Math.round(h*95/180), roadBottom = Math.round(h*160/180);
+      if (drawScenery(ctx,640,h,roadTop,roadBottom,sceneryTravelOffset('route',x*2),false,environment)) {
+        if (roadTrafficAllowed(environment)) traffic.draw(ctx,640,roadTop,roadBottom,false);
+        drawSprite(ctx,'player',220,Math.round(h*151/180),Math.round(h*.4),false,0,rider);
+      }
     }
   }
 
@@ -331,6 +338,7 @@ export function createRouteRideView(route: RouteDef, rider?: RiderId): RouteRide
     update(fields) {
       const get = (k: string) => fields.find((f) => f.key === k)?.value;
       x = Number(get('_x') ?? 0);
+      if (roadTrafficAllowed(environment)) traffic.sync(Number(get('_rideElapsed') ?? 0), x*2, scene.width);
       voortgang = total > 0 ? Math.max(0, Math.min(1, x / total)) : 0;
       const g = get('grade');
       helling = typeof g === 'string' ? parseFloat(g) : null;

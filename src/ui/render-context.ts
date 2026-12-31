@@ -46,13 +46,13 @@ export function createRenderContext(ctx: CanvasRenderingContext2D | null, game =
         for(let x=-wrap(d,48);x<w;x+=48) ctx.fillRect(x,(top+bottom)/2,24,2);
         return true;
       },
-      sprite: (id, x, y, height, left, wheelAngle, lightPhase) => {
-        if (isCivilian(id) && (game === 'speed' || game === 'achtervolging' || game === 'ftp-test')) {
+      sprite: (id, x, y, height, left, wheelAngle, lightPhase, independentWheelMotion) => {
+        if ((isCivilian(id) || (independentWheelMotion && (id === 'car' || id === 'bearcat'))) && (game === 'speed' || game === 'achtervolging' || game === 'ftp-test')) {
           const environment = sceneryPreference(game);
           // No road traffic on arena sand or the velodrome. Preserve existing FTP football-scene behaviour.
           if (environment === 'colosseum' || environment === 'roubaix' || (game !== 'ftp-test' && (environment === 'philips-stadion' || environment === 'az-stadion'))) return false;
         }
-        return ctx ? drawSprite(ctx, id, x, y, height, left, wheelAngle, id === 'player' || (id === 'fugitive' && game === 'vluchten' && rider !== 'player') ? rider : undefined, lightPhase) : false;
+        return ctx ? drawSprite(ctx, id, x, y, height, left, wheelAngle, id === 'player' || (id === 'fugitive' && game === 'vluchten' && rider !== 'player') ? rider : undefined, lightPhase, independentWheelMotion) : false;
       },
       emoji: (v, x, y, size) => { if (!ctx) return; ctx.font = `${Math.round(size)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(v, x, y); },
     };

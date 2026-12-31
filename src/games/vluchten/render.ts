@@ -1,8 +1,7 @@
 import { VLUCHTEN_CONFIG } from './config';
 import { drawBusted } from '../../ui/busted-scene';
 import { CHASE_VIEW } from '../../ui/chase-viewport';
-import { civilianVehicles } from '../../ui/civilian-vehicles';
-import { type TrafficCar } from './traffic';
+import { paintRoadVehicle, trafficWidth, type TrafficCar } from './traffic';
 import type { RenderContext } from '../../types/game';
 import { achtervolgingsIntensiteit, unitPresence, type VluchtenStatus } from './model';
 
@@ -73,11 +72,11 @@ export function tekenVluchten(rc: RenderContext, s: VluchtenStatus, countdown = 
   if (intro && !training) tekenWinkelIntro(rc, s.elapsed, -worldOffset);
 
   if (!countdown) for (const car of traffic) {
-    const v = civilianVehicles[car.kind];
-    if (car.x + v.width / 2 <= 0 || car.x - v.width / 2 >= W) continue;
+    const width = trafficWidth(car);
+    if (car.x + width / 2 <= 0 || car.x - width / 2 >= W) continue;
     // Traffic advances in logical +x; on screen it approaches the right-facing rider from the right.
     // Mirror both the position and the complete sprite (including the rotating wheels).
-    rc.sprite?.(car.kind, mirror(car.x), car.bottom, v.width * (v.ground - v.top) / 1536, true, car.angle);
+    paintRoadVehicle(rc, car, mirror(car.x), car.bottom, 1, true);
   }
 
   const gy = 320, px = 216; // legacy logical positions, mirrored only when drawn

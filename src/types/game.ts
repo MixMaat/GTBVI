@@ -75,7 +75,7 @@ export interface GameResult {
 export interface RenderContext {
   busted?(w:number,h:number,seconds:number,x:number,y:number):void;
   scenery?(w: number, h: number, roadTop: number, roadBottom: number, offset: number, crowd?: boolean): boolean;
-  sprite?(id: import('../ui/sprites').SpriteId, x: number, bottom: number, height: number, left?: boolean, wheelAngle?: number, lightPhase?: number): boolean;
+  sprite?(id: import('../ui/sprites').SpriteId, x: number, bottom: number, height: number, left?: boolean, wheelAngle?: number, lightPhase?: number, independentWheelMotion?: boolean): boolean;
   text(value: string, x: number, y: number, size?: number, align?: CanvasTextAlign): void;
   circle(x: number, y: number, r: number, color: string): void;
   rect(x: number, y: number, w: number, h: number, color: string): void;

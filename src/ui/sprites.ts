@@ -116,8 +116,8 @@ export function setVehicleSpeed(speed: number, active: boolean, motionRate=1): v
   vehicleMoving = active && speed > 0; rotorRate=motionRate;
   vehicleSpeed = active && Number.isFinite(speed) ? Math.max(0,speed) : 0; vehicleLast = now;
 }
-function drawVehicle(g: CanvasRenderingContext2D, id: SpriteId, h: number, wheelAngle: number, lightPhase?: number): boolean {
-  const angle = motion + Math.min(250, Math.max(0, performance.now()-vehicleLast))*vehicleSpeed/3600/0.65;
+function drawVehicle(g: CanvasRenderingContext2D, id: SpriteId, h: number, wheelAngle: number, lightPhase?: number, independentWheelMotion = false): boolean {
+  const angle = independentWheelMotion ? wheelAngle : motion + Math.min(250, Math.max(0, performance.now()-vehicleLast))*vehicleSpeed/3600/0.65;
   const wheel = (im: HTMLImageElement, x: number, y: number, d: number, a: number) => {
     g.save(); g.translate(x,y); g.rotate(a); g.drawImage(im,-d/2,-d/2,d,d); g.restore();
   };
@@ -177,12 +177,12 @@ export function preloadSprites(): void {
   imageFor(images, urls, 'player');
   imageFor(images, urls, 'opponent');
 }
-export function drawSprite(g: CanvasRenderingContext2D, id: SpriteId, x: number, bottom: number, height: number, left = false, wheelAngle = 0, appearance?: CyclistId, lightPhase?: number): boolean {
+export function drawSprite(g: CanvasRenderingContext2D, id: SpriteId, x: number, bottom: number, height: number, left = false, wheelAngle = 0, appearance?: CyclistId, lightPhase?: number, independentWheelMotion = false): boolean {
   const cyclist = id === 'opponent' ? 'maya' : id as CyclistId;
   const sheet = imageFor(pedals, pedalUrls, appearance ?? cyclist);
   const im = imageFor(images, urls, id as keyof typeof urls) ?? (pedalUrls[cyclist] ? imageFor(images, urls, 'opponent') : undefined);
   g.save(); g.translate(x, bottom); if (left) g.scale(-1, 1);
-  if (drawVehicle(g,id,height,wheelAngle,lightPhase)) { g.restore(); return true; }
+  if (drawVehicle(g,id,height,wheelAngle,lightPhase,independentWheelMotion)) { g.restore(); return true; }
   if (isCivilian(id) && ready(im)) {
     const v = civilianVehicles[id], width = height * 1536 / (v.ground - v.top);
     g.drawImage(im, 0, v.top, 1536, v.ground - v.top, -width / 2, -height, width, height);

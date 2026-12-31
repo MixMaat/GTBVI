@@ -63,6 +63,8 @@ import './ui/menu-standard.css';
 import './ui/game-standard.css';
 import './ui/responsive-a.css';
 import './ui/menu-adaptive.css';
+import './ui/ride-controls-large.css';
+import { showRecentDialogue } from './ui/recent-dialogue';
 import { createTrainingScene } from './ui/training-scene';
 
 export interface AppOptions {
@@ -1506,7 +1508,7 @@ export function createApp(opts: AppOptions): App {
       const val = (key: string) => hud.fields.find(f=>f.key===key)?.value;
       const screen = hudEl.closest('.screen');
       const chat = screen?.querySelector('.vlucht-chat');
-      if (chat) chat.textContent = vluchtDialogue(String(val('_bericht') ?? ''));
+      if (chat) showRecentDialogue(chat, vluchtDialogue(String(val('_bericht') ?? '')));
       const busted = val('_bustedReady') === 1;
       const power = screen?.querySelector<HTMLElement>('.vlucht-power-overlay');
       const ready = !busted && val('_powerReady') === 1;
@@ -1533,7 +1535,7 @@ export function createApp(opts: AppOptions): App {
     const rank = (key:string) => order.includes(key) ? order.indexOf(key) : order.length;
     const fields = priority.length ? [...hud.fields].sort((a,b)=>rank(a.key)-rank(b.key)) : hud.fields;
     const communication = hudEl.closest('.screen')?.querySelector('.gtb-communication');
-    if (communication) { const message = String(fields.find(f => f.key === '_dialogue' || f.key === 'coach')?.value ?? ''); if (communication.textContent !== message) communication.textContent = message; }
+    if (communication) { const message = String(fields.find(f => f.key === '_dialogue' || f.key === 'coach')?.value ?? ''); showRecentDialogue(communication, message); }
     const profile = hudEl.closest('.screen')?.querySelector<HTMLElement>('.gtb-training-profile');
     const segments = hudEl.closest('.screen')?.querySelector<HTMLElement>('.gtb-training-segments');
     if(profile && segments){

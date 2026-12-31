@@ -1,0 +1,109 @@
+/* Larger hit targets while riding; imported after the existing responsive styles. */
+.screen.game, .mp-sprint-view {
+  --ride-gear-h: clamp(54px, 9.5dvh, 84px);
+  --ride-radio-h: clamp(44px, 7dvh, 62px);
+  --ride-gear-font: clamp(19px, 3.2dvh, 28px);
+  --ride-radio-font: clamp(16px, 2.7dvh, 22px);
+  --ride-dialog-font: clamp(13px, 2.1dvh, 18px);
+}
+/* 1: gearing. Keep original elements, actions, focus and disabled/hidden states. */
+.screen.game button:is([data-action="gear-1"], [data-action="gear+1"], [data-groep="versnelling"]),
+.screen.game[data-spel="sprint8"] .s8-race .s8-gear-rij button {
+  min-height: var(--ride-gear-h) !important;
+  min-width: 0 !important;
+  height: auto !important;
+  padding: 6px 12px !important;
+  font-size: var(--ride-gear-font) !important;
+  line-height: 1.1;
+  touch-action: manipulation;
+}
+.screen.game .vlucht-gear:not([hidden]), .screen.game .s8-gear-rij {
+  display: grid !important;
+  grid-template-columns: minmax(0,1.3fr) minmax(52px,.85fr) minmax(0,1.3fr);
+  gap: 6px;
+  align-items: stretch;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+.screen.game .s8-gear-rij { max-width: 640px; margin-inline: auto; }
+.screen.game[data-spel="vluchten"] .controls .vlucht-gear { max-width:none; flex:2 1 50%; }
+.screen.game[data-spel="vluchten"] .controls > button:not([hidden]) { flex:1 1 0; min-width:0; }
+.screen.game .s8-gear-rij:has(button[data-groep="versnelling"][hidden]) { display: none !important; }
+.screen.game :is(.vlucht-gear,.s8-gear-rij) > button { width:100%; margin:0; }
+.screen.game :is(.vlucht-gear,.s8-gear-rij,.rv-balk) > :is(.rv-gbox,.s8-gear) {
+  display:flex; align-items:center; justify-content:center; min-width:0;
+  font-size:clamp(16px,2.7dvh,24px) !important;
+}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-bed { width:100%; gap:6px; }
+.screen.game[data-spel="sprint8"] .s8-race .s8-bed .s8-niveau-rij button {
+  min-height: 40px !important; padding: 4px 8px !important; font-size: clamp(11px,1.9dvh,15px) !important;
+}
+.screen.game[data-spel="route-ride"] .rv-balk { min-width:0; gap:5px; }
+/* 2: existing radio controls. Stop/pause remain distinct and usable. */
+.screen.game button:is(.mute,.next,.gtb-fullscreen),
+.screen.game[data-spel="sprint8"] .s8-race .s8-radio button:is(.mute,.next,.gtb-fullscreen),
+.mp-sprint-view button:is(.mute,.next,.gtb-fullscreen) {
+  min-height:var(--ride-radio-h) !important;
+  min-width:var(--ride-radio-h) !important;
+  font-size:var(--ride-radio-font) !important;
+  padding:4px 8px !important;
+  margin:0;
+  touch-action:manipulation;
+}
+.screen.game .vlucht-nav, .screen.game .s8-radio, .screen.game .ftp-radio,
+.screen.game .rv-muziek, .screen.game .gtb-game-nav { flex-wrap:wrap; gap:5px; }
+/* 3: retain the latest two actual messages, not two copies of a HUD tick. */
+.screen.game :is(.vlucht-chat,.s8-verhaal,.gtb-communication,.mw-dialogue,.rv-msg),
+.screen.game[data-spel="sprint8"] .s8-race > .s8-verhaal,
+.screen.game.chase-layout[data-spel="vluchten"] .vlucht-chat,
+.screen.game .route-ride-view .rv-msg,
+.mp-sprint-view :is(.mp-sprint-dialogue,.mp-live-dialogue) {
+  box-sizing:border-box;
+  font:var(--ride-dialog-font)/1.32 system-ui,sans-serif !important;
+  min-height:0 !important;
+  height:auto !important;
+  max-height:none !important;
+  padding:6px 9px;
+  white-space:normal;
+  overflow:visible !important;
+  overflow-wrap:anywhere;
+}
+.gtb-dialogue-previous,.gtb-dialogue-latest { display:block; white-space:pre-line; }
+.gtb-dialogue-previous, .screen.game .s8-verhaal .s8-regel:not(:last-child) { opacity:.67; }
+.gtb-dialogue-latest { color:#fff; }
+.gtb-dialogue-previous + .gtb-dialogue-latest, .screen.game .s8-verhaal .s8-regel + .s8-regel {
+  border-top:1px solid #a9508955; padding-top:4px; margin-top:4px;
+}
+/* Fit the actual canvas, not a tall black letterbox. No cropping or buffer changes. */
+.screen.game.chase-layout[data-spel="vluchten"] > .vlucht-scene {
+  container-type:size; align-self:stretch; min-height:0;
+}
+.screen.game.chase-layout[data-spel="vluchten"] > .vlucht-scene canvas {
+  width:min(100cqw, calc(100cqh * 720 / 440)) !important;
+  height:auto !important; aspect-ratio:720 / 440; max-width:100%; max-height:100%;
+}
+.screen.game[data-spel="sprint8"] .s8-race > .s8-scene {
+  align-self:center; justify-self:center;
+  width:auto !important; height:auto !important; max-width:100%; max-height:100%; aspect-ratio:16 / 9;
+}
+@media (orientation:portrait) {
+  .screen.game.chase-layout[data-spel="vluchten"] { grid-template-rows:auto minmax(min(55vw,28dvh),1fr) auto; overflow-y:auto !important; }
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) {
+    grid-template-rows:auto auto auto auto minmax(min(55vw,28dvh),1fr) auto auto auto auto;
+    overflow-y:auto;
+  }
+  .screen.game.chase-layout[data-spel="vluchten"] > .controls {
+    display:flex; flex-wrap:wrap; gap:5px; width:100%; position:sticky; bottom:0; z-index:6; background:#0b0218;
+  }
+  .screen.game.chase-layout[data-spel="vluchten"] > .controls > .vlucht-gear:not([hidden]) { flex:1 0 100%; max-width:none; }
+  .screen.game.chase-layout[data-spel="vluchten"] > .controls > button:not([hidden]) { flex:1 1 0; min-width:0; }
+}
+@media (orientation:landscape) and (max-height:520px) {
+  .screen.game,.mp-sprint-view { --ride-gear-h:54px; --ride-radio-h:44px; --ride-dialog-font:12px; }
+  .screen.game.chase-layout[data-spel="vluchten"] { grid-template-rows:minmax(120px,1fr) auto; overflow-y:auto !important; }
+  .screen.game.chase-layout[data-spel="vluchten"] > .vlucht-header { max-height:100%; overflow-y:auto; }
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) { overflow-y:auto; }
+}
+/* Keep buttons within narrow screens. Preserve the shared [hidden] rule. */
+.screen.game [hidden], .mp-sprint-view [hidden] { display:none !important; }

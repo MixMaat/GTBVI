@@ -1,8 +1,9 @@
 // Controle van de build-uitvoer vóór publicatie. Faalt bij elke afwijking (exit code 1).
+import { fileURLToPath } from 'node:url';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-const DIST = new URL('../dist/', import.meta.url).pathname;
+const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 // Basispad: standaard /GTBVI/ (https://mixmaat.github.io/GTBVI/); overschrijfbaar met GTB_BASE
 const BASE = process.env.GTB_BASE ?? '/GTBVI/';
 const BASE_NAAM = BASE.replace(/^\/+|\/+$/g, '');
