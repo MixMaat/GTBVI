@@ -7,7 +7,7 @@ import { WebBluetoothLayer } from './services/device/ftms/ble';
 import { systemClock } from './core/clock';
 import type { GameModule } from './types/game';
 import { openDb } from './services/storage/db';
-
+import { attachDownloadCenter } from './ui/download-center';
 const modules = import.meta.glob('./games/*/game.ts', { eager: true }) as Record<string, { default: GameModule }>;
 import { filterZichtbaar } from './games/zichtbaar';
 const { games, issues } = buildRegistry(discover(filterZichtbaar(modules)));
@@ -15,28 +15,23 @@ for (const i of issues) console.warn(`[registry] ${i.gameFolder}: ${i.message}`)
 
 const root = document.getElementById('app');
 if (!root) throw new Error('#app ontbreekt');
-
 // A2 testfase: simulator standaard; ?adapter=ftms kiest expliciet echte trainer.
 // Beide gaan via dezelfde Device Manager; spellen merken het verschil niet.
 import { LogBuffer } from './services/logbuffer';
-// Eén logboek voor alle meldingen (ook van de Bluetooth-laag), zodat "Kopieer logboek" alles bevat.
 const logBuf = new LogBuffer(300);
 const useFtms = new URLSearchParams(location.search).get('adapter') === 'ftms';
 const adapter = useFtms
   ? new FtmsAdapter({ ble: new WebBluetoothLayer(), clock: systemClock, log: (l, m) => { logBuf.push(l, m); if (l !== 'info') console.warn('[ftms]', m); } })
   : new SimulatorAdapter();
-// De simulator is altijd 'verbonden' (er is geen hardware). De echte trainer verbindt de gebruiker zelf.
 if (!useFtms) void adapter.connect();
-// Opslag (IndexedDB): profielen, ritten, eindscherm. Lukt het openen niet, dan draait de app zonder opslag
-// en blijft alles werken behalve profielen en opslag.
+const registration = 'serviceWorker' in navigator && import.meta.env.PROD
+  ? navigator.serviceWorker.register(new URL('sw.js', document.baseURI).pathname)
+  : undefined;
+void registration?.catch(error => console.warn('[pwa] Service worker registratie mislukt:',error));
 openDb()
-  .then((db) => createApp({ root, games, adapter, db, logBuffer: logBuf }))
-  .catch((e) => {
+  .then(db => createApp({ root, games, adapter, db, logBuffer: logBuf }))
+  .catch(e => {
     console.warn('[opslag] niet beschikbaar, app start zonder opslag:', e);
-    createApp({ root, games, adapter, logBuffer: logBuf });
-  });
-
-// Offline werken en installeren: service worker met een relatief pad (werkt onder /GTBVI/).
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  navigator.serviceWorker.register(new URL('sw.js', document.baseURI).pathname).catch((error) => console.warn('[pwa] Service worker registratie mislukt:', error));
-}
+    return createApp({ root, games, adapter, logBuffer: logBuf });
+  })
+  .then(app => { attachDownloadCenter(app,registration); });

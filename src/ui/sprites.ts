@@ -18,7 +18,6 @@ const urls = {
   shopWitness: new URL('../assets/scenery/escape-shop-witness.webp', import.meta.url).href,
   shopCaller: new URL('../assets/scenery/escape-shop-caller.webp', import.meta.url).href,
   shopLoot: new URL('../assets/scenery/escape-shop-loot.webp', import.meta.url).href,
-
   helicopter: new URL('../assets/sprites/police-helicopter.webp', import.meta.url).href,
   player: new URL('../assets/sprites/cyclist-player.webp', import.meta.url).href,
   opponent: new URL('../assets/sprites/cyclist-opponent.webp', import.meta.url).href,
@@ -44,7 +43,7 @@ const pedalUrls = {
   'psv-female': new URL('../assets/sprites/cyclist-psv-female-pedals.webp', import.meta.url).href,
   'az-female': new URL('../assets/sprites/cyclist-az-female-pedals.webp', import.meta.url).href,
   fugitive: new URL('../assets/sprites/cyclist-fugitive-pedals.webp', import.meta.url).href,
- };
+};
 export type CyclistId = keyof typeof pedalUrls;
 const pedals = new Map<CyclistId, HTMLImageElement>();
 const phases = new Map<CyclistId, PedalClock>();
@@ -91,9 +90,24 @@ const partsUrls = {
   heliBody: new URL('../assets/sprites/police-helicopter-body.webp', import.meta.url).href,
   main: new URL('../assets/sprites/police-helicopter-rotor-main.webp', import.meta.url).href,
   tail: new URL('../assets/sprites/police-helicopter-rotor-tail.webp', import.meta.url).href,
- };
+};
 const parts = new Map<keyof typeof partsUrls, HTMLImageElement>();
 function ready(im: HTMLImageElement | undefined): im is HTMLImageElement { return !!im?.complete && !!im.naturalWidth && !!im.naturalHeight; }
+// Load a sprite once, only when needed. Retry a failed image after a cooldown,
+// rather than sending new requests on every canvas frame while offline.
+const retryAfter = new WeakMap<HTMLImageElement, number>();
+function imageFor<K extends string>(map: Map<K, HTMLImageElement>, sources: Partial<Record<K, string>>, id: K): HTMLImageElement | undefined {
+  const src = sources[id];
+  if (!src || typeof Image === 'undefined') return undefined;
+  const old = map.get(id);
+  if (old && (retryAfter.get(old) ?? Infinity) > Date.now()) return old;
+  const im = new Image();
+  map.set(id, im);
+  im.onerror = () => { retryAfter.set(im, Date.now() + 15000); };
+  im.src = src;
+  return im;
+}
+const part = (id: keyof typeof partsUrls) => imageFor(parts, partsUrls, id);
 let motion = 0, vehicleSpeed = 0, vehicleLast = 0, rotorTime = 0, vehicleMoving = false, rotorRate=1;
 export function setVehicleSpeed(speed: number, active: boolean, motionRate=1): void {
   const now = performance.now();
@@ -109,9 +123,9 @@ function drawVehicle(g: CanvasRenderingContext2D, id: SpriteId, h: number, wheel
   };
   if (isCivilian(id)) {
     const prefix = id === 'civilianSportcar' ? 'civilian' : id;
-    const body = parts.get(`${prefix}Body` as keyof typeof partsUrls);
-    const front = parts.get(`${prefix}Front` as keyof typeof partsUrls);
-    const rear = parts.get(`${prefix}Rear` as keyof typeof partsUrls);
+    const body = part(`${prefix}Body` as keyof typeof partsUrls);
+    const front = part(`${prefix}Front` as keyof typeof partsUrls);
+    const rear = part(`${prefix}Rear` as keyof typeof partsUrls);
     if (!ready(body) || !ready(front) || !ready(rear)) return false;
     const v = civilianVehicles[id], k = h / (v.ground - v.top), w = 1536 * k;
     wheel(rear, (v.rearX - 768) * k, (v.axleY - v.ground) * k, v.wheelCanvas * k, wheelAngle);
@@ -120,7 +134,7 @@ function drawVehicle(g: CanvasRenderingContext2D, id: SpriteId, h: number, wheel
     return true;
   }
   if (id === 'bearcat') {
-    const body=parts.get('bearcatBody'), front=parts.get('bearcatFront'), rear=parts.get('bearcatRear'), lights=parts.get('bearcatLights');
+    const body=part('bearcatBody'), front=part('bearcatFront'), rear=part('bearcatRear'), lights=part('bearcatLights');
     if (!ready(body)||!ready(front)||!ready(rear)) return false;
     const k=h/606, w=1536*k;
     wheel(rear,(344-768)*k,(671-811)*k,296*k,angle);
@@ -133,14 +147,14 @@ function drawVehicle(g: CanvasRenderingContext2D, id: SpriteId, h: number, wheel
     return true;
   }
   if (id === 'car') {
-    const body=parts.get('carBody'), front=parts.get('front'), rear=parts.get('rear');
+    const body=part('carBody'), front=part('front'), rear=part('rear');
     if (!ready(body)||!ready(front)||!ready(rear)) return false;
     const w=h*2.35, bh=w*555/1520, d=w*.176;
     wheel(rear,-w*.284,-d*.64,d,angle); wheel(front,w*.301,-d*.64,d,angle);
     g.drawImage(body,-w/2,-h,w,bh); return true;
   }
   if (id === 'helicopter') {
-    const body=parts.get('heliBody'), main=parts.get('main'), tail=parts.get('tail');
+    const body=part('heliBody'), main=part('main'), tail=part('tail');
     if (!ready(body)||!ready(main)||!ready(tail)) return false;
     const w=h*1.95, bh=w*620/1444, top=-bh;
     g.drawImage(body,-w/2,top,w,bh);
@@ -155,24 +169,18 @@ export function spriteLoop(draw: () => void): () => void {
   return animationLoop(draw);
 }
 const images = new Map<keyof typeof urls, HTMLImageElement>();
+// The existing calls to preloadSprites remain valid; only the default pair is
+// warmed. All other sprites and vehicle parts are loaded by drawSprite on demand.
 export function preloadSprites(): void {
-  if (typeof Image === 'undefined') return;
-  for (const id of Object.keys(pedalUrls) as CyclistId[]) {
-    if (!pedals.has(id)) { const im = new Image(); pedals.set(id, im); im.src = pedalUrls[id]; }
-  }
-  for (const id of Object.keys(partsUrls) as (keyof typeof partsUrls)[]) {
-    if (!parts.has(id)) { const im = new Image(); parts.set(id, im); im.src = partsUrls[id]; }
-  }
-  for (const id of Object.keys(urls) as (keyof typeof urls)[]) {
-    if (images.has(id)) continue;
-    const im = new Image(); images.set(id, im); im.src = urls[id];
-  }
+  imageFor(pedals, pedalUrls, 'player');
+  imageFor(pedals, pedalUrls, 'maya');
+  imageFor(images, urls, 'player');
+  imageFor(images, urls, 'opponent');
 }
 export function drawSprite(g: CanvasRenderingContext2D, id: SpriteId, x: number, bottom: number, height: number, left = false, wheelAngle = 0, appearance?: CyclistId, lightPhase?: number): boolean {
-  preloadSprites();
   const cyclist = id === 'opponent' ? 'maya' : id as CyclistId;
-  const sheet = pedals.get(appearance ?? cyclist);
-  const im = images.get(id as keyof typeof urls) ?? (pedalUrls[cyclist] ? images.get('opponent') : undefined);
+  const sheet = imageFor(pedals, pedalUrls, appearance ?? cyclist);
+  const im = imageFor(images, urls, id as keyof typeof urls) ?? (pedalUrls[cyclist] ? imageFor(images, urls, 'opponent') : undefined);
   g.save(); g.translate(x, bottom); if (left) g.scale(-1, 1);
   if (drawVehicle(g,id,height,wheelAngle,lightPhase)) { g.restore(); return true; }
   if (isCivilian(id) && ready(im)) {
