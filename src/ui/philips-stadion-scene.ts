@@ -1,5 +1,4 @@
 import { wrapOffset } from './scenery-627';
-
 // Shared enclosed stadium scene, adapted from philips-stadion-layout.json. The supplied
 // sky is byte-identical to Eindhoven's; the existing three PSV crowds are reused.
 const psvUrls = {
@@ -27,13 +26,24 @@ const azUrls: Record<Asset,string> = {
   crowd2: new URL('../assets/scenery/alkmaar-az-crowd-02.webp', import.meta.url).href,
   crowd3: new URL('../assets/scenery/alkmaar-az-crowd-03.webp', import.meta.url).href,
 };
+const kuipUrls: Record<Asset,string> = {
+  sky: `${import.meta.env.BASE_URL}assets/scenery/de-kuip-sky.webp`,
+  roof: `${import.meta.env.BASE_URL}assets/scenery/de-kuip-skyline.webp`,
+  roof2: `${import.meta.env.BASE_URL}assets/scenery/de-kuip-skyline.webp`,
+  stands1: `${import.meta.env.BASE_URL}assets/scenery/de-kuip-buildings-01.webp`,
+  stands2: `${import.meta.env.BASE_URL}assets/scenery/de-kuip-buildings-02.webp`,
+  verge: `${import.meta.env.BASE_URL}assets/scenery/de-kuip-sidewalk.webp`,
+  field: `${import.meta.env.BASE_URL}assets/scenery/de-kuip-road.webp`,
+  crowd1: `${import.meta.env.BASE_URL}assets/scenery/rotterdam-feyenoord-crowd-01.webp`,
+  crowd2: `${import.meta.env.BASE_URL}assets/scenery/rotterdam-feyenoord-crowd-02.webp`,
+  crowd3: `${import.meta.env.BASE_URL}assets/scenery/rotterdam-feyenoord-crowd-03.webp`,
+};
 const baseLayers: Asset[] = ['sky','roof','stands1','stands2','verge','field'];
 const supporters: Asset[] = ['crowd1','crowd2','crowd3'];
 const psvCrops: Partial<Record<Asset, readonly [number,number,number,number]>> = {
   crowd1: [2,4,1596,533], crowd2: [1,3,1598,528], crowd3: [2,3,1597,528],
 };
-// The two clubs use exactly the same geometry, wheel anchors and parallax.
-// AZ has an extra roof variant and a common 1600 x 533 supporter canvas.
+// All three clubs use exactly the same geometry, wheel anchors and parallax.
 function stadium(urls: Record<Asset,string>, roofs: Asset[], crops: Partial<Record<Asset, readonly [number,number,number,number]>>) {
   const images = new Map<Asset, HTMLImageElement>();
   const requiredLayers = [...baseLayers,...roofs.filter(id=>id!== 'roof')];
@@ -43,10 +53,9 @@ function stadium(urls: Record<Asset,string>, roofs: Asset[], crops: Partial<Reco
     return im;
   }
   function ready(im: HTMLImageElement): boolean { return im.complete && im.naturalWidth > 0 && im.naturalHeight > 0; }
-  function preload(): void {
-    if (typeof Image !== 'undefined') [...requiredLayers,...supporters].forEach(load);
+  function preload(crowd=true): void {
+    if (typeof Image !== 'undefined') (crowd?[...requiredLayers,...supporters]:requiredLayers).forEach(load);
   }
-
   // Same signed-offset convention as drawScenery: negative travel moves scenery
   // right, opposite left-facing Sprint 8 riders; positive travel
   // moves scenery left for the right-facing Eigen Route rider. No wheel changes.
@@ -91,13 +100,15 @@ function stadium(urls: Record<Asset,string>, roofs: Asset[], crops: Partial<Reco
     if (crowd) strip(supporters,crowdBottom-crowdHeight,crowdHeight,.86);
     g.restore();return true;
   }
-
   return {preload,draw};
 }
 
 const psv = stadium(psvUrls,['roof'],psvCrops);
 const az = stadium(azUrls,['roof','roof2'],{});
+const kuip = stadium(kuipUrls,['roof'],{});
 export const preloadPhilipsStadion = psv.preload;
 export const drawPhilipsStadion = psv.draw;
 export const preloadAzStadion = az.preload;
 export const drawAzStadion = az.draw;
+export const preloadDeKuip = kuip.preload;
+export const drawDeKuip = kuip.draw;

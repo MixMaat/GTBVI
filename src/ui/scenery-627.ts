@@ -1,5 +1,5 @@
 import { assets, environments } from './scenery-627-data';
-export const sceneryChoices = [['vice-city','Vice City'],['ocean-drive','Ocean Drive'],['suburbia','Suburbia'],['eindhoven','Eindhoven'],['philips-stadion','Philips Stadion'],['holland','Holland'],['alkmaar','Alkmaar'],['az-stadion','AZ Stadion'],['italy','Italië'],['france','Frankrijk'],['colosseum','Colosseum'],['roubaix','Wielerbaan Roubaix']] as const;
+export const sceneryChoices = [['vice-city','Vice City'],['ocean-drive','Ocean Drive'],['suburbia','Suburbia'],['eindhoven','Eindhoven'],['philips-stadion','Philips Stadion'],['holland','Holland'],['alkmaar','Alkmaar'],['az-stadion','AZ Stadion'],['italy','Italië'],['france','Frankrijk'],['colosseum','Colosseum'],['roubaix','Wielerbaan Roubaix'],['rotterdam','Rotterdam'],['de-kuip','De Kuip']] as const;
 export type SceneryChoice = typeof sceneryChoices[number][0];
 const key = 'gtb-scenery-627';
 export function validScenery(value: unknown): SceneryChoice {
@@ -10,8 +10,8 @@ export function sceneryOptions(game: SceneryGame) {
   return sceneryChoices.filter(([id]) => {
     if (id === 'colosseum' || id === 'roubaix') return ['sprint8','route','ftp-test','speed','achtervolging'].includes(game);
     if (id === 'italy' || id === 'france') return game !== 'training';
-    if (id === 'holland' || id === 'alkmaar') return game !== 'training';
-    if (id === 'philips-stadion' || id === 'az-stadion') return ['sprint8','route','ftp-test','speed','achtervolging'].includes(game);
+    if (id === 'holland' || id === 'alkmaar' || id === 'rotterdam') return game !== 'training';
+    if (id === 'philips-stadion' || id === 'az-stadion' || id === 'de-kuip') return ['sprint8','route','ftp-test','speed','achtervolging'].includes(game);
     if (id === 'eindhoven') return game !== 'training';
     return true;
   });

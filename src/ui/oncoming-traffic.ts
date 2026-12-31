@@ -4,7 +4,7 @@ import { drawSprite } from './sprites';
 
 // Existing arena patch deliberately keeps road vehicles off stadium tracks.
 export function roadTrafficAllowed(environment: string): boolean {
-  return !['colosseum','roubaix','philips-stadion','az-stadion'].includes(environment);
+  return !['colosseum','roubaix','philips-stadion','az-stadion','de-kuip'].includes(environment);
 }
 
 // View-local cosmetic traffic, using the existing 720-unit traffic model.

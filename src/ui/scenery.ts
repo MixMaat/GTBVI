@@ -1,11 +1,11 @@
 import { drawEurope } from './europe-scene';
 import { drawAlkmaar } from './alkmaar-scene';
 import { drawHolland } from './holland-scene';
-import { drawAzStadion, drawPhilipsStadion } from './philips-stadion-scene';
+import { drawAzStadion, drawPhilipsStadion, drawDeKuip } from './philips-stadion-scene';
+import { drawRotterdam } from './rotterdam-scene';
 import { drawEindhoven } from './eindhoven-scene';
 import { drawModularScenery, type SceneryChoice } from './scenery-627';
 import { streetBuildings, streetProps, prepareStreetTiles, type StreetTile } from './scenery-variation';
-
 // Shared visual-only parallax scene. Classic rendering remains available until all layers load.
 const urls = [
   new URL('../assets/scenery/vice-city-sky.webp', import.meta.url).href,
@@ -37,6 +37,8 @@ export function preloadScenery(): void {
 export function drawScenery(g: CanvasRenderingContext2D, w: number, h: number, roadTop: number, roadBottom: number, offset: number, crowd = false, environment: SceneryChoice = 'vice-city'): boolean {
   if (typeof Image === 'undefined') return false;
   // Only Sprint 8 callers request spectators; all other games use the quiet scene.
+  if (environment === 'rotterdam') return drawRotterdam(g,w,h,roadTop,roadBottom,offset,crowd);
+  if (environment === 'de-kuip') return drawDeKuip(g,w,h,roadTop,roadBottom,offset,crowd);
   if (environment === 'italy' || environment === 'france' || environment === 'colosseum' || environment === 'roubaix') return drawEurope(g,w,h,roadTop,roadBottom,offset,crowd,environment);
   if (environment === 'alkmaar') return drawAlkmaar(g,w,h,roadTop,roadBottom,offset,crowd);
   if (environment === 'holland') return drawHolland(g,w,h,roadTop,roadBottom,offset,crowd);
@@ -96,5 +98,3 @@ export function drawScenery(g: CanvasRenderingContext2D, w: number, h: number, r
   g.restore();
   return true;
 }
-
-preloadScenery();

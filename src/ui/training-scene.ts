@@ -1,7 +1,7 @@
 import { customWindow, drawCover, readCustomPhoto } from './training-custom-photo';
 import { advanceCycle } from './animation-clock';
 import { riderSheet } from './rider-choice';
-export const trainingLocations = [ ['ocean-drive','Ocean Drive Fitness – baai'], ['skyline','Skyline Penthouse'], ['underground','Underground Gym'], ['sunset-villa','Sunset Villa'], ['philips-stadion','Uitzicht op Philips Stadion'], ['stal','De Stal'], ['custom','Eigen uitzicht'], ['az-stadion','Uitzicht op AZ Stadion'], ['colosseum','Uitzicht op het Colosseum'], ['eiffel','Uitzicht op de Eiffeltoren'] ] as const;
+export const trainingLocations = [ ['ocean-drive','Ocean Drive Fitness – baai'], ['skyline','Skyline Penthouse'], ['underground','Underground Gym'], ['sunset-villa','Sunset Villa'], ['philips-stadion','Uitzicht op Philips Stadion'], ['stal','De Stal'], ['custom','Eigen uitzicht'], ['az-stadion','Uitzicht op AZ Stadion'], ['colosseum','Uitzicht op het Colosseum'], ['eiffel','Uitzicht op de Eiffeltoren'], ['de-kuip','Uitzicht op De Kuip'] ] as const;
 type Location = typeof trainingLocations[number][0];
 let selected: Location = 'ocean-drive';
 const key = 'gtb-training-location-v1';

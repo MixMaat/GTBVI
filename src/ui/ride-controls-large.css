@@ -107,3 +107,91 @@
 }
 /* Keep buttons within narrow screens. Preserve the shared [hidden] rule. */
 .screen.game [hidden], .mp-sprint-view [hidden] { display:none !important; }
+
+/* Compact dialogue: retain both messages, but do not paint across other HUD tiles. */
+.screen.game,.mp-sprint-view { --ride-dialog-font:clamp(11px,1.75dvh,15px); }
+.screen.game :is(.vlucht-chat,.s8-verhaal,.gtb-communication,.mw-dialogue,.rv-msg),
+.screen.game[data-spel="sprint8"] .s8-race > .s8-verhaal,
+.screen.game.chase-layout[data-spel="vluchten"] .vlucht-chat,
+.screen.game .route-ride-view .rv-msg,
+.mp-sprint-view :is(.mp-sprint-dialogue,.mp-live-dialogue) {
+  font-size:var(--ride-dialog-font) !important;
+  line-height:1.2 !important;
+  max-height:6.1em !important;
+  overflow-y:auto !important;
+  overflow-x:hidden !important;
+  padding:3px 6px !important;
+  min-width:0;
+}
+.gtb-dialogue-previous + .gtb-dialogue-latest, .screen.game .s8-verhaal .s8-regel + .s8-regel {
+  margin-top:2px; padding-top:2px;
+}
+.screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-verhaal {
+  align-self:start; margin:0 !important; transform:none !important;
+}
+@media (orientation:landscape) {
+  /* Explicit non-overlapping grid rows: HUD / dialogue / radio on the right;
+     round caption and subtitle centred below the canvas on the left. */
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) {
+    grid-template-rows:max-content max-content max-content max-content minmax(0,1fr) max-content max-content max-content max-content;
+    align-content:start; overflow-y:auto !important;
+  }
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-scene {
+    grid-column:1; grid-row:1 / 6; align-self:stretch; justify-self:stretch;
+    width:100% !important; height:100% !important; min-height:0;
+    object-fit:contain; object-position:center bottom; contain:size; aspect-ratio:auto;
+  }
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-msg {
+    grid-column:1; grid-row:6; justify-self:center; align-self:start;
+    text-align:center; width:100%; margin:0 !important; transform:none !important;
+    padding:4px 0; z-index:auto;
+  }
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-subregel {
+    grid-column:1; grid-row:7; text-align:center; margin:0 !important; transform:none !important;
+  }
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-bed {
+    grid-column:1 / -1; grid-row:8; margin:0 !important; transform:none !important;
+  }
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-tijdlijn {
+    grid-column:1 / -1; grid-row:9; margin:0 !important; transform:none !important;
+  }
+}
+@media (orientation:landscape) and (min-width:700px) {
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-bed {
+    display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); align-items:center;
+  }
+  .screen.game[data-spel="sprint8"] .s8-bed > :is(.s8-niveau-rij,.s8-gear-rij) { min-width:0; width:100%; max-width:none; }
+}
+@media (orientation:portrait) {
+  .screen.game,.mp-sprint-view { --ride-dialog-font:clamp(11px,1.7dvh,14px); }
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) {
+    grid-template-rows:max-content max-content max-content max-content minmax(min(55vw,28dvh),1fr) max-content max-content max-content max-content;
+  }
+}
+
+/* Do not let legacy fixed-size HUD rules escape their reserved grid tracks. */
+.screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > :is(.s8-links,.s8-tegels,.s8-radio) {
+  position:relative !important; inset:auto !important; height:auto !important; max-height:none !important;
+  min-width:0; margin:0 !important; align-self:start; transform:none !important;
+}
+.screen.game[data-spel="sprint8"] .s8-race > :is(.s8-msg,.s8-subregel,.s8-verhaal,.s8-bed,.s8-tijdlijn) {
+  position:relative !important; inset:auto !important; min-width:0; box-sizing:border-box;
+}
+@media (orientation:landscape) and (min-width:700px) {
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-bed:has(.s8-gear-rij button[hidden]) {grid-template-columns:minmax(0,1fr);}
+  .screen.game[data-spel="sprint8"] .s8-bed .s8-niveau-rij button {min-width:0;white-space:normal;}
+}
+/* Phone landscape: the caption shares the radio's row, not its column.
+   This saves a separate row and keeps the large gear buttons in reach. */
+@media (orientation:landscape) and (max-height:520px) {
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) {
+    --ride-dialog-font:clamp(10px,1.65dvh,12px);
+    grid-template-rows:max-content max-content max-content max-content minmax(0,1fr) max-content max-content;
+  }
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-scene {grid-row:1 / 4;}
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-msg {grid-row:4;align-self:start;padding:2px 0;}
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-subregel {grid-row:5;align-self:start;}
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-bed {grid-row:6;}
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-tijdlijn {grid-row:7;}
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-verhaal {max-height:5.5em !important;}
+}

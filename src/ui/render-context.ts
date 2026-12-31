@@ -5,7 +5,6 @@ import { drawScenery } from './scenery';
 import type { RiderId } from './rider-choice';
 import { drawSprite } from './sprites';
 import { isCivilian } from './civilian-vehicles';
-
 export function createRenderContext(ctx: CanvasRenderingContext2D | null, game = 'vluchten', rider?: RiderId): RenderContext {
     return {
       busted: (w,h,seconds,x,y) => { if(ctx) paintBusted(ctx,seconds,x,y,w,h); },
@@ -21,7 +20,7 @@ export function createRenderContext(ctx: CanvasRenderingContext2D | null, game =
       polygon: (pts, color) => {
         if (!ctx || pts.length === 0) return;
         ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(pts[0]![0], pts[0]![1]);
-        for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]);
+        for (const p of pts.slice(1)) ctx.lineTo(p[0]!, p[1]!);
         ctx.closePath(); ctx.fill();
       },
       line: (x1, y1, x2, y2, color, width) => {
@@ -40,7 +39,7 @@ export function createRenderContext(ctx: CanvasRenderingContext2D | null, game =
         const wrap = (v:number,p:number) => ((v%p)+p)%p;
         ctx.fillStyle='#452650'; ctx.fillRect(0,0,w,h);
         ctx.fillStyle='#21152f';
-        for (let x=-wrap(d*.25,60)-60;x<w;x+=60) ctx.fillRect(x,top-45,44,45);
+        for(let x=-wrap(d*.25,60)-60;x<w;x+=60) ctx.fillRect(x,top-45,44,45);
         ctx.fillStyle='#252139'; ctx.fillRect(0,top,w,bottom-top);
         ctx.fillStyle='#ffe066';
         for(let x=-wrap(d,48);x<w;x+=48) ctx.fillRect(x,(top+bottom)/2,24,2);
@@ -49,8 +48,8 @@ export function createRenderContext(ctx: CanvasRenderingContext2D | null, game =
       sprite: (id, x, y, height, left, wheelAngle, lightPhase, independentWheelMotion) => {
         if ((isCivilian(id) || (independentWheelMotion && (id === 'car' || id === 'bearcat'))) && (game === 'speed' || game === 'achtervolging' || game === 'ftp-test')) {
           const environment = sceneryPreference(game);
-          // No road traffic on arena sand or the velodrome. Preserve existing FTP football-scene behaviour.
-          if (environment === 'colosseum' || environment === 'roubaix' || (game !== 'ftp-test' && (environment === 'philips-stadion' || environment === 'az-stadion'))) return false;
+          // Same closed-arena behaviour as AZ; retain the existing FTP exception.
+          if (environment === 'colosseum' || environment === 'roubaix' || (game !== 'ftp-test' && (environment === 'philips-stadion' || environment === 'az-stadion' || environment === 'de-kuip'))) return false;
         }
         return ctx ? drawSprite(ctx, id, x, y, height, left, wheelAngle, id === 'player' || (id === 'fugitive' && game === 'vluchten' && rider !== 'player') ? rider : undefined, lightPhase, independentWheelMotion) : false;
       },
@@ -58,9 +57,7 @@ export function createRenderContext(ctx: CanvasRenderingContext2D | null, game =
     };
   }
 
-
 export { CHASE_VIEW } from './chase-viewport';
-
 export function renderFrame(ctx: CanvasRenderingContext2D | null, draw: (rc: RenderContext) => void, viewport?: { width: number; height: number }, game?: string, rider?: RiderId): void {
   if (!ctx) { draw(createRenderContext(null, game, rider)); return; }
   ctx.setTransform(viewport ? ctx.canvas.width / viewport.width : 1, 0, 0, viewport ? ctx.canvas.height / viewport.height : 1, 0, 0);

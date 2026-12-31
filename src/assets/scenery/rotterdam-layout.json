@@ -1,0 +1,171 @@
+{
+  "id": "rotterdam",
+  "label": "Rotterdam",
+  "referenceViewport": {
+    "width": 1620,
+    "roadTop": 558,
+    "roadBottom": 828,
+    "height": 990
+  },
+  "layers": [
+    {
+      "yBottomFraction": 1,
+      "role": "sky",
+      "files": [
+        "rotterdam-sky.webp"
+      ],
+      "speed": 0,
+      "yTopFraction": 0,
+      "repeat": true
+    },
+    {
+      "yBottomFraction": 0.82,
+      "role": "far-horizon",
+      "files": [
+        "rotterdam-skyline.webp"
+      ],
+      "speed": 0.14,
+      "yTopFraction": 0.02,
+      "repeat": true
+    },
+    {
+      "yBottomFraction": 0.94,
+      "role": "mid-landscape",
+      "files": [
+        "rotterdam-buildings-01.webp",
+        "rotterdam-buildings-02.webp",
+        "rotterdam-buildings-03.webp",
+        "rotterdam-buildings-04.webp",
+        "rotterdam-buildings-05.webp"
+      ],
+      "speed": 0.32,
+      "yTopFraction": 0.08,
+      "repeat": true
+    },
+    {
+      "groundAnchor": "position on verge, at the base of the middleground",
+      "role": "props",
+      "speed": 0.52
+    },
+    {
+      "yBottomFraction": 1,
+      "role": "sidewalk",
+      "files": [
+        "rotterdam-sidewalk.webp"
+      ],
+      "speed": 0.8,
+      "yTopFraction": 0.94,
+      "repeat": true
+    },
+    {
+      "role": "road",
+      "files": [
+        "rotterdam-road.webp"
+      ],
+      "yTop": "roadTop",
+      "speed": 1,
+      "yBottom": "roadBottom",
+      "repeat": true
+    }
+  ],
+  "routeVariants": {
+    "city": {
+      "files": [
+        "rotterdam-buildings-01.webp",
+        "rotterdam-buildings-02.webp",
+        "rotterdam-buildings-03.webp",
+        "rotterdam-buildings-04.webp",
+        "rotterdam-buildings-05.webp"
+      ],
+      "repeat": true
+    },
+    "exampleSequence": [
+      "rotterdam-buildings-01.webp",
+      "rotterdam-buildings-02.webp",
+      "rotterdam-buildings-03.webp",
+      "rotterdam-buildings-04.webp",
+      "rotterdam-buildings-05.webp"
+    ]
+  },
+  "optionalCrowdLayer": {
+    "sequence": "alternate",
+    "role": "feyenoord-spectators",
+    "feetFractionOfRoadTop": 0.98,
+    "files": [
+      "rotterdam-feyenoord-crowd-01.webp",
+      "rotterdam-feyenoord-crowd-02.webp",
+      "rotterdam-feyenoord-crowd-03.webp"
+    ],
+    "speed": 0.8,
+    "heightFractionOfRoadTop": 0.3,
+    "repeat": true
+  },
+  "objects": [
+    {
+      "height": 262,
+      "file": "rotterdam-bike-rack-01.webp",
+      "groundAnchorX": 241.5,
+      "displayHeightAtReference": 45,
+      "static": true,
+      "groundAnchorY": 249,
+      "width": 483
+    },
+    {
+      "height": 365,
+      "file": "rotterdam-bollard-01.webp",
+      "groundAnchorX": 224.0,
+      "displayHeightAtReference": 45,
+      "static": true,
+      "groundAnchorY": 352,
+      "width": 448
+    },
+    {
+      "height": 419,
+      "file": "rotterdam-containers-01.webp",
+      "groundAnchorX": 232.5,
+      "displayHeightAtReference": 70,
+      "static": true,
+      "groundAnchorY": 406,
+      "width": 465
+    },
+    {
+      "height": 487,
+      "file": "rotterdam-dock-crane-01.webp",
+      "groundAnchorX": 225.5,
+      "displayHeightAtReference": 250,
+      "static": true,
+      "groundAnchorY": 474,
+      "width": 451
+    },
+    {
+      "height": 492,
+      "file": "rotterdam-streetlight-01.webp",
+      "groundAnchorX": 106.0,
+      "displayHeightAtReference": 180,
+      "static": true,
+      "groundAnchorY": 479,
+      "width": 212
+    },
+    {
+      "height": 493,
+      "file": "rotterdam-tree-01.webp",
+      "groundAnchorX": 256.0,
+      "displayHeightAtReference": 175,
+      "static": true,
+      "groundAnchorY": 479,
+      "width": 512
+    }
+  ],
+  "training": {
+    "height": 1080,
+    "static": true,
+    "width": 1920,
+    "file": "training-de-kuip.webp"
+  },
+  "notes": [
+    "All five middle strips share matching joining columns. Fractions are relative to roadTop. Preserve existing wheel / road anchors.",
+    "The landmarks are scenic interpretations, not a reconstruction of a single route.",
+    "Sky, asphalt and sidewalk reuse existing GTBVI textures.",
+    "Layout is advisory; no code was modified."
+  ]
+}
