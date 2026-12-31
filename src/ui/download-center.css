@@ -6,3 +6,22 @@
 .gtbd-list{display:grid;gap:8px;text-align:left;}.gtbd-module{display:flex;align-items:center;text-align:left;gap:12px;padding:12px;border:1px solid #35e5f466;border-radius:8px;background:#190d29;}.gtbd-module input{width:24px;height:24px;flex:none;accent-color:#ff2e97;}.gtbd-module small{display:block;color:#d4c3e3;font:14px/1.5 system-ui,sans-serif;margin-top:5px;overflow-wrap:anywhere;}.gtbd-module span{min-width:0;overflow-wrap:anywhere;}
 .gtbd-progress{padding:10px;border:1px solid #ff2e97;border-radius:9px;}.gtbd-stars{color:#ffe066;font-size:clamp(24px,5vw,42px);letter-spacing:.13em;text-shadow:0 0 10px #ff8a3d;}.gtbd-track{--pct:0;position:relative;height:70px;margin:10px 0;border-bottom:3px solid #35e5f4;background:#0b0218;overflow:hidden;}.gtbd-fill{position:absolute;bottom:0;left:0;width:calc(var(--pct)*100%);height:5px;background:#ff2e97;}.gtbd-track img{position:absolute;bottom:6px;object-fit:contain;transition:left .2s linear;}.gtbd-car{width:22%;height:45px;left:calc(var(--pct)*76%);}.gtbd-bike{width:14%;height:64px;left:calc(24% + var(--pct)*52%);}.gtbd-progress-label{font:14px/1.5 system-ui,sans-serif;color:#35e5f4;}
 @media(prefers-reduced-motion:reduce){.gtbd-track img{transition:none;}}
+
+/* Same design tokens and button states as menu-standard.css/menu-adaptive.css.
+   Scoped to download and update screens: no changes to game or other menus. */
+.screen.gtbd-page { color-scheme:dark; overflow-x:hidden; }
+.screen.gtbd-page .gtbd-content { min-width:0; grid-template-columns:minmax(0,1fr); }
+.screen.gtbd-page button.gtb-mode-button {
+  font:800 clamp(12px,2vw,15px)/1.35 var(--menu-font) !important;
+  color:var(--menu-cyan); background:var(--menu-panel); border:1px solid currentColor;
+  border-radius:var(--menu-radius); box-sizing:border-box; min-width:0; max-width:100%; min-height:48px;
+  margin:0; padding:10px 14px; letter-spacing:.35px; text-transform:uppercase;
+  white-space:normal; overflow-wrap:anywhere; transform:none; cursor:pointer; touch-action:manipulation;
+}
+.screen.gtbd-page button.gtb-mode-button.p { color:var(--menu-pink); border-color:var(--menu-pink); background:#30102e; }
+.screen.gtbd-page button.gtb-mode-button[aria-pressed=true] { color:var(--menu-yellow); border-color:var(--menu-yellow); background:#30243c; }
+.screen.gtbd-page button.gtb-mode-button:disabled { opacity:.45; cursor:default; }
+.screen.gtbd-page :is(button,input):focus-visible { outline:2px solid var(--menu-pink); outline-offset:3px; }
+.screen.gtbd-page > button.gtb-mode-button { width:min(100%,var(--menu-form)); }
+.screen.gtbd-page .gtbd-presets { gap:8px; }
+.screen.gtbd-page .gtbd-presets button { flex:0 1 auto; }

@@ -17,9 +17,18 @@ try {
   if(await no.isVisible()){assert.equal(await page.locator('.modal[role=dialog]').count(),1);await no.click();}
   await page.getByText('DOWNLOADCENTRALE',{exact:true}).waitFor({timeout:120000});
   assert.equal(await page.locator('.modal[role=dialog]').count(),0,'fullscreen and configuration overlap');
-  await page.getByRole('button',{name:'COMPACT',exact:true}).click();
+  assert.ok((await page.locator('.gtbd-intro').textContent()).startsWith('🎙️ '),'briefing uses narrator emoji');
+  const compact=page.getByRole('button',{name:'COMPACT',exact:true});
+  const standard=page.getByRole('button',{name:'STANDAARD',exact:true});
+  await standard.click();
+  assert.equal(await standard.getAttribute('aria-pressed'),'true');
+  await compact.click();
+  assert.equal(await compact.getAttribute('aria-pressed'),'true');
+  assert.equal(await standard.getAttribute('aria-pressed'),'false');
+  const style=await compact.evaluate(b=>{const s=getComputedStyle(b);return {font:s.fontFamily,color:s.color,height:b.getBoundingClientRect().height};});
+  assert.match(style.font,/Orbitron/i);assert.equal(style.color,'rgb(255, 224, 102)');assert.ok(style.height>=48);
   await page.getByRole('button',{name:'KEUZE BEVESTIGEN / DOWNLOADEN',exact:true}).click();
-  await page.getByText('CENTRALE: download voltooid. Je kunt verder fietsen.',{exact:true}).waitFor({timeout:120000});
+  await page.getByText('👮 CENTRALE: download voltooid. Je kunt verder fietsen.',{exact:true}).waitFor({timeout:120000});
   assert.equal(await page.locator('.gtbd-stars').textContent(),'★★★★★★');
   await page.locator('.gtbd-page').getByRole('button',{name:'TERUG',exact:true}).click();
   await page.reload({waitUntil:'domcontentloaded'});
