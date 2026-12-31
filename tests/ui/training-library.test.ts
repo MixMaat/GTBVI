@@ -30,7 +30,7 @@ describe('Trainingsbibliotheek 6A',()=>{
   const detail=host.querySelector('.training-detail')!;
   expect(detail.lastElementChild?.textContent).toBe('← TERUG');
   const tiles=[...detail.querySelectorAll<HTMLButtonElement>('.gtb-environment-tile')];
-  expect(tiles.map(tile=>tile.dataset.environment)).toEqual(['ocean-drive','skyline','underground','sunset-villa','philips-stadion','stal','custom','az-stadion','colosseum','eiffel']);
+   expect(tiles.map(tile=>tile.dataset.environment)).toEqual(['ocean-drive','skyline','underground','sunset-villa','philips-stadion','stal','custom','az-stadion','colosseum','eiffel','de-kuip']);
   expect(tiles[5]?.getAttribute('aria-pressed')).toBe('true');
   const stadium=tiles[4]!;
   expect(stadium.textContent).toContain('Uitzicht op Philips Stadion');
@@ -59,7 +59,7 @@ it('kiest de trainingsomgeving alleen in het startscherm, ook bij Rivals; terug 
   expect(rivals.querySelector('.gtb-environment-picker')).toBeNull();
   rivals.querySelector<HTMLButtonElement>('.training-rival-card')!.click();
   expect(rivals.querySelectorAll('.gtb-environment-picker')).toHaveLength(1);
-  expect(rivals.querySelectorAll('.gtb-environment-tile')).toHaveLength(10);
+   expect(rivals.querySelectorAll('.gtb-environment-tile')).toHaveLength(11);
   expect(rivals.querySelector('.gtb-environment-picker select')).toBeNull();
   rivals.querySelector<HTMLButtonElement>('[data-environment=az-stadion]')!.click();
   expect(localStorage.getItem('gtb-training-location-v1')).toBe('az-stadion');

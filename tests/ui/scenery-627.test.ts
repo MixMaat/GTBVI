@@ -19,13 +19,13 @@ describe('modulaire scenery', () => {
     const base = ['vice-city','ocean-drive','suburbia'];
     const europe=['italy','france'];
     const expected: Record<SceneryGame, string[]> = {
-      sprint8: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion',...europe,'colosseum','roubaix'], route: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion',...europe,'colosseum','roubaix'], 'ftp-test': [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion',...europe,'colosseum','roubaix'],
-      vluchten: [...base,'eindhoven','holland','alkmaar',...europe], training: base, speed: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion',...europe,'colosseum','roubaix'], achtervolging: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion',...europe,'colosseum','roubaix'],
+      sprint8: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion',...europe,'colosseum','roubaix','rotterdam','de-kuip'], route: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion',...europe,'colosseum','roubaix','rotterdam','de-kuip'], 'ftp-test': [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion',...europe,'colosseum','roubaix','rotterdam','de-kuip'],
+      vluchten: [...base,'eindhoven','holland','alkmaar',...europe,'rotterdam'], training: base, speed: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion',...europe,'colosseum','roubaix','rotterdam','de-kuip'], achtervolging: [...base,'eindhoven','philips-stadion','holland','alkmaar','az-stadion',...europe,'colosseum','roubaix','rotterdam','de-kuip'],
     };
     for (const game of Object.keys(expected) as SceneryGame[]) {
       expect(sceneryOptions(game).map(([id])=>id)).toEqual(expected[game]);
       try {
-        for (const id of ['eindhoven','philips-stadion','holland','alkmaar','az-stadion',...europe,'colosseum','roubaix']) {
+        for (const id of ['eindhoven','philips-stadion','holland','alkmaar','az-stadion',...europe,'colosseum','roubaix','rotterdam','de-kuip']) {
           setSceneryPreference(game,id);
           expect(sceneryPreference(game)).toBe(expected[game].includes(id)?id:'vice-city');
         }
