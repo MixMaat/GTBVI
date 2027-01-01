@@ -9,6 +9,7 @@ import { validateVaultReply } from './vault-wire';
 import { ServerClock, type ServerClockReading } from './server-clock';
 import { LobbyRealtime, type LobbyRealtimeOptions } from './lobby-realtime';
 import { LobbyPoller, lobbyPollDelay } from './lobby-poller';
+import { MATCH_STATUS_POLL_MS } from './match-realtime';
 
 // Future server contract: authenticated RPCs, server-owned room state and clock.
 // No network request or authentication at import time. Never use a service-role key.
@@ -46,7 +47,26 @@ export class SupabaseLobby implements LobbyBackend {
     validateLobbyReply(reply, code, this.options.game);
     return reply;
   }
-  private async rpc(code: string, command: Command | { type: 'read' }): Promise<Reply> {
+  // MP-04c: status checks never issue a join, start or gameplay command.
+  watchMatch(code: string, start: number, listener: (reply: Reply) => void): () => void {
+    let stopped = false;
+    const rt = this.options.realtime;
+    const poller = new LobbyPoller(async () => {
+      const reply = await this.rpc(code, { type: 'read' }, true);
+      if (!stopped) listener(reply);
+    }, () => MATCH_STATUS_POLL_MS, rt?.timers);
+    const realtime = rt ? new LobbyRealtime({
+      url: this.options.url, publicKey: this.options.publicKey, code, matchStart: start,
+      accessToken: this.options.accessToken, identify: rt.identify,
+      ...(rt.socketFactory ? { socketFactory: rt.socketFactory } : {}),
+      ...(rt.timers ? { timers: rt.timers } : {}),
+      onHint: () => poller.wake(), onJoined: () => poller.wake(), onFallback: () => poller.wake(),
+    }) : undefined;
+    poller.start();
+    realtime?.start();
+    return () => { stopped = true; poller.stop(); realtime?.stop(); };
+  }
+  private async rpc(code: string, command: Command | { type: 'read' }, matchStatus = false): Promise<Reply> {
     if (!validCode(code)) throw Error('Ongeldige kamercode.');
     const o = this.options;
     const url = new URL(o.url);
@@ -62,8 +82,12 @@ export class SupabaseLobby implements LobbyBackend {
     if (!response.ok) throw Error(`Online lobby niet beschikbaar (${response.status}).`);
     const reply = await response.json() as Reply;
     const receivedAt = performance.now();
+    // Only the status watcher may receive an authoritative room rejection.
+    // HTTP failures, malformed data and other callers retain their old behaviour.
+    if (matchStatus && command.type === 'read' && reply && reply.room === null && Number.isSafeInteger(reply.now) &&
+        typeof reply.error === 'string' && ['Kamer niet gevonden.', 'Je bent geen deelnemer.', 'Kamer hoort bij een ander spel.'].includes(reply.error)) return reply;
     validateLobbyReply(reply, code, this.options.game);
-    if (reply.room) this.observeServerTime(code, reply.now, sentAt, receivedAt);
+    if (reply.room && !matchStatus) this.observeServerTime(code, reply.now, sentAt, receivedAt);
     return reply;
   }
   async request(code: string, command: Command): Promise<Reply> {

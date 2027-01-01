@@ -36,7 +36,7 @@ export function lobbyScreen(o: Options): Screen<void> {
     // MP-03b: one local safety lifecycle for all online games, not local test rooms.
     const mountProtected = (r: Room, run: (safety: MatchSafety | null, confirm: () => Promise<void>) => () => void, allowCountdown = false) =>
       local ? run(null, async () => {}) : mountOnlineMatch({ room: r, id, trainer: o.trainer,
-        read: () => online.backend.readMatch(r.code), onServerTime: (server, sent, received) => online.backend.observeServerTime(r.code, server, sent, received), notify: text => { msg.textContent = text; }, onAbort: () => { body.replaceChildren(); }, allowCountdown }, run);
+        read: () => online.backend.readMatch(r.code), watchStatus: listener => online.backend.watchMatch(r.code, r.startsAt!, listener), onServerTime: (server, sent, received) => online.backend.observeServerTime(r.code, server, sent, received), notify: text => { msg.textContent = text; }, onAbort: () => { body.replaceChildren(); }, allowCountdown }, run);
     const mode = node('p','');
     page.append(node('h2', 'MULTIPLAYER · ' + o.game.toUpperCase()), mode, msg, body, button('← TERUG', o.back));
     const render = () => {

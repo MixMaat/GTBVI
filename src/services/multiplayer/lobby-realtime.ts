@@ -1,6 +1,7 @@
 // MP-04b: a private, receive-only invalidation channel. Never carries game state,
 // never advances the server clock, and never controls a trainer.
 import { lobbyTimers, type LobbyTimers } from './lobby-poller';
+import { MATCH_HINT_EVENT, MatchHintOrder, matchTopic } from './match-realtime';
 export interface LobbyRealtimeOptions {
   url: string;
   publicKey: string;
@@ -9,6 +10,9 @@ export interface LobbyRealtimeOptions {
   accessToken: () => Promise<string>;
   onHint: () => void;
   onFallback: () => void;
+  // MP-04c: optional match-scoped receive-only channel.
+  matchStart?: number;
+  onJoined?: () => void;
   socketFactory?: (url: string) => WebSocket;
   timers?: LobbyTimers;
 }
@@ -42,7 +46,11 @@ export class LobbyRealtime {
   private seenHint = false;
   get proven(): boolean { return this.seenHint; }
   private readonly timers: LobbyTimers;
-  constructor(private readonly o: LobbyRealtimeOptions) { this.timers = o.timers ?? lobbyTimers; }
+  private readonly matchOrder: MatchHintOrder | undefined;
+  constructor(private readonly o: LobbyRealtimeOptions) {
+    this.timers = o.timers ?? lobbyTimers;
+    this.matchOrder = o.matchStart === undefined ? undefined : new MatchHintOrder(o.matchStart);
+  }
   start(): void {
     if (this.started || this.stopped) return;
     this.started = true;
@@ -87,7 +95,7 @@ export class LobbyRealtime {
       const address = realtimeSocketUrl(this.o.url, this.o.publicKey);
       const uid = await this.o.identify();
       if (!current()) return;
-      const topic = lobbyTopic(this.o.code, uid);
+      const topic = this.o.matchStart === undefined ? lobbyTopic(this.o.code, uid) : matchTopic(this.o.code, this.o.matchStart, uid);
       const token = await this.o.accessToken();
       if (!current()) return;
       if (!token) throw Error('Missing token');
@@ -143,9 +151,11 @@ export class LobbyRealtime {
               if (current() && next !== token) fail();
             }).catch(fail).finally(() => { checkingToken = false; });
           }, 20_000);
+          this.o.onJoined?.();
           return;
         }
-        if (joined && msg.event === 'broadcast' && p.type === 'broadcast' && p.event === LOBBY_HINT_EVENT && object(p.payload) && p.payload.v === 1) {
+        if (joined && msg.event === 'broadcast' && p.type === 'broadcast' && object(p.payload) &&
+            (this.matchOrder ? p.event === MATCH_HINT_EVENT && this.matchOrder.accept(p.payload) : p.event === LOBBY_HINT_EVENT && p.payload.v === 1)) {
           this.seenHint = true;
           this.backoff = 5_000;
           this.o.onHint();

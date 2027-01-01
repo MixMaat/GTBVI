@@ -23,6 +23,8 @@ interface Options {
   id: string;
   trainer: () => string;
   read: () => Promise<Reply>;
+  // MP-04c: authoritative reads triggered by match hints or fallback polling.
+  watchStatus?: (listener: (reply: Reply) => void) => () => void;
   allowCountdown?: boolean;
   notify: (message: string) => void;
   onAbort?: () => void;
@@ -45,11 +47,13 @@ export function mountOnlineMatch(o: Options, mount: (safety: MatchSafety, confir
   let cleanup: (() => void) | undefined;
   let monitor: ReturnType<typeof setInterval> | undefined;
   let safety: MatchSafety | undefined;
+  let offStatus: (() => void) | undefined;
   const expectedTrainer = o.room.players.find(p => p.id === o.id)?.trainer;
   const ready = () => !!expectedTrainer && expectedTrainer !== 'none' && o.trainer() === expectedTrainer;
   const clearMonitor = () => {
     if (monitor !== undefined) clearInterval(monitor);
     monitor = undefined;
+    const off = offStatus; offStatus = undefined; off?.();
     doc.removeEventListener('visibilitychange', check);
     win.removeEventListener('pagehide', pageHide);
   };
@@ -65,6 +69,7 @@ export function mountOnlineMatch(o: Options, mount: (safety: MatchSafety, confir
     try { safety?.dispose(); } finally { const fn = cleanup; cleanup = undefined; fn?.(); }
   }
   function fail(message: string) {
+    if (closed) return;
     try { stop(); } finally { o.onAbort?.(); o.notify(message + ' Trainerbesturing wordt niet automatisch hervat. Kies TERUG voor een nieuwe wedstrijd.'); }
   }
   const verify = async (countdownAllowed = false) => {
@@ -98,7 +103,16 @@ export function mountOnlineMatch(o: Options, mount: (safety: MatchSafety, confir
       o.notify('');
       // Sprint mounts during its countdown; verify again at its first sample.
       const fn = mount(safety, async () => { await verify(); });
-      if (closed) fn(); else cleanup = fn;
+      if (closed) fn(); else {
+        cleanup = fn;
+        if (safety.state === 'active' && o.watchStatus) {
+          const off = o.watchStatus(status => {
+            if (closed || safety?.state !== 'active') return;
+            if (!sameOnlineMatch(o.room, status, o.id)) fail('Wedstrijdkamer is door de server gewijzigd.');
+          });
+          if (closed || safety.state !== 'active') off(); else offStatus = off;
+        }
+      }
     } catch (e) { if (!closed) fail(String(e)); }
   })();
   return stop;
