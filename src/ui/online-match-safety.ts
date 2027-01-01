@@ -108,7 +108,7 @@ export function mountOnlineMatch(o: Options, mount: (safety: MatchSafety, confir
         if (safety.state === 'active' && o.watchStatus) {
           const off = o.watchStatus(status => {
             if (closed || safety?.state !== 'active') return;
-            if (!sameOnlineMatch(o.room, status, o.id)) fail('Wedstrijdkamer is door de server gewijzigd.');
+            if (!sameOnlineMatch(o.room, status, o.id)) safety.rejectServerMatch(); // MP-04e1
           });
           if (closed || safety.state !== 'active') off(); else offStatus = off;
         }

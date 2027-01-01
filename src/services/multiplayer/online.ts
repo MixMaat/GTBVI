@@ -13,6 +13,7 @@ import { MATCH_STATUS_POLL_MS } from './match-realtime';
 // MP-04d3a: optional passive network probe
 import { telemetryDebugEnabled, type MatchTelemetrySample } from './match-telemetry';
 import { SprintNetworkProbe } from './sprint-network-probe';
+import { matchRpcRejection } from './match-rejection'; // MP-04e1
 
 // Future server contract: authenticated RPCs, server-owned room state and clock.
 // No network request or authentication at import time. Never use a service-role key.
@@ -168,6 +169,8 @@ export function createOnlineLobby(game: GameId, onWatchError: (error: unknown) =
         const sqlstate = typeof detail?.code === 'string' && /^[A-Z0-9]{5}$/.test(detail.code) ? detail.code : 'unknown';
         console.info('[GTBVI MP-04d3b] Sprint RPC error', JSON.stringify({ status: response.status, sqlstate, reason }));
       }
+      const rejection = matchRpcRejection('sprint', response.status, detail);
+      if (rejection) throw rejection;
       throw Error(`Wedstrijdverbinding (${response.status}): ${detail?.message ?? "Onbekende fout"}`);
     }
     const reply = await response.json() as MatchReply;
@@ -176,12 +179,22 @@ export function createOnlineLobby(game: GameId, onWatchError: (error: unknown) =
   };
   const coop: CoopExchange = async (code,start,input,state) => {
     const response=await rpcFetch(new URL('/rest/v1/rpc/gtb_vault_coop_v1',url),{method:'POST',headers:{apikey:publicKey,Authorization:`Bearer ${await accessToken()}`,'Content-Type':'application/json'},body:JSON.stringify({p_code:code,p_start:start,p_input:input,p_state:state}),signal:AbortSignal.timeout(5000)});
-    if(!response.ok)throw Error(`Co-op verbinding (${response.status})`);
+    if(!response.ok){
+      const detail = response.status === 400 ? await response.json().catch(() => null) : null;
+      const rejection = matchRpcRejection('coop', response.status, detail);
+      if (rejection) throw rejection;
+      throw Error(`Co-op verbinding (${response.status})`);
+    }
     return validateVaultReply(await response.json());
   };
   const chase: ChaseExchange = async (code,start,input,state) => {
     const response=await rpcFetch(new URL('/rest/v1/rpc/gtb_chase_v1',url),{method:'POST',headers:{apikey:publicKey,Authorization:`Bearer ${await accessToken()}`,'Content-Type':'application/json'},body:JSON.stringify({p_code:code,p_start:start,p_input:input,p_state:state}),signal:AbortSignal.timeout(5000)});
-    if(!response.ok)throw Error(`Vluchten verbinding (${response.status})`);
+    if(!response.ok){
+      const detail = response.status === 400 ? await response.json().catch(() => null) : null;
+      const rejection = matchRpcRejection('chase', response.status, detail);
+      if (rejection) throw rejection;
+      throw Error(`Vluchten verbinding (${response.status})`);
+    }
     return await response.json() as ChaseReply;
   };
   return { exchange, coop, chase,

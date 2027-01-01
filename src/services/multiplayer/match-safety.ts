@@ -1,4 +1,5 @@
 import type { ControlLeaseHandle } from '../../types/game';
+import { MatchRejectedError } from './match-rejection'; // MP-04e1
 
 // Local policy only: server messages can never acquire or re-arm a trainer lease.
 export const MATCH_REPLY_LIMIT_MS = 3000;
@@ -53,6 +54,12 @@ export class MatchSafety {
     this.lastLocal = this.lastPeer = o.now() + Math.max(0, o.startDelayMs);
   }
   get state(): MatchSafetyState { return this.status; }
+
+  /** A verified room rejection is terminal for this instance, including cleanup RPCs. */
+  rejectServerMatch(): void {
+    this.terminalSent = true;
+    this.trip('match');
+  }
 
   private release(): void {
     const lease = this.lease;
@@ -143,6 +150,10 @@ export class MatchSafety {
         if (this.status !== 'finished') this.terminalSent = true;
         this.pending = true;
         try { return await exchange(code, start, ...args); }
+        catch (error) {
+          if (error instanceof MatchRejectedError) this.rejectServerMatch();
+          throw error;
+        }
         finally { this.pending = false; }
       }
       if (!this.check() || this.pending) throw Error('Wedstrijdverbinding niet beschikbaar.');
@@ -160,6 +171,9 @@ export class MatchSafety {
         if (!this.check()) throw Error('Wedstrijd beëindigd.');
         if (finished?.(reply)) this.finish();
         return reply;
+      } catch (error) {
+        if (error instanceof MatchRejectedError) this.rejectServerMatch();
+        throw error;
       } finally { this.pending = false; }
     };
   }
