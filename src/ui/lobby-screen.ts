@@ -6,7 +6,9 @@ import { localCoop } from '../services/multiplayer/vault-coop';
 import type { ControlLeaseHandle } from '../types/game';
 import { riderBadge, riderId } from './rider-choice';
 import { mountMultiplayerSprint } from './multiplayer-sprint';
-import type { MatchSample } from '../services/multiplayer/sprint-match';
+import { MATCH_SECONDS, type MatchSample } from '../services/multiplayer/sprint-match';
+import type { MatchSafety } from '../services/multiplayer/match-safety';
+import { mountOnlineMatch } from './online-match-safety';
 import type { Screen } from '../core/router';
 import { onlineConfigured, onlineLobby } from '../services/multiplayer/online';
 import { LocalLobby } from '../services/multiplayer/local';
@@ -29,6 +31,10 @@ export function lobbyScreen(o: Options): Screen<void> {
     const button = (text: string, action: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = action; return b; };
     const msg = node('p', ''); msg.setAttribute('role','status'); const body = node('div','');
     const online = onlineLobby(o.game, e => { msg.textContent = String(e); });
+    // MP-03b: one local safety lifecycle for all online games, not local test rooms.
+    const mountProtected = (r: Room, run: (safety: MatchSafety | null, confirm: () => Promise<void>) => () => void, allowCountdown = false) =>
+      local ? run(null, async () => {}) : mountOnlineMatch({ room: r, id, trainer: o.trainer,
+        read: () => online.backend.readMatch(r.code), notify: text => { msg.textContent = text; }, onAbort: () => { body.replaceChildren(); }, allowCountdown }, run);
     const mode = node('p','');
     page.append(node('h2', 'MULTIPLAYER · ' + o.game.toUpperCase()), mode, msg, body, button('← TERUG', o.back));
     const render = () => {
@@ -58,11 +64,11 @@ export function lobbyScreen(o: Options): Screen<void> {
       if (matchStop) return;
       if(o.game==='vluchten' && room?.startsAt!=null && Date.now()+offset>=room.startsAt && !busy){
         const r=room; mode.textContent='VLUCHTEN · 1V1';
-        try { matchStop=mountChase(body,r,id,local?localChase(id,r.host):online.chase,o.sample,o.lease?.('sim')??null,()=>Date.now()+offset,o.trainer()==='simulator'?o.simulator:undefined,()=>{matchStop?.();matchStop=undefined;void send({type:'settings',settings:{...r.settings,chaseRole:r.settings.chaseRole==='police'?'fugitive':'police'}});},o.audio); }catch(e){msg.textContent=String(e);matchStop=()=>{};}return;
+        try { matchStop=mountProtected(r, safety=>mountChase(body,r,id,local?localChase(id,r.host):safety!.wrap(online.chase),o.sample,safety?safety.attachLease(o.lease?.('sim')??null):o.lease?.('sim')??null,()=>Date.now()+offset,o.trainer()==='simulator'?o.simulator:undefined,()=>{matchStop?.();matchStop=undefined;void send({type:'settings',settings:{...r.settings,chaseRole:r.settings.chaseRole==='police'?'fugitive':'police'}});},o.audio)); }catch(e){msg.textContent=String(e);matchStop=()=>{};}return;
       }
       if(roles && room?.startsAt!=null && Date.now()+offset>=room.startsAt && !busy){
         off?.(); if(timer!==undefined)clearInterval(timer); mode.textContent=o.game==='vault-coop'?'OPEN DE KLUIS · CO-OP':'OPEN DE KLUIS · 1V1';
-        try{matchStop=mountCoop(body,room,id,local?localCoop(id,room.host):online.coop,o.sample,o.lease?.(roleFor(room,id)==='cadence'?'erg':'sim')??null,o.trainer()==='simulator'?o.simulator:undefined,o.back,o.audio);}catch(e){msg.textContent=String(e);matchStop=()=>{};}return;
+        try{const r=room; matchStop=mountProtected(r,safety=>mountCoop(body,r,id,local?localCoop(id,r.host):safety!.wrap(online.coop),o.sample,safety?safety.attachLease(o.lease?.(roleFor(r,id)==='cadence'?'erg':'sim')??null):o.lease?.(roleFor(r,id)==='cadence'?'erg':'sim')??null,o.trainer()==='simulator'?o.simulator:undefined,o.back,o.audio));}catch(e){msg.textContent=String(e);matchStop=()=>{};}return;
       }
       if (!local && o.game === 'sprint8' && room?.startsAt != null) {
         if (busy) return;
@@ -71,7 +77,7 @@ export function lobbyScreen(o: Options): Screen<void> {
         if (timer !== undefined) clearInterval(timer);
         mode.textContent = 'ONLINE · SPRINT 8 WEDSTRIJD'; page.classList.add('game'); page.dataset.spel = 'sprint8';
         msg.textContent = '';
-        try { matchStop = mountMultiplayerSprint(body, room, id, online.exchange, o.sample, () => Date.now()+offset, () => { msg.textContent = 'Wedstrijd beëindigd. Kies TERUG om de kamer te verlaten.'; }, o.trainer() === 'simulator' ? o.simulator : undefined, riderId(o.rider), o.trainer); } catch (e) { msg.textContent = 'Wedstrijd starten mislukt: ' + String(e); matchStop = () => {}; }
+        try { const r=room; matchStop = mountProtected(r, (safety, confirm)=>mountMultiplayerSprint(body, r, id, safety!.wrap(online.exchange, reply=>reply.now>=r.startsAt!+MATCH_SECONDS*1000, confirm), o.sample, () => Date.now()+offset, () => { msg.textContent = 'Wedstrijd beëindigd. Kies TERUG om de kamer te verlaten.'; }, o.trainer() === 'simulator' ? o.simulator : undefined, riderId(o.rider), o.trainer), true); } catch (e) { msg.textContent = 'Wedstrijd starten mislukt: ' + String(e); matchStop = () => {}; }
         return;
       }
       const c = body.querySelector<HTMLElement>('[data-countdown]'); if (c) { const left = Math.ceil((Number(c.dataset.countdown)-Date.now()-offset)/1000); c.textContent = left > 0 ? String(left) : (!local && o.game === 'sprint8' ? 'Wedstrijd wordt geopend…' : 'Countdown-test voltooid (geen wedstrijd)'); } const me = room?.players.find(p => p.id === id); if (me && room?.startsAt == null && me.trainer !== o.trainer()) void send({type:'trainer',trainer:o.trainer()}); }, 250);

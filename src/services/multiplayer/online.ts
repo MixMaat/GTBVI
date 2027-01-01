@@ -3,7 +3,7 @@ import type { CoopExchange } from './vault-coop';
 import type { MatchExchange, MatchReply } from './sprint-match';
 import { validCode, type Command, type GameId, type LobbyBackend, type Reply } from './lobby';
 import { MULTIPLAYER_PROTOCOL } from './protocol';
-import { LobbySession, type LobbySessionSnapshot } from './session';
+import { LobbySession, validateLobbyReply, type LobbySessionSnapshot } from './session';
 import { OnlineIdentity, type IdentityOptions } from './identity';
 import { validateVaultReply } from './vault-wire';
 
@@ -26,6 +26,12 @@ export class SupabaseLobby implements LobbyBackend {
     return session;
   }
   sessionSnapshot(code: string): LobbySessionSnapshot | null { return this.sessions.get(code)?.snapshot() ?? null; }
+  // MP-03b: fresh read before opening a specific match; no join or reset.
+  async readMatch(code: string): Promise<Reply> {
+    const reply = await this.rpc(code, { type: 'read' });
+    validateLobbyReply(reply, code, this.options.game);
+    return reply;
+  }
   private async rpc(code: string, command: Command | { type: 'read' }): Promise<Reply> {
     if (!validCode(code)) throw Error('Ongeldige kamercode.');
     const o = this.options;
