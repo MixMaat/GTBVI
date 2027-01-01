@@ -2,6 +2,7 @@
 // never advances the server clock, and never controls a trainer.
 import { lobbyTimers, type LobbyTimers } from './lobby-poller';
 import { MATCH_HINT_EVENT, MatchHintOrder, matchTopic } from './match-realtime';
+import { MATCH_TELEMETRY_EVENT, MatchTelemetryOrder, telemetryDebugEnabled, type MatchTelemetrySample } from './match-telemetry';
 export interface LobbyRealtimeOptions {
   url: string;
   publicKey: string;
@@ -13,6 +14,8 @@ export interface LobbyRealtimeOptions {
   // MP-04c: optional match-scoped receive-only channel.
   matchStart?: number;
   onJoined?: () => void;
+  telemetryPeers?: readonly string[];
+  onTelemetry?: (sample: MatchTelemetrySample) => void;
   socketFactory?: (url: string) => WebSocket;
   timers?: LobbyTimers;
 }
@@ -47,9 +50,13 @@ export class LobbyRealtime {
   get proven(): boolean { return this.seenHint; }
   private readonly timers: LobbyTimers;
   private readonly matchOrder: MatchHintOrder | undefined;
+  private readonly telemetryOrder: MatchTelemetryOrder | undefined;
+  private readonly telemetryDebug: boolean;
   constructor(private readonly o: LobbyRealtimeOptions) {
     this.timers = o.timers ?? lobbyTimers;
     this.matchOrder = o.matchStart === undefined ? undefined : new MatchHintOrder(o.matchStart);
+    this.telemetryOrder = o.matchStart !== undefined && o.telemetryPeers ? new MatchTelemetryOrder(o.matchStart, o.telemetryPeers) : undefined;
+    this.telemetryDebug = !!this.telemetryOrder && telemetryDebugEnabled();
   }
   start(): void {
     if (this.started || this.stopped) return;
@@ -61,6 +68,7 @@ export class LobbyRealtime {
     if (this.stopped) return;
     this.stopped = true;
     this.clearConnection();
+    if (this.telemetryDebug) console.info('[GTBVI MP-04d] summary', this.telemetryOrder?.snapshot());
   }
   private clearConnection(): void {
     this.generation++;
@@ -152,6 +160,17 @@ export class LobbyRealtime {
             }).catch(fail).finally(() => { checkingToken = false; });
           }, 20_000);
           this.o.onJoined?.();
+          return;
+        }
+        // Telemetry is deliberately separate from status hints: never wake RPC,
+        // mark the connection proven, advance safety/clock or modify game state.
+        if (joined && msg.event === 'broadcast' && p.type === 'broadcast' && p.event === MATCH_TELEMETRY_EVENT) {
+          const sample = this.telemetryOrder?.accept(p.payload, uid);
+          if (sample) {
+            const stats = this.telemetryOrder!.snapshot();
+            if (this.telemetryDebug && (stats.accepted === 1 || stats.accepted % 30 === 0)) console.info('[GTBVI MP-04d] received', stats);
+            try { this.o.onTelemetry?.(sample); } catch { /* diagnostic subscriber cannot affect status */ }
+          }
           return;
         }
         if (joined && msg.event === 'broadcast' && p.type === 'broadcast' && object(p.payload) &&

@@ -10,6 +10,7 @@ import { ServerClock, type ServerClockReading } from './server-clock';
 import { LobbyRealtime, type LobbyRealtimeOptions } from './lobby-realtime';
 import { LobbyPoller, lobbyPollDelay } from './lobby-poller';
 import { MATCH_STATUS_POLL_MS } from './match-realtime';
+import type { MatchTelemetrySample } from './match-telemetry';
 
 // Future server contract: authenticated RPCs, server-owned room state and clock.
 // No network request or authentication at import time. Never use a service-role key.
@@ -48,7 +49,7 @@ export class SupabaseLobby implements LobbyBackend {
     return reply;
   }
   // MP-04c: status checks never issue a join, start or gameplay command.
-  watchMatch(code: string, start: number, listener: (reply: Reply) => void): () => void {
+  watchMatch(code: string, start: number, listener: (reply: Reply) => void, telemetryPeers?: readonly string[], onTelemetry?: (sample: MatchTelemetrySample) => void): () => void {
     let stopped = false;
     const rt = this.options.realtime;
     const poller = new LobbyPoller(async () => {
@@ -60,6 +61,8 @@ export class SupabaseLobby implements LobbyBackend {
       accessToken: this.options.accessToken, identify: rt.identify,
       ...(rt.socketFactory ? { socketFactory: rt.socketFactory } : {}),
       ...(rt.timers ? { timers: rt.timers } : {}),
+      ...(telemetryPeers ? { telemetryPeers } : {}),
+      ...(onTelemetry ? { onTelemetry } : {}),
       onHint: () => poller.wake(), onJoined: () => poller.wake(), onFallback: () => poller.wake(),
     }) : undefined;
     poller.start();
