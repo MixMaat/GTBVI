@@ -26,16 +26,27 @@ export class PresentationTelemetry {
     this.latest.set(sample.sender, { sample: { ...sample }, receivedAt });
   }
 
+  // MP-04d3b: independent freshness for pacing (even when RPC is newer).
+  // Does not acknowledge safety or replace the authoritative RPC sample.
+  private freshEntry(id: string, serverNow: number, localNow: number): Entry | undefined {
+    if (!this.peers.has(id) || !Number.isFinite(serverNow) || !Number.isFinite(localNow) || serverNow < this.start) return undefined;
+    const entry = this.latest.get(id);
+    if (!entry) return undefined;
+    const serverAge = serverNow - entry.sample.at, localAge = localNow - entry.receivedAt;
+    if (serverAge < -PRESENTATION_FUTURE_TOLERANCE_MS || serverAge >= PRESENTATION_MAX_AGE_MS ||
+        localAge < 0 || localAge >= PRESENTATION_MAX_AGE_MS) return undefined;
+    return entry;
+  }
+
+  hasFreshPeer(id: string, serverNow: number, localNow: number): boolean {
+    return !!this.freshEntry(id, serverNow, localNow);
+  }
+
   select(rpc: MatchPlayer | undefined, serverNow: number, localNow: number): MatchPlayer | MatchTelemetrySample | undefined {
     // Do not display telemetry before the first official sample for this peer.
     if (!rpc || !this.peers.has(rpc.id) || !Number.isFinite(serverNow) ||
         !Number.isFinite(localNow) || !Number.isSafeInteger(rpc.at) || serverNow < this.start) return rpc;
-    const entry = this.latest.get(rpc.id);
-    if (!entry || entry.sample.at <= rpc.at) return rpc;
-    const serverAge = serverNow - entry.sample.at;
-    const localAge = localNow - entry.receivedAt;
-    if (serverAge < -PRESENTATION_FUTURE_TOLERANCE_MS || serverAge >= PRESENTATION_MAX_AGE_MS ||
-        localAge < 0 || localAge >= PRESENTATION_MAX_AGE_MS) return rpc;
-    return entry.sample;
+    const entry = this.freshEntry(rpc.id, serverNow, localNow);
+    return entry && entry.sample.at > rpc.at ? entry.sample : rpc;
   }
 }

@@ -7,6 +7,7 @@ import { dialogueEmoji } from './dialogue-profiles';
 import { schaalVoor, S8_TOT, type Diff } from '../games/sprint8/model';
 import { dollars } from '../games/sprint8/geld';
 import { drawScenery } from './scenery';
+import { SprintRoadMarkers } from './sprint-road-markers'; // MP-04d3b
 // MP-04d2: Sprint 8 never creates or draws road traffic
 import { sceneryPreference, sceneryTravelOffset } from './scenery-627';
 import type { RiderId } from './rider-choice';
@@ -198,6 +199,7 @@ export function createSprint8View(opts: {
   const regels: { k: string; tekst: string }[] = [];
   const t0 = performance.now();
   let laatsteVelden: Map<string, unknown> = new Map();
+  const roadMarkers = new SprintRoadMarkers();
 
   function tekenScene(): void {
     const g = canvas.getContext?.('2d');
@@ -214,7 +216,9 @@ export function createSprint8View(opts: {
     const fs = Math.max(54, Math.min(w / 13, 70 * s));
     const bounce = fase === 'sprint' ? fs * 0.25 : fs * 0.05;
     g.clearRect(0, 0, w, h);
-    if (!drawScenery(g,w,h,ty,ty+th,sceneryTravelOffset('sprint8',D),true,sceneryPreference('sprint8'))) {
+    const environment = sceneryPreference('sprint8');
+    const visualTravel = roadMarkers.advance(f('_el'), D, f('_el'), sprintVoorwielX(w / 2, s), 16*s);
+    if (!drawScenery(g,w,h,ty,ty+th,sceneryTravelOffset('sprint8',visualTravel),true,environment)) {
     const bg = g.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0, '#0a0016'); bg.addColorStop(0.5, '#2a0a3a'); bg.addColorStop(1, '#120020');
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
@@ -222,7 +226,7 @@ export function createSprint8View(opts: {
     const sp = fs * 1.05, N = Math.ceil(w / sp) + 2, total = N * sp;
     g.font = `${fs}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let i = 0; i < N; i++) {
-      const x = (((i * sp + D) % total) + total) % total - sp;
+      const x = (((i * sp + visualTravel) % total) + total) % total - sp;
       const base = (i * 7) % (S8F.length + S8H.length);
       const e = base < S8F.length ? S8F[base]! : S8H[base - S8F.length]! + S8SK[(i * 5) % S8SK.length];
       g.fillText(e, x, ty - fs * 0.8 + Math.sin(sec * (fase === 'sprint' ? 5 : 2.5) + i * 0.8) * bounce);
@@ -231,21 +235,12 @@ export function createSprint8View(opts: {
     g.fillStyle = '#1a0b26'; g.fillRect(0, ty, w, th);
     g.strokeStyle = '#00f0ff'; g.lineWidth = 2; g.shadowColor = '#00f0ff'; g.shadowBlur = 10;
     g.beginPath(); g.moveTo(0, ty); g.lineTo(w, ty); g.stroke(); g.shadowBlur = 0;
-    const P = 70 * s, off = ((D % P) + P) % P;
+    const P = 70 * s, off = ((visualTravel % P) + P) % P;
     g.fillStyle = 'rgba(255,255,255,.55)';
     for (let k = 1; k < 3; k++) { const yy = ty + (th * k) / 3; for (let x = off - P; x < w + P; x += P) g.fillRect(x, yy - 1, P * 0.5, 2); }
     }
-    // start- en finishlijn (geblokte band)
-    const finish = (x: number) => {
-      const cw = 16 * s, rows = 6, rh = th / rows;
-      for (let j = 0; j < rows; j++) for (let i = 0; i < 2; i++) { g.fillStyle = (i + j) % 2 ? '#fff' : '#000'; g.fillRect(x + (i * cw) / 2, ty + j * rh, cw / 2, rh); }
-      g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1; g.strokeRect(x, ty, cw, th);
-    };
-    const lijn = (rest: number) => finish(sprintLijnX(sprintVoorwielX(sx, s), rest) - 8*s);
-    if (fase === 'prep' && f('_prepExact') <= 5) lijn(f('_prepExact'));
-    if (fase === 'sprint' && f('_sprintT') < 1) lijn(-f('_sprintT'));
-    if (fase === 'sprint' && f('_sprintT') >= 25) lijn(30-f('_sprintT'));
-    if ((fase === 'rest' || fase === 'cool') && f('_pt') < 1) lijn(-f('_pt'));
+    // Same visual scroll offset as the road. Timing remains model-owned.
+    roadMarkers.draw(g, environment, w, ty, th, 16*s);
     // renners
     const rider = (x: number, face: string, col: string, id: SpriteId, bottom = yw + 6 * s, size = 1) => {
       if (drawSprite(g, id, x, bottom, sprintRiderHeight(s) * size, true, 0, id === 'player' ? opts.rider : undefined)) return;

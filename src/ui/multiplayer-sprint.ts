@@ -5,6 +5,8 @@ import { MATCH_SECONDS, phaseAt, type MatchExchange, type MatchSample, type Matc
 import type { Room } from '../services/multiplayer/lobby';
 import { riderBadge, riderSheet, riderId } from './rider-choice';
 import { drawScenery } from './scenery';
+import { SprintRoadMarkers } from './sprint-road-markers'; // MP-04d3b
+import { SprintRpcPacer, SPRINT_RPC_NORMAL_MS } from '../services/multiplayer/sprint-rpc-delay';
 // MP-04d2: Sprint 8 never creates or draws road traffic
 import type { PresentationTelemetry } from '../services/multiplayer/presentation-telemetry';
 import { showRecentDialogue } from './recent-dialogue';
@@ -38,6 +40,8 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
   payout.hidden=true; payout.append(payoutTitle,payoutMoney,payoutInfo,bills); tiles.append(payout);
   const dialogue = new DynamicDialogue();
   const results = new Map<number, ReturnType<typeof prijzen>>();
+  const roadMarkers = new SprintRoadMarkers();
+  const rpcPacer = new SprintRpcPacer();
   race.append(countdown,canvas,links,tiles,message,opponent,timeline); view.append(race); root.replaceChildren(view);
   let simControls: HTMLElement | undefined;
   if(simulator && trainer?.() === 'simulator') { const controls = el('div','s8-radio'); const details = el('details','gtb-simulator-tools'); details.append(el('summary','','SIMULATORBEDIENING'),simulator()); controls.append(details); race.append(controls); simControls=controls; }
@@ -84,16 +88,11 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
     wasSprint=sprint;
     const g=canvas.getContext('2d'); if(g){ const w=1280,h=720,ty=h*.43,th=h*.34; g.clearRect(0,0,w,h);
       const environment=sceneryPreference('sprint8');
-      // All Sprint 8 scenery travels right: both riders face left.
-      if(!drawScenery(g,w,h,ty,ty+th,sceneryTravelOffset('sprint8',offset),true,environment)){g.fillStyle='#190b32';g.fillRect(0,0,w,h);g.fillStyle='#41434c';g.fillRect(0,ty,w,th);}
       const front=640-150*(379/384-.5);
-      const within=(elapsed-150)%120;
-      let rest: number | undefined;
-      if(phase.label==='Voorbereiden' && phase.remaining<=5) rest=phase.remaining;
-      else if(sprint && within<1) rest=-within;
-      else if(sprint && within>=25) rest=30-within;
-      else if(elapsed>=180 && within>=30 && within<31) rest=30-within;
-      if(rest!==undefined){const x=front-(front+40)*rest/5-8;for(let j=0;j<6;j++)for(let i=0;i<2;i++){g.fillStyle=(i+j)%2?'#fff':'#000';g.fillRect(x+i*8,ty+j*th/6,8,th/6);}}
+      const visualTravel=roadMarkers.advance(elapsed, offset, now/1000, front, 16);
+      // All Sprint 8 scenery travels right: both riders face left.
+      if(!drawScenery(g,w,h,ty,ty+th,sceneryTravelOffset('sprint8',visualTravel),true,environment)){g.fillStyle='#190b32';g.fillRect(0,0,w,h);g.fillStyle='#41434c';g.fillRect(0,ty,w,th);}
+      roadMarkers.draw(g, environment, w, ty, th, 16);
       const rider=(im:HTMLImageElement,x:number,y:number,frame:number)=>{if(im.complete&&im.naturalWidth===1536&&im.naturalHeight===768){const f=Math.floor(frame);g.save();g.translate(x,y);g.scale(-1,1);g.drawImage(im,(f%4)*384,Math.floor(f/4)*384,384,384,-75,-150,150,150);g.restore();}};
       rider(rivalSheet,640+gap,ty+th*.38,rivalPhase);rider(ownSheet,640,ty+th*.91,ownPhase);
     }
@@ -103,9 +102,12 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
     if(stopped) return;
     if(serverNow()<start){timer=setTimeout(()=>void tick(),Math.max(10,start-serverNow()));return;}
     const current=sample();
+    const sentAt = performance.now();
+    let nextDelay = SPRINT_RPC_NORMAL_MS;
     try {
       const reply=await exchange(room.code,start,current??{power:0,cadence:null,speed:null}); if(stopped)return;
       syncedAt=reply.now; syncedLocal=performance.now(); players=reply.players; lastOk=performance.now();
+      const roundTripMs = syncedLocal - sentAt;
       const own=players.find(p=>p.id===id), opponentSample=players.find(p=>p.id===rival.id);
       for(let n=1;n<=8;n++){const end=start+(180+(n-1)*120)*1000;
         if(results.has(n)||!own||!opponentSample||own.at<end||opponentSample.at<end)continue;
@@ -120,8 +122,18 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
       status.textContent=!current?'Wachten op trainergegevens…':!other||reply.now-other.at>10000?'Wachten op tegenstander…':'Online · live wedstrijd';
       if(reply.now-(other?.at??start)>30000){abort('Tegenstander niet meer verbonden.');return;}
       if(reply.now>=start+MATCH_SECONDS*1000){status.textContent='Training voltooid.';return;}
-    } catch(e){if(stopped)return;status.textContent=String(e);if(performance.now()-lastOk>30000){abort('Wedstrijdverbinding verloren: '+String(e));return;}}
-    timer=setTimeout(()=>void tick(),500);
+      // Do not slow down during a sprint, near a boundary, or while a payout
+      // still needs official samples from either rider. No safety clock is reset.
+      let resultsCurrent = true;
+      for (let n=1;n<=8;n++) if (reply.now >= start+(180+(n-1)*120)*1000 && !results.has(n)) resultsCurrent = false;
+      nextDelay = rpcPacer.next({ elapsedMs: reply.now-start, roundTripMs,
+        ownAgeMs: own ? reply.now-own.at : Infinity,
+        peerAgeMs: other ? reply.now-other.at : Infinity,
+        localSamplePresent: current != null,
+        realtimeFresh: telemetry?.hasFreshPeer(rival.id, reply.now, performance.now()) === true,
+        resultsCurrent });
+    } catch(e){rpcPacer.reset();if(stopped)return;status.textContent=String(e);if(performance.now()-lastOk>30000){abort('Wedstrijdverbinding verloren: '+String(e));return;}}
+    if (!stopped) timer=setTimeout(()=>void tick(),nextDelay);
   };
   raf=requestAnimationFrame(draw); void tick(); return stop;
 }

@@ -158,7 +158,18 @@ export function createOnlineLobby(game: GameId, onWatchError: (error: unknown) =
       method: 'POST', headers: { apikey: publicKey, Authorization: `Bearer ${await accessToken()}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_code: code, p_start: start, p_sample: sample }), signal: AbortSignal.timeout(5000),
     });
-    if (!response.ok) { const detail = await response.json().catch(() => null) as { message?: string } | null; throw Error(`Wedstrijdverbinding (${response.status}): ${detail?.message ?? "Onbekende fout"}`); }
+    if (!response.ok) {
+      const detail = await response.json().catch(() => null) as { message?: string; code?: string } | null;
+      // MP-04d3b: diagnose a rejected Sprint RPC; never ignore/retry it.
+      // Only allow known SQL messages and a safe SQLSTATE; no payload or IDs.
+      if (telemetryDebugEnabled()) {
+        const known = ['Wedstrijd niet actief', 'Geen deelnemer', 'Ongeldige aanvraag', 'Ongeldige meting', 'Meting buiten bereik'];
+        const reason = typeof detail?.message === 'string' && known.includes(detail.message) ? detail.message : 'unclassified';
+        const sqlstate = typeof detail?.code === 'string' && /^[A-Z0-9]{5}$/.test(detail.code) ? detail.code : 'unknown';
+        console.info('[GTBVI MP-04d3b] Sprint RPC error', JSON.stringify({ status: response.status, sqlstate, reason }));
+      }
+      throw Error(`Wedstrijdverbinding (${response.status}): ${detail?.message ?? "Onbekende fout"}`);
+    }
     const reply = await response.json() as MatchReply;
     if (!Number.isFinite(reply.now) || !Array.isArray(reply.players)) throw Error('Ongeldig wedstrijdantwoord.');
     return reply;
