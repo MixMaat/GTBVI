@@ -1,9 +1,11 @@
 import type { ChaseExchange, ChaseReply } from './chase';
-import type { CoopExchange, CoopReply } from './vault-coop';
+import type { CoopExchange } from './vault-coop';
 import type { MatchExchange, MatchReply } from './sprint-match';
 import { validCode, type Command, type GameId, type LobbyBackend, type Reply } from './lobby';
 import { MULTIPLAYER_PROTOCOL } from './protocol';
 import { LobbySession, type LobbySessionSnapshot } from './session';
+import { OnlineIdentity, type IdentityOptions } from './identity';
+import { validateVaultReply } from './vault-wire';
 
 // Future server contract: authenticated RPCs, server-owned room state and clock.
 // No network request or authentication at import time. Never use a service-role key.
@@ -65,45 +67,21 @@ export class SupabaseLobby implements LobbyBackend {
   }
 }
 
-interface AnonymousSession {
-  access_token: string;
-  user: { id: string };
-  expires_in: number;
-}
 export const onlineConfigured = () => Boolean(import.meta.env.VITE_GTB_SUPABASE_URL && import.meta.env.VITE_GTB_SUPABASE_KEY);
 export function onlineLobby(game: GameId, onWatchError: (error: unknown) => void) {
   const url = String(import.meta.env.VITE_GTB_SUPABASE_URL ?? '');
   const publicKey = String(import.meta.env.VITE_GTB_SUPABASE_KEY ?? '');
-  let session: AnonymousSession | undefined;
-  let pending: Promise<AnonymousSession> | undefined;
-  let expires = 0;
-  // Return the session from the promise itself. This avoids TypeScript incorrectly
-  // narrowing a closure-assigned variable to `never` after the asynchronous signup.
-  const ensureSession = async (): Promise<AnonymousSession> => {
-    if (session && Date.now() < expires) return session;
-    if (session) throw Error('Online sessie verlopen. Open de lobby opnieuw.');
-    if (!pending) {
-      pending = (async (): Promise<AnonymousSession> => {
-        if (!onlineConfigured() || new URL(url).protocol !== 'https:') throw Error('Online lobby niet geconfigureerd.');
-        const response = await fetch(new URL('/auth/v1/signup', url), {
-          method: 'POST', headers: { apikey: publicKey, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ data: {} }),
-        });
-        if (!response.ok) throw Error(`Anonieme aanmelding mislukt (${response.status}).`);
-        const created = await response.json() as AnonymousSession;
-        if (!created?.access_token || !created.user?.id || !Number.isFinite(created.expires_in)) {
-          throw Error('Geen online spelerssessie.');
-        }
-        session = created;
-        expires = Date.now() + created.expires_in * 1000 - 10000;
-        return created;
-      })().finally(() => { pending = undefined; });
-    }
-    return pending;
-  };
-  const accessToken = async () => (await ensureSession()).access_token;
+  return createOnlineLobby(game, onWatchError, { url, publicKey });
+}
+
+// Dependency injection for transport tests; same production path for every game.
+export function createOnlineLobby(game: GameId, onWatchError: (error: unknown) => void, options: IdentityOptions) {
+  const { url, publicKey } = options;
+  const identity = new OnlineIdentity(options);
+  const accessToken = () => identity.accessToken();
+  const rpcFetch = identity.fetchRpc;
   const exchange: MatchExchange = async (code, start, sample) => {
-    const response = await fetch(new URL('/rest/v1/rpc/gtb_sprint_match_v1', url), {
+    const response = await rpcFetch(new URL('/rest/v1/rpc/gtb_sprint_match_v1', url), {
       method: 'POST', headers: { apikey: publicKey, Authorization: `Bearer ${await accessToken()}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_code: code, p_start: start, p_sample: sample }), signal: AbortSignal.timeout(5000),
     });
@@ -113,17 +91,17 @@ export function onlineLobby(game: GameId, onWatchError: (error: unknown) => void
     return reply;
   };
   const coop: CoopExchange = async (code,start,input,state) => {
-    const response=await fetch(new URL('/rest/v1/rpc/gtb_vault_coop_v1',url),{method:'POST',headers:{apikey:publicKey,Authorization:`Bearer ${await accessToken()}`,'Content-Type':'application/json'},body:JSON.stringify({p_code:code,p_start:start,p_input:input,p_state:state}),signal:AbortSignal.timeout(5000)});
+    const response=await rpcFetch(new URL('/rest/v1/rpc/gtb_vault_coop_v1',url),{method:'POST',headers:{apikey:publicKey,Authorization:`Bearer ${await accessToken()}`,'Content-Type':'application/json'},body:JSON.stringify({p_code:code,p_start:start,p_input:input,p_state:state}),signal:AbortSignal.timeout(5000)});
     if(!response.ok)throw Error(`Co-op verbinding (${response.status})`);
-    return await response.json() as CoopReply;
+    return validateVaultReply(await response.json());
   };
   const chase: ChaseExchange = async (code,start,input,state) => {
-    const response=await fetch(new URL('/rest/v1/rpc/gtb_chase_v1',url),{method:'POST',headers:{apikey:publicKey,Authorization:`Bearer ${await accessToken()}`,'Content-Type':'application/json'},body:JSON.stringify({p_code:code,p_start:start,p_input:input,p_state:state}),signal:AbortSignal.timeout(5000)});
+    const response=await rpcFetch(new URL('/rest/v1/rpc/gtb_chase_v1',url),{method:'POST',headers:{apikey:publicKey,Authorization:`Bearer ${await accessToken()}`,'Content-Type':'application/json'},body:JSON.stringify({p_code:code,p_start:start,p_input:input,p_state:state}),signal:AbortSignal.timeout(5000)});
     if(!response.ok)throw Error(`Vluchten verbinding (${response.status})`);
     return await response.json() as ChaseReply;
   };
   return { exchange, coop, chase,
-    backend: new SupabaseLobby({ url, publicKey, accessToken, game, onWatchError }),
-    identify: async () => (await ensureSession()).user.id,
+    backend: new SupabaseLobby({ url, publicKey, accessToken, game, onWatchError, fetcher: rpcFetch }),
+    identify: () => identity.identify(),
   };
 }
