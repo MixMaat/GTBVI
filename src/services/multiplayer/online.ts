@@ -3,6 +3,7 @@ import type { CoopExchange, CoopReply } from './vault-coop';
 import type { MatchExchange, MatchReply } from './sprint-match';
 import { validCode, type Command, type GameId, type LobbyBackend, type Reply } from './lobby';
 import { MULTIPLAYER_PROTOCOL } from './protocol';
+import { LobbySession, type LobbySessionSnapshot } from './session';
 
 // Future server contract: authenticated RPCs, server-owned room state and clock.
 // No network request or authentication at import time. Never use a service-role key.
@@ -15,7 +16,14 @@ export interface SupabaseLobbyOptions {
   onWatchError: (error: unknown) => void;
 }
 export class SupabaseLobby implements LobbyBackend {
+  private readonly sessions = new Map<string, LobbySession>();
   constructor(private readonly options: SupabaseLobbyOptions) {}
+  private sessionFor(code: string): LobbySession {
+    let session = this.sessions.get(code);
+    if (!session) { session = new LobbySession(code, this.options.game); this.sessions.set(code, session); }
+    return session;
+  }
+  sessionSnapshot(code: string): LobbySessionSnapshot | null { return this.sessions.get(code)?.snapshot() ?? null; }
   private async rpc(code: string, command: Command | { type: 'read' }): Promise<Reply> {
     if (!validCode(code)) throw Error('Ongeldige kamercode.');
     const o = this.options;
@@ -26,21 +34,30 @@ export class SupabaseLobby implements LobbyBackend {
     const response = await (o.fetcher ?? fetch)(new URL('/rest/v1/rpc/gtb_lobby_v1', url), {
       method: 'POST', headers: { apikey: o.publicKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_version: MULTIPLAYER_PROTOCOL, p_code: code, p_game: o.game, p_command: command }),
+      signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) throw Error(`Online lobby niet beschikbaar (${response.status}).`);
     const reply = await response.json() as Reply;
-    if (!reply || !Number.isFinite(reply.now) || !('room' in reply)) throw Error('Ongeldig lobbyantwoord.');
-    if (reply.error) throw Error(reply.error);
     return reply;
   }
-  request(code: string, command: Command): Promise<Reply> { return this.rpc(code, command); }
+  async request(code: string, command: Command): Promise<Reply> {
+    return this.sessionFor(code).command(command, () => this.rpc(code, command));
+  }
   // Temporary polling for lobby only; gameplay will use realtime transport.
   watch(code: string, listener: (reply: Reply) => void): () => void {
+    const session = this.sessionFor(code);
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const poll = async () => {
-      try { const reply = await this.rpc(code, { type: 'read' }); if (!stopped) listener(reply); }
-      catch (error) { if (!stopped) this.options.onWatchError(error); }
+      const ticket = session.beginRead();
+      try {
+        if (ticket) {
+          const reply = await this.rpc(code, { type: 'read' });
+          if (!stopped && session.acceptRead(ticket, reply)) {
+            try { listener(reply); } catch (error) { this.options.onWatchError(error); }
+          }
+        }
+      } catch (error) { if (!stopped && ticket && session.isCurrent(ticket)) this.options.onWatchError(error); }
       finally { if (!stopped) timer = setTimeout(() => void poll(), 1500); }
     };
     void poll();
@@ -53,7 +70,6 @@ interface AnonymousSession {
   user: { id: string };
   expires_in: number;
 }
-
 export const onlineConfigured = () => Boolean(import.meta.env.VITE_GTB_SUPABASE_URL && import.meta.env.VITE_GTB_SUPABASE_KEY);
 export function onlineLobby(game: GameId, onWatchError: (error: unknown) => void) {
   const url = String(import.meta.env.VITE_GTB_SUPABASE_URL ?? '');
@@ -61,7 +77,6 @@ export function onlineLobby(game: GameId, onWatchError: (error: unknown) => void
   let session: AnonymousSession | undefined;
   let pending: Promise<AnonymousSession> | undefined;
   let expires = 0;
-
   // Return the session from the promise itself. This avoids TypeScript incorrectly
   // narrowing a closure-assigned variable to `never` after the asynchronous signup.
   const ensureSession = async (): Promise<AnonymousSession> => {
@@ -71,8 +86,7 @@ export function onlineLobby(game: GameId, onWatchError: (error: unknown) => void
       pending = (async (): Promise<AnonymousSession> => {
         if (!onlineConfigured() || new URL(url).protocol !== 'https:') throw Error('Online lobby niet geconfigureerd.');
         const response = await fetch(new URL('/auth/v1/signup', url), {
-          method: 'POST',
-          headers: { apikey: publicKey, 'Content-Type': 'application/json' },
+          method: 'POST', headers: { apikey: publicKey, 'Content-Type': 'application/json' },
           body: JSON.stringify({ data: {} }),
         });
         if (!response.ok) throw Error(`Anonieme aanmelding mislukt (${response.status}).`);
@@ -87,7 +101,6 @@ export function onlineLobby(game: GameId, onWatchError: (error: unknown) => void
     }
     return pending;
   };
-
   const accessToken = async () => (await ensureSession()).access_token;
   const exchange: MatchExchange = async (code, start, sample) => {
     const response = await fetch(new URL('/rest/v1/rpc/gtb_sprint_match_v1', url), {
