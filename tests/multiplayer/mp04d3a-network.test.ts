@@ -75,13 +75,18 @@ describe('MP-04d3a passive match measurement', () => {
     const wrapped=probe.wrapFetch(async()=>{now=31000;return response;});
     expect(await wrapped(sprint)).toBe(response); expect(s.snapshot().sprint.completed).toBe(1); probe.end(s);
   });
-  it('keeps gameplay and status scheduling unchanged and attaches the probe to the existing watcher', () => {
+  it('keeps the official status watcher and diagnostic probe connected to adaptive Sprint RPC scheduling', () => {
     const online=readFileSync('src/services/multiplayer/online.ts','utf8');
     const ui=readFileSync('src/ui/multiplayer-sprint.ts','utf8');
     expect(online).toContain('() => MATCH_STATUS_POLL_MS');
     expect(online).toContain('network.observeTelemetry(sample.sender, sample.at)');
     expect(online).toContain('this.options.sprintNetwork?.end(network)');
-    expect(ui).toContain('timer=setTimeout(()=>void tick(),500);');
+    // MP-04d3b intentionally replaced the fixed delay. Preserve the normal
+    // fallback, the adaptive scheduler and the separate official status poll.
+    expect(ui).toContain('let nextDelay = SPRINT_RPC_NORMAL_MS;');
+    expect(ui).toContain('nextDelay = rpcPacer.next({');
+    expect(ui).toContain('rpcPacer.reset();');
+    expect(ui).toContain('if (!stopped) timer=setTimeout(()=>void tick(),nextDelay);');
     expect(ui).toContain('telemetry?.select(b,');
   });
 });
