@@ -1,4 +1,4 @@
-import { describe, it } from 'node:test';
+import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { MatchHintOrder, matchTopic, MATCH_STATUS_POLL_MS } from '../../src/services/multiplayer/match-realtime';
 import { LobbyRealtime, lobbyTopic } from '../../src/services/multiplayer/lobby-realtime';
