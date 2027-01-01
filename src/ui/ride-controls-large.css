@@ -107,7 +107,6 @@
 }
 /* Keep buttons within narrow screens. Preserve the shared [hidden] rule. */
 .screen.game [hidden], .mp-sprint-view [hidden] { display:none !important; }
-
 /* Compact dialogue: retain both messages, but do not paint across other HUD tiles. */
 .screen.game,.mp-sprint-view { --ride-dialog-font:clamp(11px,1.75dvh,15px); }
 .screen.game :is(.vlucht-chat,.s8-verhaal,.gtb-communication,.mw-dialogue,.rv-msg),
@@ -168,7 +167,6 @@
     grid-template-rows:max-content max-content max-content max-content minmax(min(55vw,28dvh),1fr) max-content max-content max-content max-content;
   }
 }
-
 /* Do not let legacy fixed-size HUD rules escape their reserved grid tracks. */
 .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > :is(.s8-links,.s8-tegels,.s8-radio) {
   position:relative !important; inset:auto !important; height:auto !important; max-height:none !important;
@@ -194,4 +192,78 @@
   .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-bed {grid-row:6;}
   .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-tijdlijn {grid-row:7;}
   .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-verhaal {max-height:5.5em !important;}
+}
+
+/* 2027-01-01: targeted display fixes, no game state or canvas-buffer changes. */
+/* Eigen Route: four existing controls; the last gbox is always speed. */
+.screen.game[data-spel="route-ride"] .route-ride-view .rv-balk {
+  box-sizing:border-box;
+  display:grid !important;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  container-type:inline-size;
+  width:100%; min-width:0; align-items:stretch;
+}
+.screen.game[data-spel="route-ride"] .route-ride-view .rv-balk > * {
+  min-width:0 !important; width:100%; max-width:100%; box-sizing:border-box; margin:0 !important;
+}
+.screen.game[data-spel="route-ride"] .route-ride-view .rv-balk > .rv-gbox:last-child {
+  display:grid; place-items:center; text-align:center;
+  font-size:clamp(9px,3cqw,24px) !important;
+  white-space:normal !important; overflow-wrap:anywhere;
+  letter-spacing:0 !important; line-height:1.12; padding:3px 2px !important;
+}
+/* Sprint 8: same height for the existing radio and Stop controls. */
+.screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) .s8-radio button:is(.stop,.mute,.next,.gtb-fullscreen) {
+  box-sizing:border-box; height:var(--ride-radio-h) !important;
+  min-height:var(--ride-radio-h) !important; max-height:none !important;
+  padding:4px 8px !important; margin:0 !important; align-self:stretch;
+}
+@media (orientation:landscape) {
+  /* The left scene spans the complete HUD area, including its flexible row.
+     Round and sprint information share that grid area as overlays, not extra rows. */
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) {
+    grid-template-rows:max-content max-content max-content max-content minmax(0,1fr) max-content max-content;
+    align-content:stretch; overflow-y:auto !important;
+  }
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-scene {
+    grid-column:1; grid-row:1 / 6;
+    width:100% !important; height:100% !important; max-width:none; max-height:none;
+    min-height:0; min-width:0; align-self:stretch; justify-self:stretch;
+    object-fit:contain; object-position:center bottom; contain:size; aspect-ratio:auto;
+  }
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > :is(.s8-msg,.s8-subregel) {
+    grid-column:1; grid-row:1 / 6; align-self:end; justify-self:center;
+    width:100%; max-width:100%; height:auto; text-align:center;
+    z-index:2; pointer-events:none; margin:0 !important; padding:4px 6px;
+    background:linear-gradient(transparent,rgba(10,2,24,.75));
+    text-shadow:0 2px 4px #090412; overflow-wrap:anywhere;
+  }
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]):has(> .s8-subregel:not(:empty)) > .s8-msg {
+    margin-bottom:2em !important;
+  }
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > :is(.s8-msg,.s8-subregel):empty {display:none !important;}
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-bed {grid-column:1/-1;grid-row:6;}
+  .screen.game[data-spel="sprint8"] .sprint8-view > .s8-race:not([hidden]) > .s8-tijdlijn {grid-column:1/-1;grid-row:7;}
+}
+@media (orientation:portrait) {
+  /* A proportional 16:9 vault image only needs its natural height.
+     Remove the growing flex spacer; keep the controls reachable by scrolling. */
+  .screen.vault-preview:not([hidden]) {
+    display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start;
+    overflow-y:auto !important; overflow-x:hidden !important;
+  }
+  .screen.vault-preview > .vault-stage,
+  .screen.vault-preview > .vault-stage:has(.vault-preview-choices:not([hidden])) {
+    flex:0 0 auto; height:auto; min-height:0; max-height:none; width:100%;
+    container-type:normal; margin:0; justify-content:flex-start; align-items:center;
+  }
+  .screen.vault-preview > .vault-stage .vault-scene,
+  .screen.vault-preview > .vault-stage:has(.vault-preview-choices:not([hidden])) .vault-scene {
+    width:100%; height:auto; min-height:0; max-height:none; aspect-ratio:16/9; container-type:inline-size;
+  }
+  .screen.vault-preview > .vault-stage .vault-scene canvas {display:block;width:100%;height:auto;max-height:none;}
+  .screen.vault-preview > .vault-preview-controls {margin-top:0;flex:none;}
+  .mp-vault-play {justify-content:flex-start;overflow-y:auto !important;overflow-x:hidden !important;}
+  .mp-vault-play > .mp-vault-scene {flex:0 0 auto; height:auto; max-height:none; width:100%;container-type:normal;}
+  .mp-vault-play > .mp-vault-scene > .mp-vault-stage {width:100%;height:auto;max-height:none;aspect-ratio:16/9;}
 }

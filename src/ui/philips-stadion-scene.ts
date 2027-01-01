@@ -44,9 +44,9 @@ const psvCrops: Partial<Record<Asset, readonly [number,number,number,number]>> =
   crowd1: [2,4,1596,533], crowd2: [1,3,1598,528], crowd3: [2,3,1597,528],
 };
 // All three clubs use exactly the same geometry, wheel anchors and parallax.
-function stadium(urls: Record<Asset,string>, roofs: Asset[], crops: Partial<Record<Asset, readonly [number,number,number,number]>>) {
+function stadium(urls: Record<Asset,string>, roofs: Asset[], crops: Partial<Record<Asset, readonly [number,number,number,number]>>, lockStructure=false) {
   const images = new Map<Asset, HTMLImageElement>();
-  const requiredLayers = [...baseLayers,...roofs.filter(id=>id!== 'roof')];
+  const requiredLayers = [...baseLayers.filter(id=>!lockStructure || id!=='stands2'),...roofs.filter(id=>id!== 'roof')];
   function load(id: Asset): HTMLImageElement {
     let im = images.get(id);
     if (!im) { im = new Image(); im.src = urls[id]; images.set(id,im); }
@@ -84,10 +84,17 @@ function stadium(urls: Record<Asset,string>, roofs: Asset[], crops: Partial<Reco
     };
     const fieldWidth=(bottom-top)*1600/533;
     paint('sky',0,0,w,top*.27);
-    // Roof and stands belong to the same stadium structure: keep their
-    // parallax nearly identical, unlike a distant outdoor skyline.
-    strip(roofs,top*.02,top*.65,.72);
-    strip(['stands1','stands2'],top*.63,top*.28,.75);
+    // The De Kuip roof and lower tier are crops of one architectural panorama.
+    // Share exactly the same tile width, phase and speed to prevent relative drift.
+    // The other stadiums keep their existing art-specific parallax.
+    if (lockStructure) {
+      const structureWidth = nativeWidth('roof',top*.65);
+      strip(roofs,top*.02,top*.65,.72,structureWidth);
+      strip(['stands1'],top*.63,top*.28,.72,structureWidth);
+    } else {
+      strip(roofs,top*.02,top*.65,.72);
+      strip(['stands1','stands2'],top*.63,top*.28,.75);
+    }
     strip(['verge'],top*.91,top*.09,.86,fieldWidth);
     strip(['field'],top,bottom-top,1,fieldWidth);
     // Place the existing fenced supporters on the far edge of the grass.
@@ -105,7 +112,7 @@ function stadium(urls: Record<Asset,string>, roofs: Asset[], crops: Partial<Reco
 
 const psv = stadium(psvUrls,['roof'],psvCrops);
 const az = stadium(azUrls,['roof','roof2'],{});
-const kuip = stadium(kuipUrls,['roof'],{});
+const kuip = stadium(kuipUrls,['roof'],{},true);
 export const preloadPhilipsStadion = psv.preload;
 export const drawPhilipsStadion = psv.draw;
 export const preloadAzStadion = az.preload;
