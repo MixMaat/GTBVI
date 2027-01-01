@@ -6,6 +6,7 @@ import { MULTIPLAYER_PROTOCOL } from './protocol';
 import { LobbySession, validateLobbyReply, type LobbySessionSnapshot } from './session';
 import { OnlineIdentity, type IdentityOptions } from './identity';
 import { validateVaultReply } from './vault-wire';
+import { ServerClock, type ServerClockReading } from './server-clock';
 
 // Future server contract: authenticated RPCs, server-owned room state and clock.
 // No network request or authentication at import time. Never use a service-role key.
@@ -19,6 +20,16 @@ export interface SupabaseLobbyOptions {
 }
 export class SupabaseLobby implements LobbyBackend {
   private readonly sessions = new Map<string, LobbySession>();
+  // MP-04a: per-room time observations, independent of game type.
+  private readonly clocks = new Map<string, ServerClock>();
+  observeServerTime(code: string, server: number, sent: number, received: number): void {
+    if (!validCode(code)) return;
+    let clock = this.clocks.get(code);
+    if (!clock) { clock = new ServerClock(); this.clocks.set(code, clock); }
+    clock.observe(server, sent, received);
+  }
+  clockReading(code: string): ServerClockReading | null { return this.clocks.get(code)?.reading() ?? null; }
+  serverNow(code: string): number | null { return this.clocks.get(code)?.serverNow() ?? null; }
   constructor(private readonly options: SupabaseLobbyOptions) {}
   private sessionFor(code: string): LobbySession {
     let session = this.sessions.get(code);
@@ -39,6 +50,7 @@ export class SupabaseLobby implements LobbyBackend {
     if (url.protocol !== 'https:') throw Error('Supabase vereist HTTPS.');
     const token = await o.accessToken();
     if (!token) throw Error('Geen online spelerssessie.');
+    const sentAt = performance.now();
     const response = await (o.fetcher ?? fetch)(new URL('/rest/v1/rpc/gtb_lobby_v1', url), {
       method: 'POST', headers: { apikey: o.publicKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_version: MULTIPLAYER_PROTOCOL, p_code: code, p_game: o.game, p_command: command }),
@@ -46,6 +58,9 @@ export class SupabaseLobby implements LobbyBackend {
     });
     if (!response.ok) throw Error(`Online lobby niet beschikbaar (${response.status}).`);
     const reply = await response.json() as Reply;
+    const receivedAt = performance.now();
+    validateLobbyReply(reply, code, this.options.game);
+    if (reply.room) this.observeServerTime(code, reply.now, sentAt, receivedAt);
     return reply;
   }
   async request(code: string, command: Command): Promise<Reply> {

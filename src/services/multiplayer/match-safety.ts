@@ -18,6 +18,8 @@ export interface MatchSafetyOptions {
   trainerReady: () => boolean;
   hidden: () => boolean;
   onTrip: (reason: MatchSafetyReason) => void;
+  // MP-04a: observe time only after the existing freshness checks.
+  onServerTime?: (server: number, sent: number, received: number) => void;
 }
 
 type Reply = { now: number; players: unknown };
@@ -118,6 +120,7 @@ export class MatchSafety {
       const oldest = Math.min(...this.peers.map(id => sampleTime(reply.players, id)!));
       this.lastPeer = received - deliveryAge - (reply.now - oldest);
     }
+    if (this.check()) this.o.onServerTime?.(reply.now, requested, received);
   }
 
   /** Generic adapter: current v1 RPCs validate room membership and start timestamp.

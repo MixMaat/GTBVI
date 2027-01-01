@@ -26,6 +26,8 @@ interface Options {
   allowCountdown?: boolean;
   notify: (message: string) => void;
   onAbort?: () => void;
+  // MP-04a: same monotonic clock source as the existing safety checks.
+  onServerTime?: (server: number, sent: number, received: number) => void;
   environment?: { document: EventTarget & { readonly hidden: boolean }; window: EventTarget };
 }
 const reasons: Record<MatchSafetyReason, string> = {
@@ -90,6 +92,7 @@ export function mountOnlineMatch(o: Options, mount: (safety: MatchSafety, confir
         playerIds: o.room.players.map(p => p.id), startDelayMs: o.room.startsAt! - reply.now,
         now: () => performance.now(), trainerReady: ready, hidden: () => doc.hidden,
         onTrip: reason => fail(reasons[reason]),
+        ...(o.onServerTime ? { onServerTime: o.onServerTime } : {}),
       });
       if (!safety.check()) return;
       o.notify('');

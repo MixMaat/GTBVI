@@ -31,10 +31,12 @@ export function lobbyScreen(o: Options): Screen<void> {
     const button = (text: string, action: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = action; return b; };
     const msg = node('p', ''); msg.setAttribute('role','status'); const body = node('div','');
     const online = onlineLobby(o.game, e => { msg.textContent = String(e); });
+    // MP-04a: local test lobbies keep the existing clock. Online starts never use local wall time.
+    const gameNow = () => local ? Date.now()+offset : online.backend.serverNow(code) ?? 0;
     // MP-03b: one local safety lifecycle for all online games, not local test rooms.
     const mountProtected = (r: Room, run: (safety: MatchSafety | null, confirm: () => Promise<void>) => () => void, allowCountdown = false) =>
       local ? run(null, async () => {}) : mountOnlineMatch({ room: r, id, trainer: o.trainer,
-        read: () => online.backend.readMatch(r.code), notify: text => { msg.textContent = text; }, onAbort: () => { body.replaceChildren(); }, allowCountdown }, run);
+        read: () => online.backend.readMatch(r.code), onServerTime: (server, sent, received) => online.backend.observeServerTime(r.code, server, sent, received), notify: text => { msg.textContent = text; }, onAbort: () => { body.replaceChildren(); }, allowCountdown }, run);
     const mode = node('p','');
     page.append(node('h2', 'MULTIPLAYER · ' + o.game.toUpperCase()), mode, msg, body, button('← TERUG', o.back));
     const render = () => {
@@ -55,18 +57,18 @@ export function lobbyScreen(o: Options): Screen<void> {
         if (o.game === 'vluchten') for (const duration of [5,10,15,20]) { const b = button(`${duration} MIN${duration === r.settings.duration ? ' ✓' : ''}`, () => void send({type:'settings',settings:{...r.settings,duration}})); body.append(b); }
       }
       body.append(button('TRAINER VERBINDEN', () => { void o.connect().then(() => send({type:'trainer',trainer:o.trainer()})).catch(e => { msg.textContent = String(e); }); }), button(me.ready ? 'NIET GEREED' : 'GEREED', () => void send({type:'ready',ready:!me.ready})));
-      if (r.host === id) { const start = button((!local && o.game === 'sprint8' || roles || o.game==='vluchten') ? 'START WEDSTRIJD' : 'TEST COUNTDOWN (GEEN SPEL)', () => void send({type:'start'})); start.disabled = r.players.length !== 2 || !r.players.every(p => p.ready) || (r.startsAt !== null && (!local && o.game === 'sprint8' || r.startsAt > Date.now() + offset)); body.append(start); }
-      if (r.startsAt !== null) { const countdown = node('h3', Math.max(0, Math.ceil((r.startsAt-Date.now()-offset)/1000)).toString()); countdown.dataset.countdown = String(r.startsAt); body.append(countdown); }
+      if (r.host === id) { const start = button((!local && o.game === 'sprint8' || roles || o.game==='vluchten') ? 'START WEDSTRIJD' : 'TEST COUNTDOWN (GEEN SPEL)', () => void send({type:'start'})); start.disabled = r.players.length !== 2 || !r.players.every(p => p.ready) || (r.startsAt !== null && (!local && o.game === 'sprint8' || r.startsAt > gameNow())); body.append(start); }
+      if (r.startsAt !== null) { const countdown = node('h3', Math.max(0, Math.ceil((r.startsAt-gameNow())/1000)).toString()); countdown.dataset.countdown = String(r.startsAt); body.append(countdown); }
     };
     send = async cmd => { if (busy || closed) return; busy = true; try { const reply = await backend.request(code,cmd); if (closed && (cmd.type === 'create' || cmd.type === 'join')) { void backend.request(code,{type:'leave'}).catch(() => {}); } if (!closed) { offset = reply.now - Date.now(); room = reply.room; msg.textContent = ''; render(); } } catch(e) { if (!closed) msg.textContent = String(e); } finally { busy = false; } };
     const enter = async (type: 'create' | 'join') => { if (busy) return; if(o.game==='vluchten'){o.audio?.init();o.audio?.setPaused(false);} busy = true; try { if (!local) { if (!onlineConfigured()) throw Error('Online lobby niet geconfigureerd. Kies lokale testlobby of configureer Supabase.'); id = await online.identify(); backend = online.backend; } else { id = crypto.randomUUID(); backend = new LocalLobby(id,o.game); } } catch(e) { msg.textContent = String(e); return; } finally { busy = false; } if (closed) return; await send({type,name:o.name,ftp:o.ftp,rider:riderId(o.rider),...(type === 'create' && hostRole ? {hostRole} : {})}); if (closed || !room) return; off?.(); off = backend.watch(code, reply => { if (!busy && !closed && matchStop && o.game==='vluchten' && reply.room?.startsAt==null) { matchStop(); matchStop=undefined; } if (!busy && !closed && !matchStop) { offset = reply.now - Date.now(); room = reply.room; msg.textContent = ''; render(); } }); await send({type:'trainer',trainer:o.trainer()}); };
     timer = setInterval(() => {
       if (matchStop) return;
-      if(o.game==='vluchten' && room?.startsAt!=null && Date.now()+offset>=room.startsAt && !busy){
+      if(o.game==='vluchten' && room?.startsAt!=null && gameNow()>=room.startsAt && !busy){
         const r=room; mode.textContent='VLUCHTEN · 1V1';
-        try { matchStop=mountProtected(r, safety=>mountChase(body,r,id,local?localChase(id,r.host):safety!.wrap(online.chase),o.sample,safety?safety.attachLease(o.lease?.('sim')??null):o.lease?.('sim')??null,()=>Date.now()+offset,o.trainer()==='simulator'?o.simulator:undefined,()=>{matchStop?.();matchStop=undefined;void send({type:'settings',settings:{...r.settings,chaseRole:r.settings.chaseRole==='police'?'fugitive':'police'}});},o.audio)); }catch(e){msg.textContent=String(e);matchStop=()=>{};}return;
+        try { matchStop=mountProtected(r, safety=>mountChase(body,r,id,local?localChase(id,r.host):safety!.wrap(online.chase),o.sample,safety?safety.attachLease(o.lease?.('sim')??null):o.lease?.('sim')??null,gameNow,o.trainer()==='simulator'?o.simulator:undefined,()=>{matchStop?.();matchStop=undefined;void send({type:'settings',settings:{...r.settings,chaseRole:r.settings.chaseRole==='police'?'fugitive':'police'}});},o.audio)); }catch(e){msg.textContent=String(e);matchStop=()=>{};}return;
       }
-      if(roles && room?.startsAt!=null && Date.now()+offset>=room.startsAt && !busy){
+      if(roles && room?.startsAt!=null && gameNow()>=room.startsAt && !busy){
         off?.(); if(timer!==undefined)clearInterval(timer); mode.textContent=o.game==='vault-coop'?'OPEN DE KLUIS · CO-OP':'OPEN DE KLUIS · 1V1';
         try{const r=room; matchStop=mountProtected(r,safety=>mountCoop(body,r,id,local?localCoop(id,r.host):safety!.wrap(online.coop),o.sample,safety?safety.attachLease(o.lease?.(roleFor(r,id)==='cadence'?'erg':'sim')??null):o.lease?.(roleFor(r,id)==='cadence'?'erg':'sim')??null,o.trainer()==='simulator'?o.simulator:undefined,o.back,o.audio));}catch(e){msg.textContent=String(e);matchStop=()=>{};}return;
       }
@@ -77,10 +79,10 @@ export function lobbyScreen(o: Options): Screen<void> {
         if (timer !== undefined) clearInterval(timer);
         mode.textContent = 'ONLINE · SPRINT 8 WEDSTRIJD'; page.classList.add('game'); page.dataset.spel = 'sprint8';
         msg.textContent = '';
-        try { const r=room; matchStop = mountProtected(r, (safety, confirm)=>mountMultiplayerSprint(body, r, id, safety!.wrap(online.exchange, reply=>reply.now>=r.startsAt!+MATCH_SECONDS*1000, confirm), o.sample, () => Date.now()+offset, () => { msg.textContent = 'Wedstrijd beëindigd. Kies TERUG om de kamer te verlaten.'; }, o.trainer() === 'simulator' ? o.simulator : undefined, riderId(o.rider), o.trainer), true); } catch (e) { msg.textContent = 'Wedstrijd starten mislukt: ' + String(e); matchStop = () => {}; }
+        try { const r=room; matchStop = mountProtected(r, (safety, confirm)=>mountMultiplayerSprint(body, r, id, safety!.wrap(online.exchange, reply=>reply.now>=r.startsAt!+MATCH_SECONDS*1000, confirm), o.sample, gameNow, () => { msg.textContent = 'Wedstrijd beëindigd. Kies TERUG om de kamer te verlaten.'; }, o.trainer() === 'simulator' ? o.simulator : undefined, riderId(o.rider), o.trainer), true); } catch (e) { msg.textContent = 'Wedstrijd starten mislukt: ' + String(e); matchStop = () => {}; }
         return;
       }
-      const c = body.querySelector<HTMLElement>('[data-countdown]'); if (c) { const left = Math.ceil((Number(c.dataset.countdown)-Date.now()-offset)/1000); c.textContent = left > 0 ? String(left) : (!local && o.game === 'sprint8' ? 'Wedstrijd wordt geopend…' : 'Countdown-test voltooid (geen wedstrijd)'); } const me = room?.players.find(p => p.id === id); if (me && room?.startsAt == null && me.trainer !== o.trainer()) void send({type:'trainer',trainer:o.trainer()}); }, 250);
+      const c = body.querySelector<HTMLElement>('[data-countdown]'); if (c) { const left = Math.ceil((Number(c.dataset.countdown)-gameNow())/1000); c.textContent = left > 0 ? String(left) : (!local && o.game === 'sprint8' ? 'Wedstrijd wordt geopend…' : 'Countdown-test voltooid (geen wedstrijd)'); } const me = room?.players.find(p => p.id === id); if (me && room?.startsAt == null && me.trainer !== o.trainer()) void send({type:'trainer',trainer:o.trainer()}); }, 250);
     render(); return page;
   }, onLeave() { closed = true; matchStop?.(); off?.(); if (timer !== undefined) clearInterval(timer); if (room) void backend.request(code,{type:'leave'}).catch(() => {}); } };
 }
