@@ -7,6 +7,8 @@ import { LobbySession, validateLobbyReply, type LobbySessionSnapshot } from './s
 import { OnlineIdentity, type IdentityOptions } from './identity';
 import { validateVaultReply } from './vault-wire';
 import { ServerClock, type ServerClockReading } from './server-clock';
+import { LobbyRealtime, type LobbyRealtimeOptions } from './lobby-realtime';
+import { LobbyPoller, lobbyPollDelay } from './lobby-poller';
 
 // Future server contract: authenticated RPCs, server-owned room state and clock.
 // No network request or authentication at import time. Never use a service-role key.
@@ -17,6 +19,7 @@ export interface SupabaseLobbyOptions {
   game: GameId;
   fetcher?: typeof fetch;
   onWatchError: (error: unknown) => void;
+  realtime?: Pick<LobbyRealtimeOptions, 'identify' | 'socketFactory' | 'timers'>;
 }
 export class SupabaseLobby implements LobbyBackend {
   private readonly sessions = new Map<string, LobbySession>();
@@ -66,25 +69,37 @@ export class SupabaseLobby implements LobbyBackend {
   async request(code: string, command: Command): Promise<Reply> {
     return this.sessionFor(code).command(command, () => this.rpc(code, command));
   }
-  // Temporary polling for lobby only; gameplay will use realtime transport.
+  // MP-04b: hints wake the existing validated read path. Gameplay RPCs are unchanged.
   watch(code: string, listener: (reply: Reply) => void): () => void {
     const session = this.sessionFor(code);
     let stopped = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const poll = async () => {
+    let readOK = false;
+    let realtime: LobbyRealtime | undefined;
+    const rt = this.options.realtime;
+    const poller = new LobbyPoller(async () => {
       const ticket = session.beginRead();
+      readOK = false;
       try {
         if (ticket) {
           const reply = await this.rpc(code, { type: 'read' });
           if (!stopped && session.acceptRead(ticket, reply)) {
+            readOK = reply.room !== null;
+            if (!reply.room) realtime?.stop();
             try { listener(reply); } catch (error) { this.options.onWatchError(error); }
           }
         }
       } catch (error) { if (!stopped && ticket && session.isCurrent(ticket)) this.options.onWatchError(error); }
-      finally { if (!stopped) timer = setTimeout(() => void poll(), 1500); }
-    };
-    void poll();
-    return () => { stopped = true; if (timer !== undefined) clearTimeout(timer); };
+    }, () => lobbyPollDelay(realtime?.proven === true, readOK && session.snapshot()?.phase === 'lobby'), rt?.timers);
+    if (rt) realtime = new LobbyRealtime({
+      url: this.options.url, publicKey: this.options.publicKey, code,
+      accessToken: this.options.accessToken, identify: rt.identify,
+      ...(rt.socketFactory ? { socketFactory: rt.socketFactory } : {}),
+      ...(rt.timers ? { timers: rt.timers } : {}),
+      onHint: () => poller.wake(), onFallback: () => poller.wake(),
+    });
+    poller.start();
+    realtime?.start();
+    return () => { stopped = true; poller.stop(); realtime?.stop(); };
   }
 }
 
@@ -92,11 +107,11 @@ export const onlineConfigured = () => Boolean(import.meta.env.VITE_GTB_SUPABASE_
 export function onlineLobby(game: GameId, onWatchError: (error: unknown) => void) {
   const url = String(import.meta.env.VITE_GTB_SUPABASE_URL ?? '');
   const publicKey = String(import.meta.env.VITE_GTB_SUPABASE_KEY ?? '');
-  return createOnlineLobby(game, onWatchError, { url, publicKey });
+  return createOnlineLobby(game, onWatchError, { url, publicKey }, true);
 }
 
 // Dependency injection for transport tests; same production path for every game.
-export function createOnlineLobby(game: GameId, onWatchError: (error: unknown) => void, options: IdentityOptions) {
+export function createOnlineLobby(game: GameId, onWatchError: (error: unknown) => void, options: IdentityOptions, enableRealtime = false) {
   const { url, publicKey } = options;
   const identity = new OnlineIdentity(options);
   const accessToken = () => identity.accessToken();
@@ -122,7 +137,8 @@ export function createOnlineLobby(game: GameId, onWatchError: (error: unknown) =
     return await response.json() as ChaseReply;
   };
   return { exchange, coop, chase,
-    backend: new SupabaseLobby({ url, publicKey, accessToken, game, onWatchError, fetcher: rpcFetch }),
+    backend: new SupabaseLobby({ url, publicKey, accessToken, game, onWatchError, fetcher: rpcFetch,
+      ...(enableRealtime ? { realtime: { identify: () => identity.identify() } } : {}) }),
     identify: () => identity.identify(),
   };
 }
