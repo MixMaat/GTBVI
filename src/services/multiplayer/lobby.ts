@@ -1,6 +1,6 @@
 export type GameId = 'sprint8' | 'vluchten' | 'vault-coop' | 'vault-versus';
 export type Trainer = 'none' | 'real' | 'simulator';
-export interface Player { id: string; name: string; ftp: number; rider?: string; trainer: Trainer; ready: boolean }
+export interface Player { id: string; name: string; ftp: number; rider?: string; trainer: Trainer; ready: boolean; clientBuild?: string | null }
 export type VaultRole = 'power' | 'cadence' | 'cracker' | 'guard';
 export function vaultRoles(game: GameId): readonly [VaultRole, VaultRole] | null { return game === 'vault-coop' ? ['power','cadence'] : game === 'vault-versus' ? ['cracker','guard'] : null; }
 export function roleFor(room: Room, id: string): VaultRole | null { const roles = vaultRoles(room.settings.game); if (!roles || !room.players.some(p => p.id === id)) return null; const first = room.settings.hostRole ?? roles[0]; return id === room.host ? first : first === roles[0] ? roles[1] : roles[0]; }
