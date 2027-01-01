@@ -10,7 +10,9 @@ import { ServerClock, type ServerClockReading } from './server-clock';
 import { LobbyRealtime, type LobbyRealtimeOptions } from './lobby-realtime';
 import { LobbyPoller, lobbyPollDelay } from './lobby-poller';
 import { MATCH_STATUS_POLL_MS } from './match-realtime';
-import type { MatchTelemetrySample } from './match-telemetry';
+// MP-04d3a: optional passive network probe
+import { telemetryDebugEnabled, type MatchTelemetrySample } from './match-telemetry';
+import { SprintNetworkProbe } from './sprint-network-probe';
 
 // Future server contract: authenticated RPCs, server-owned room state and clock.
 // No network request or authentication at import time. Never use a service-role key.
@@ -22,6 +24,7 @@ export interface SupabaseLobbyOptions {
   fetcher?: typeof fetch;
   onWatchError: (error: unknown) => void;
   realtime?: Pick<LobbyRealtimeOptions, 'identify' | 'socketFactory' | 'timers'>;
+  sprintNetwork?: SprintNetworkProbe;
 }
 export class SupabaseLobby implements LobbyBackend {
   private readonly sessions = new Map<string, LobbySession>();
@@ -51,6 +54,7 @@ export class SupabaseLobby implements LobbyBackend {
   // MP-04c: status checks never issue a join, start or gameplay command.
   watchMatch(code: string, start: number, listener: (reply: Reply) => void, telemetryPeers?: readonly string[], onTelemetry?: (sample: MatchTelemetrySample) => void): () => void {
     let stopped = false;
+    const network = this.options.sprintNetwork?.begin(telemetryDebugEnabled());
     const rt = this.options.realtime;
     const poller = new LobbyPoller(async () => {
       const reply = await this.rpc(code, { type: 'read' }, true);
@@ -62,12 +66,17 @@ export class SupabaseLobby implements LobbyBackend {
       ...(rt.socketFactory ? { socketFactory: rt.socketFactory } : {}),
       ...(rt.timers ? { timers: rt.timers } : {}),
       ...(telemetryPeers ? { telemetryPeers } : {}),
-      ...(onTelemetry ? { onTelemetry } : {}),
+      ...(network ? { onTelemetry: (sample: MatchTelemetrySample) => {
+        network.observeTelemetry(sample.sender, sample.at);
+        onTelemetry?.(sample);
+      } } : onTelemetry ? { onTelemetry } : {}),
       onHint: () => poller.wake(), onJoined: () => poller.wake(), onFallback: () => poller.wake(),
     }) : undefined;
     poller.start();
     realtime?.start();
-    return () => { stopped = true; poller.stop(); realtime?.stop(); };
+    return () => { stopped = true;
+      try { poller.stop(); realtime?.stop(); } finally { this.options.sprintNetwork?.end(network); }
+    };
   }
   private async rpc(code: string, command: Command | { type: 'read' }, matchStatus = false): Promise<Reply> {
     if (!validCode(code)) throw Error('Ongeldige kamercode.');
@@ -142,7 +151,8 @@ export function createOnlineLobby(game: GameId, onWatchError: (error: unknown) =
   const { url, publicKey } = options;
   const identity = new OnlineIdentity(options);
   const accessToken = () => identity.accessToken();
-  const rpcFetch = identity.fetchRpc;
+  const sprintNetwork = game === 'sprint8' ? new SprintNetworkProbe() : undefined;
+  const rpcFetch = sprintNetwork ? sprintNetwork.wrapFetch(identity.fetchRpc) : identity.fetchRpc;
   const exchange: MatchExchange = async (code, start, sample) => {
     const response = await rpcFetch(new URL('/rest/v1/rpc/gtb_sprint_match_v1', url), {
       method: 'POST', headers: { apikey: publicKey, Authorization: `Bearer ${await accessToken()}`, 'Content-Type': 'application/json' },
@@ -165,6 +175,7 @@ export function createOnlineLobby(game: GameId, onWatchError: (error: unknown) =
   };
   return { exchange, coop, chase,
     backend: new SupabaseLobby({ url, publicKey, accessToken, game, onWatchError, fetcher: rpcFetch,
+      ...(sprintNetwork ? { sprintNetwork } : {}),
       ...(enableRealtime ? { realtime: { identify: () => identity.identify() } } : {}) }),
     identify: () => identity.identify(),
   };
