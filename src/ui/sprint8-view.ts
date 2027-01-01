@@ -7,7 +7,7 @@ import { dialogueEmoji } from './dialogue-profiles';
 import { schaalVoor, S8_TOT, type Diff } from '../games/sprint8/model';
 import { dollars } from '../games/sprint8/geld';
 import { drawScenery } from './scenery';
-import { createOncomingTraffic, roadTrafficAllowed } from './oncoming-traffic';
+// MP-04d2: Sprint 8 never creates or draws road traffic
 import { sceneryPreference, sceneryTravelOffset } from './scenery-627';
 import type { RiderId } from './rider-choice';
 import { drawSprite, spriteLoop, type SpriteId } from './sprites';
@@ -198,7 +198,6 @@ export function createSprint8View(opts: {
   const regels: { k: string; tekst: string }[] = [];
   const t0 = performance.now();
   let laatsteVelden: Map<string, unknown> = new Map();
-  const traffic = createOncomingTraffic();
 
   function tekenScene(): void {
     const g = canvas.getContext?.('2d');
@@ -236,7 +235,6 @@ export function createSprint8View(opts: {
     g.fillStyle = 'rgba(255,255,255,.55)';
     for (let k = 1; k < 3; k++) { const yy = ty + (th * k) / 3; for (let x = off - P; x < w + P; x += P) g.fillRect(x, yy - 1, P * 0.5, 2); }
     }
-    if (roadTrafficAllowed(sceneryPreference('sprint8'))) traffic.draw(g, w, ty, ty+th, true);
     // start- en finishlijn (geblokte band)
     const finish = (x: number) => {
       const cw = 16 * s, rows = 6, rh = th / rows;
@@ -327,7 +325,6 @@ export function createSprint8View(opts: {
       if (!gestart) return;
       race.hidden = false;
       // De canvasbuffer blijft 1280x720; CSS schaalt hem naar het scherm.
-      if (roadTrafficAllowed(sceneryPreference('sprint8'))) traffic.sync(Number(v.get('_el') ?? 0), Number(v.get('_D') ?? 0), canvas.width);
       // Niet op clientWidth/clientHeight baseren: die kunnen bij de eerste frame 0 zijn.
       const get = (k: string) => v.get(k);
       const fase = String(get('_fase') ?? 'warm');

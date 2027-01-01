@@ -5,7 +5,8 @@ import { MATCH_SECONDS, phaseAt, type MatchExchange, type MatchSample, type Matc
 import type { Room } from '../services/multiplayer/lobby';
 import { riderBadge, riderSheet, riderId } from './rider-choice';
 import { drawScenery } from './scenery';
-import { createOncomingTraffic, roadTrafficAllowed } from './oncoming-traffic';
+// MP-04d2: Sprint 8 never creates or draws road traffic
+import type { PresentationTelemetry } from '../services/multiplayer/presentation-telemetry';
 import { showRecentDialogue } from './recent-dialogue';
 import { sceneryPreference, sceneryTravelOffset } from './scenery-627';
 import { scenerySpeed, riderGap, pedalFrame, recoveryGap, clockText } from './multiplayer-sprint-motion';
@@ -14,7 +15,7 @@ import './routes.css';
 import './ritscherm.css';
 
 // Own animation clocks and sprite sheets: no shared mutable singleplayer state.
-export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string, exchange: MatchExchange, sample: () => MatchSample | null, serverNow: () => number, onAbort: () => void, simulator?: () => HTMLElement, appearance?: string, trainer?: () => string): () => void {
+export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string, exchange: MatchExchange, sample: () => MatchSample | null, serverNow: () => number, onAbort: () => void, simulator?: () => HTMLElement, appearance?: string, trainer?: () => string, telemetry?: PresentationTelemetry): () => void {
   const start = room.startsAt!;
   const me = room.players.find(p => p.id === id)!;
   const rival = room.players.find(p => p.id !== id)!;
@@ -36,7 +37,6 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
   const payout = el('div','s8-uitbetaling'), payoutTitle=el('div','s8-uitbetaling-titel'), payoutMoney=el('div','s8-uitbetaling-geld'), payoutInfo=el('div','s8-uitbetaling-info'), bills=el('div','s8-biljetten');
   payout.hidden=true; payout.append(payoutTitle,payoutMoney,payoutInfo,bills); tiles.append(payout);
   const dialogue = new DynamicDialogue();
-  const traffic = createOncomingTraffic();
   const results = new Map<number, ReturnType<typeof prijzen>>();
   race.append(countdown,canvas,links,tiles,message,opponent,timeline); view.append(race); root.replaceChildren(view);
   let simControls: HTMLElement | undefined;
@@ -53,6 +53,7 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
     countdown.hidden = raw >= .8;
     if(!countdown.hidden){ const text = ['GTBVI','TBV','BIV','III','II','I','START!'][Math.max(0,Math.min(6,6-Math.ceil(-raw)))]!; if(countdown.textContent!==text) countdown.replaceChildren(...Array.from(text,c=>el('span',text==='START!'?'cstart':'GTB'.includes(c)?'cgtb':'civ',c))); }
     const a = players.find(p=>p.id===id), b = players.find(p=>p.id===rival.id), local = sample();
+    const displayPeer = raw >= 0 && phase.label !== 'Afgelopen' ? telemetry?.select(b, syncedAt+now-syncedLocal, now) ?? b : b;
     const watts = local?.power ?? a?.power ?? 0, rpm = local?.cadence ?? a?.cadence ?? 0;
     const round = Math.max(0,Math.min(7,phase.round ? phase.round-1 : Math.floor((elapsed-150)/120)));
     const da = a?.distances[round] ?? 0, db = b?.distances[round] ?? 0;
@@ -66,14 +67,16 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
     const latest = Math.max(0,...results.keys());
     payout.hidden = !latest || elapsed >= 180+(latest-1)*120+15;
     if(phase.label==='Afgelopen'){payout.hidden=false;payoutTitle.textContent='TRAINING VOLTOOID';payoutMoney.textContent=score.textContent;payoutInfo.textContent=ownMoney===rivalMoney?'GELIJKSPEL':ownMoney>rivalMoney?'GEWONNEN!':`${rival.name} WINT`;}
-     ownInfo.textContent = `${me.name} · ${watts} W · `; rivalInfo.textContent = `${rival.name}: ${b?.power ?? 0} W · ${b?.cadence ?? 0} rpm`;
+     ownInfo.textContent = `${me.name} · ${watts} W · `; rivalInfo.textContent = `${rival.name}: ${displayPeer?.power ?? 0} W · ${displayPeer?.cadence ?? 0} rpm`;
+    const displaySource = !displayPeer ? 'none' : displayPeer === b ? 'rpc' : 'realtime';
+    if (rivalInfo.dataset.source !== displaySource) rivalInfo.dataset.source = displaySource;
     marker.style.left = `${Math.min(100,elapsed/MATCH_SECONDS*100)}%`; message.textContent = phase.label==='Voorbereiden' ? phase.remaining<=3?String(Math.ceil(phase.remaining)):`STARTLIJN KOMT · ${clockText(phase.remaining)}` : phase.label==='Sprint' && (elapsed-150)%120<1?'START!':'';
     const sprint = phase.label === 'Sprint';
     const say=(key:string,lines:string[],urgent=false)=>dialogue.update(elapsed,key,lines,urgent,8);
     {const fresh=!!(a&&b&&local&&performance.now()-lastOk<2000&&syncedAt-b.at<2000&&syncedAt-a.at<2000);
       const line=raw<0?'🎙️ Wachten op de start.':phase.label==='Voorbereiden'?'🎙️ Bereid je voor op de sprint.':phase.label==='Afgelopen'?say('done',['🎙️ Wedstrijd afgerond.'],true):phase.label==='Cooling-down'?say('cool',['🎙️ Fiets rustig uit.'],true):phase.label==='Warming-up'?say('warm',['🎙️ Zoek je ritme voor de eerste sprint.','🎙️ Bereid je rustig voor.'],true):!sprint?say('rest',['🎙️ Herstel voor de volgende ronde.','🎙️ Draai je benen los.'],true):!fresh?say('missing',['📢 Wachten op actuele meetgegevens.'],true):measured(local?.cadence)&&local.cadence<95?say('cad',['🎙️ Zoek je sprintcadans.','🎙️ Iets sneller rondtrappen.']):da<db-2?say('behind',['🎙️ Je ligt achter. Zoek gecontroleerd aansluiting.','🎙️ De tegenstander heeft een voorsprong.']):da>db+2?say('ahead',['🎙️ Je ligt voor! Houd je ritme vast.','🎙️ Je hebt een voorsprong.']):say('close',['🎙️ Wiel aan wiel!','🎙️ Het verschil is klein.']);showRecentDialogue(liveLine,line);}
 
-    const roadDelta = dt*scenerySpeed(rpm,sprint); offset += roadDelta; ownPhase=pedalFrame(ownPhase,rpm,dt); rivalPhase=pedalFrame(rivalPhase,b?.cadence??0,dt);
+    const roadDelta = dt*scenerySpeed(rpm,sprint); offset += roadDelta; ownPhase=pedalFrame(ownPhase,rpm,dt); rivalPhase=pedalFrame(rivalPhase,displayPeer?.cadence??0,dt);
     power.style.color = watts >= me.ftp*Number.parseInt(target.textContent ?? '0')/100 ? '#5dff7a' : '#ff4d4d';
     cadence.style.color = rpm >= (sprint?95:phase.label==='Herstel'?75:phase.label==='Cooling-down'?80:85) ? '#5dff7a' : '#ff4d4d';
     if(sprint){gap += (riderGap(da,db,true)-gap)*Math.min(1,dt*5);}
@@ -83,10 +86,6 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
       const environment=sceneryPreference('sprint8');
       // All Sprint 8 scenery travels right: both riders face left.
       if(!drawScenery(g,w,h,ty,ty+th,sceneryTravelOffset('sprint8',offset),true,environment)){g.fillStyle='#190b32';g.fillRect(0,0,w,h);g.fillStyle='#41434c';g.fillRect(0,ty,w,th);}
-      if(roadTrafficAllowed(environment)) {
-        if(raw>=0 && phase.label!=='Afgelopen') traffic.advance(dt,roadDelta,w);
-        traffic.draw(g,w,ty,ty+th,true);
-      }
       const front=640-150*(379/384-.5);
       const within=(elapsed-150)%120;
       let rest: number | undefined;
