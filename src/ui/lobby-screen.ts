@@ -10,7 +10,7 @@ import { peerIds, preparedFor, type PreparedMatch } from '../services/multiplaye
 import { mountMultiplayerSprint } from './multiplayer-sprint';
 import { PresentationTelemetry } from '../services/multiplayer/presentation-telemetry';
 import type { MatchTelemetrySample } from '../services/multiplayer/match-telemetry';
-import { MATCH_SECONDS, type MatchSample } from '../services/multiplayer/sprint-match';
+import { sprintMatchFinished, type MatchSample } from '../services/multiplayer/sprint-match';
 import type { MatchSafety } from '../services/multiplayer/match-safety';
 import { mountOnlineMatch } from './online-match-safety';
 import type { Screen } from '../core/router';
@@ -114,7 +114,7 @@ export function lobbyScreen(o: Options): Screen<void> {
         if (timer !== undefined) clearInterval(timer);
         mode.textContent = 'ONLINE · SPRINT 8 WEDSTRIJD'; page.classList.add('game'); page.dataset.spel = 'sprint8';
         msg.textContent = '';
-        try { const r=room; const telemetry = new PresentationTelemetry(r.startsAt!, id, r.players.map(p => p.id)); matchStop = mountProtected(r, (safety, confirm)=>mountMultiplayerSprint(body, r, id, safety!.wrap(online.exchange, reply=>reply.now>=r.startsAt!+MATCH_SECONDS*1000, confirm), o.sample, gameNow, () => { msg.textContent = 'Wedstrijd beëindigd. Kies TERUG om de kamer te verlaten.'; }, o.trainer() === 'simulator' ? o.simulator : undefined, riderId(o.rider), o.trainer, telemetry), true, sample => telemetry.accept(sample, performance.now())); } catch (e) { msg.textContent = 'Wedstrijd starten mislukt: ' + String(e); matchStop = () => {}; }
+        try { const r=room; const telemetry = new PresentationTelemetry(r.startsAt!, id, r.players.map(p => p.id)); matchStop = mountProtected(r, (safety, confirm)=>mountMultiplayerSprint(body, r, id, safety!.wrap(online.exchange, reply=>sprintMatchFinished(reply,r.startsAt!,id,r.players.find(p=>p.id!==id)!.id), confirm), o.sample, gameNow, () => { msg.textContent = 'Wedstrijd beëindigd. Kies TERUG om de kamer te verlaten.'; }, o.trainer() === 'simulator' ? o.simulator : undefined, riderId(o.rider), o.trainer, telemetry), true, sample => telemetry.accept(sample, performance.now())); } catch (e) { msg.textContent = 'Wedstrijd starten mislukt: ' + String(e); matchStop = () => {}; }
         return;
       }
       const c = body.querySelector<HTMLElement>('[data-countdown]'); if (c) { const left = Math.ceil((Number(c.dataset.countdown)-gameNow())/1000); c.textContent = left > 0 ? String(left) : (!local && o.game === 'sprint8' ? 'Wedstrijd wordt geopend…' : 'Countdown-test voltooid (geen wedstrijd)'); } const me = room?.players.find(p => p.id === id); if (me && room?.startsAt == null && me.trainer !== o.trainer()) void send({type:'trainer',trainer:o.trainer()}); }, 250);

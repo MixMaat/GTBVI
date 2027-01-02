@@ -1,6 +1,6 @@
 import type { ChaseExchange, ChaseReply } from './chase';
 import type { CoopExchange } from './vault-coop';
-import type { MatchExchange, MatchReply } from './sprint-match';
+import { validateSprintReply, type MatchExchange } from './sprint-match';
 import { validCode, type Command, type GameId, type LobbyBackend, type Reply } from './lobby';
 import { MULTIPLAYER_PROTOCOL } from './protocol';
 import { LobbySession, validateLobbyReply, type LobbySessionSnapshot } from './session';
@@ -173,9 +173,7 @@ export function createOnlineLobby(game: GameId, onWatchError: (error: unknown) =
       if (rejection) throw rejection;
       throw Error(`Wedstrijdverbinding (${response.status}): ${detail?.message ?? "Onbekende fout"}`);
     }
-    const reply = await response.json() as MatchReply;
-    if (!Number.isFinite(reply.now) || !Array.isArray(reply.players)) throw Error('Ongeldig wedstrijdantwoord.');
-    return reply;
+    return validateSprintReply(await response.json(), start);
   };
   const coop: CoopExchange = async (code,start,input,state) => {
     const response=await rpcFetch(new URL('/rest/v1/rpc/gtb_vault_coop_v1',url),{method:'POST',headers:{apikey:publicKey,Authorization:`Bearer ${await accessToken()}`,'Content-Type':'application/json'},body:JSON.stringify({p_code:code,p_start:start,p_input:input,p_state:state}),signal:AbortSignal.timeout(5000)});
