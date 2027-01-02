@@ -3,7 +3,7 @@ import { onlineSpeed, speedText } from './sprint8-speed';
 import { prijzen, dollars } from '../games/sprint8/geld';
 import { MATCH_SECONDS, phaseAt, type MatchExchange, type MatchSample, type MatchPlayer } from '../services/multiplayer/sprint-match';
 import type { Room } from '../services/multiplayer/lobby';
-import { riderBadge, riderSheet, riderId } from './rider-choice';
+import { riderBadge, riderSheet, sprintRivalRiderId } from './rider-choice';
 import { drawScenery } from './scenery';
 import { SprintRoadMarkers } from './sprint-road-markers'; // MP-04d3b
 import { SprintRpcPacer, SPRINT_RPC_NORMAL_MS } from '../services/multiplayer/sprint-rpc-delay';
@@ -45,8 +45,8 @@ export function mountMultiplayerSprint(root: HTMLElement, room: Room, id: string
   race.append(countdown,canvas,links,tiles,message,opponent,timeline); view.append(race); root.replaceChildren(view);
   let simControls: HTMLElement | undefined;
   if(simulator && trainer?.() === 'simulator') { const controls = el('div','s8-radio'); const details = el('details','gtb-simulator-tools'); details.append(el('summary','','SIMULATORBEDIENING'),simulator()); controls.append(details); race.append(controls); simControls=controls; }
-  const ownSheet = new Image(), rivalSheet = new Image(); ownSheet.src = riderSheet(appearance ?? me.rider); rivalSheet.src = riderSheet(riderId(rival.rider,'maya'));
-  const ownInfo=el('span',''), rivalInfo=el('span',''), liveLine=el('div','mp-sprint-dialogue'); opponent.append(riderBadge(appearance ?? me.rider),ownInfo,riderBadge(riderId(rival.rider,'maya')),rivalInfo,liveLine);
+  const ownSheet = new Image(), rivalSheet = new Image(); ownSheet.src = riderSheet(appearance ?? me.rider); rivalSheet.src = riderSheet(sprintRivalRiderId(rival.rider));
+  const ownInfo=el('span',''), rivalInfo=el('span',''), liveLine=el('div','mp-sprint-dialogue'); opponent.append(riderBadge(appearance ?? me.rider),ownInfo,riderBadge(sprintRivalRiderId(rival.rider)),rivalInfo,liveLine);
   const stop = () => { stopped = true; if(timer !== undefined) clearTimeout(timer); cancelAnimationFrame(raf); };
   const abort = (text: string) => { stop(); status.textContent = text; onAbort(); };
   const draw = (now: number) => {

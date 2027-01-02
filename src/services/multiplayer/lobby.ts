@@ -1,3 +1,5 @@
+import { normalizeRiderId } from './rider-id';
+
 export type GameId = 'sprint8' | 'vluchten' | 'vault-coop' | 'vault-versus';
 export type Trainer = 'none' | 'real' | 'simulator';
 export interface Player { id: string; name: string; ftp: number; rider?: string; trainer: Trainer; ready: boolean; clientBuild?: string | null }
@@ -20,7 +22,7 @@ export function apply(room: Room, id: string, cmd: Command, now: number): Room {
     if (cmd.type === 'create' && roles) { if (!cmd.hostRole || !roles.includes(cmd.hostRole)) throw Error('Kies een geldige rol.'); r.settings.hostRole = cmd.hostRole; }
     if (r.startsAt !== null || r.players.length >= 2) throw Error('Kamer is vol of gestart.');
     if (typeof cmd.name !== 'string' || !cmd.name.trim() || cmd.name.length > 40 || !Number.isFinite(cmd.ftp) || cmd.ftp < 1 || cmd.ftp > 2000) throw Error('Ongeldig profiel.');
-    r.players.push({ id, name: cmd.name.trim(), ftp: cmd.ftp, ...(cmd.rider && ['player','maya','axel','dante','kai','luna','sofia','victor','fugitive','psv-male','psv-female','az-female'].includes(cmd.rider) ? { rider: cmd.rider } : {}), trainer: 'none', ready: false }); reset(); return r;
+    r.players.push({ id, name: cmd.name.trim(), ftp: cmd.ftp, rider: normalizeRiderId(cmd.rider), trainer: 'none', ready: false }); reset(); return r;
   }
   if (!p) throw Error('Je bent geen deelnemer.');
   if (cmd.type === 'leave') { r.players = r.players.filter(x => x.id !== id); if (r.host === id) { const other = r.players[0]; const roles = vaultRoles(r.settings.game); if (other && roles) r.settings.hostRole = r.settings.hostRole === roles[1] ? roles[0] : roles[1]; } if (r.host === id) r.host = r.players[0]?.id ?? ''; reset(); return r; }

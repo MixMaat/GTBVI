@@ -1,13 +1,13 @@
 import { askWorker, formatBytes } from '../services/downloads/manager';
 import type { GameId, Room } from '../services/multiplayer/lobby';
 import { assertRelease, checkedManifest, matchFiles, missingMatchFiles, UPDATE_REQUIRED, type MatchFilesRequest } from '../services/multiplayer/match-downloads';
-import { riderId, riderSheet } from './rider-choice';
+import { riderId, riderSheet, sprintRivalRiderId } from './rider-choice';
 import { sceneryPreference } from './scenery-627';
 
 function selection(game: GameId, room: Room, appearance?: string): MatchFilesRequest {
   const riders = room.players.map(p => riderSheet(riderId(p.rider)));
   riders.push(riderSheet(riderId(appearance)));
-  if (game === 'sprint8' && room.players.some(p => !p.rider)) riders.push(riderSheet('maya'));
+  if (game === 'sprint8') riders.push(...room.players.map(p => riderSheet(sprintRivalRiderId(p.rider))));
   if (game === 'vluchten') riders.push(riderSheet('fugitive'));
   const environment = game === 'sprint8' || game === 'vluchten' ? sceneryPreference(game) : undefined;
   return {game, ...(environment ? {environment} : {}), riderUrls: [...new Set(riders)].sort()};

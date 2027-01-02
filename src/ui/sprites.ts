@@ -1,3 +1,4 @@
+import { riderSheets } from './rider-choice';
 import { civilianVehicles, isCivilian } from './civilian-vehicles';
 import { advanceCycle, PedalClock, animationLoop } from './animation-clock';
 // Side-view sprites. Coordinates refer to the centre of the bottom edge.
@@ -29,20 +30,9 @@ const urls = {
 };
 export type SpriteId = keyof typeof urls | Exclude<CyclistId, 'player' | 'police' | 'fugitive'>;
 const pedalUrls = {
-  player: new URL('../assets/sprites/cyclist-player-pedals.webp', import.meta.url).href,
-  maya: new URL('../assets/sprites/cyclist-maya-pedals.webp', import.meta.url).href,
-  dante: new URL('../assets/sprites/cyclist-dante-pedals.webp', import.meta.url).href,
-  axel: new URL('../assets/sprites/cyclist-axel-pedals.webp', import.meta.url).href,
-  luna: new URL('../assets/sprites/cyclist-luna-pedals.webp', import.meta.url).href,
-  victor: new URL('../assets/sprites/cyclist-victor-pedals.webp', import.meta.url).href,
-  kai: new URL('../assets/sprites/cyclist-kai-pedals.webp', import.meta.url).href,
-  sofia: new URL('../assets/sprites/cyclist-sofia-pedals.webp', import.meta.url).href,
+  ...riderSheets,
   'police-dsi': new URL('../assets/sprites/cyclist-police-dsi-pedals.webp', import.meta.url).href,
   police: new URL('../assets/sprites/cyclist-police-pedals.webp', import.meta.url).href,
-  'psv-male': new URL('../assets/sprites/cyclist-psv-male-pedals.webp', import.meta.url).href,
-  'psv-female': new URL('../assets/sprites/cyclist-psv-female-pedals.webp', import.meta.url).href,
-  'az-female': new URL('../assets/sprites/cyclist-az-female-pedals.webp', import.meta.url).href,
-  fugitive: new URL('../assets/sprites/cyclist-fugitive-pedals.webp', import.meta.url).href,
 };
 export type CyclistId = keyof typeof pedalUrls;
 const pedals = new Map<CyclistId, HTMLImageElement>();
