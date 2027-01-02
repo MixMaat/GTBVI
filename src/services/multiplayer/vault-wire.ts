@@ -22,7 +22,9 @@ export function validateVaultReply(value: unknown): CoopReply {
     if (!object(state) || !difficulty(state.difficulty) || typeof state.phase !== 'string' || !phases.includes(state.phase) ||
         typeof state.paused !== 'boolean' || !nullableNumber(state.target) ||
         !['remaining','round','opening','alarms','money','step','steps','progress'].every(k => number(state[k])) ||
+        (state.versusOutcome !== undefined && state.versusOutcome !== null && state.versusOutcome !== 'completed' && state.versusOutcome !== 'aborted') ||
         (state.scores !== undefined && (!Array.isArray(state.scores) || state.scores.length !== 2 || !state.scores.every(number)))) throw invalid();
   }
   return value as unknown as CoopReply;
 }
+
